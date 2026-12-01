@@ -1,34 +1,9 @@
-// lib/ring-builder/showcase/config.ts — ค่าคงที่ของหน้า "แบบของ 3J Jewelry" (D1 demo · D1.2 หลายแบบ · pure · import ได้แค่ designs.ts ที่ pure เหมือนกัน)
-// แหล่งเดียวของ: ราคา · ระยะ pre-order · ข้อความหน้าจอ · ชื่อ query key — ชื่อแบบ/ไซซ์/ตำแหน่งพลอยอยู่ designs.ts
-// 🔴 ค่าจากเจ้าของ: ราคา "ต่อแบบ" — 7 แบบ 890 บาท (เจ้าของเปลี่ยน 18 พ.ย. 69 จาก 800) · แบบเม็ดเดี่ยว 790 บาท (เจ้าของ 24 พ.ย. 69) · pre-order ทำภายใน 21 วัน · พลอยไข่ 7×5 มม. (ไขว้ — อยู่ใน bypass-ring.ts)
-//    ค่าอื่นที่ไม่มีในเอกสาร = ห้ามแต่ง → TODO_OWNER_* (ดู designs.ts: ชื่อแบบ · ก้นหอย 6 เม็ดกลาง · CZ เล็กของแบบแถว · ไซซ์แบบใหม่ · รูปถ่ายจริง)
-// 🔴 D1.2 (18 พ.ย. 69 · design-ring-showcase-multi.md §0): เดิม "แบบเดียว (X4) — แบบอื่นห้ามอยู่ใน config/bundle" → ตอนนี้ 7 แบบ แต่ builder แบบแถว
-//    (viewer/row-ring.ts) อยู่ใน chunk lazy ของ RingViewer เท่านั้น ไม่เข้า first-load (Z9)
-// 🔴 D1.3 (24 พ.ย. 69 · §15): ราคาต่อแบบอยู่ SHOWCASE_PRICE_THB_BY_DESIGN ที่นี่ที่เดียว · ไม่มีคำว่า "ทุกแบบ" ผูกกับราคา · hub ไม่แสดงราคา
-// 🔴 config ในโค้ด: แก้ราคา/ไซซ์/รูป ต้อง deploy ใหม่ · D2 จะย้ายไป rb_* (ดู design-ring-showcase-demo.md §2)
-import { DESIGNS, type ShowcaseDesignId } from "./designs";
-
-/** ราคาเหมาต่อวง (บาท) ต่อแบบ — Record บังคับครบทุก id ตอน compile (เพิ่มแบบใหม่แล้วลืมราคา = build ไม่ผ่าน) · ไม่คิดค่าพลอยเพิ่ม */
-export const SHOWCASE_PRICE_THB_BY_DESIGN: Readonly<Record<ShowcaseDesignId, number>> = {
-  bypass2: 890,
-  trinity: 890,
-  scroll6: 890,
-  channel4: 890,
-  channel6: 890,
-  bar7: 890,
-  small7: 890,
-  solitaire: 790, // เจ้าของ 24 พ.ย. 69: "ราคา 790 วงนี้จะถูกกว่า เอาขึ้นได้เลย"
-};
-
-/** ราคาของแบบ — id นอก whitelist = throw (ผู้เรียกส่ง id ที่ผ่านด่านแล้วเสมอ · ห้ามมี fallback ราคา) */
-export function showcasePriceThb(id: ShowcaseDesignId): number {
-  if (!Object.prototype.hasOwnProperty.call(SHOWCASE_PRICE_THB_BY_DESIGN, id)) throw new Error(`config: ไม่มีราคาของแบบ "${String(id)}"`);
-  return SHOWCASE_PRICE_THB_BY_DESIGN[id];
-}
-
-/** pre-order: ทำภายในกี่วัน (เม็ดเดี่ยว: เจ้าของยืนยัน 21 วันแล้ว 1 ธ.ค. 69 · TODO_OWNER_LEAD_DAYS: แบบแถวใหม่อื่นยังไม่ยืนยัน — ตั้งไว้เท่ากันทุกแบบก่อน) */
-export const SHOWCASE_LEAD_DAYS = 21;
-
+// lib/ring-builder/showcase/config.ts — ค่าคงที่ของหน้า "แบบของ 3J Jewelry" (D1 demo · D1.2 หลายแบบ · pure · import ได้แค่ catalog.ts/designs.ts ที่ pure เหมือนกัน)
+// แหล่งเดียวของ: ข้อความหน้าจอ · ชื่อ query key — ตำแหน่งพลอยอยู่ designs.ts · ราคา/ชื่อ/ไซซ์/lead + ตัวจัดรูปราคา อยู่ catalog.ts (DB)
+// 🔴 D2 P2 (1 ธ.ค. 69): ราคา · ระยะ pre-order · ชื่อ · ไซซ์ · ลำดับ · แบบเริ่มต้น ไม่อยู่ในโค้ดแล้ว — มาจาก DB ผ่าน ShowcaseCatalog (catalog.ts) · เจ้าของตั้งเองในหลังบ้าน (P3)
+//    ที่นี่เหลือ: ข้อความหน้าจอ · ชื่อ query key (ไม่ import อะไรเลย — กราฟหน้า ring-size ลาก config.ts เข้าไปเพื่อ SHOWCASE_PATH · no-camera-code.test บังคับรายชื่อแคบ) · ตัวจัดรูปราคา/วันอยู่ catalog.ts
+// 🔴 D1.2 (18 พ.ย. 69): builder แบบแถว (viewer/row-ring.ts) อยู่ใน chunk lazy ของ RingViewer เท่านั้น ไม่เข้า first-load (Z9)
+// 🔴 ข้อความในโหมด safe / แจ้งแบบปิด (priceViaLine · linePricePending · ringClosedNotice · designAnnounceNoPrice) = ถ้อยคำตาม design D2 §4.3/§4.5 ชั่วคราว รอ ux-ui (Padmé) ยืนยัน
 /** จำนวนชุดพลอยที่ให้เลือก (ชุด 1/2/3 = พลอยอันดับ 1–3 จาก quiz) */
 export const SHOWCASE_SET_COUNT = 3;
 
@@ -47,15 +22,6 @@ export const SHOWCASE_PATH = "/ring-builder";
 export const GEM_QUIZ_PATH = "/gem-quiz";
 export const RING_SIZE_PATH = "/ring-size";
 
-/** "790 บาท" — ทุกที่ที่แสดงราคาต้องผ่านฟังก์ชันนี้ (ห้ามพิมพ์ตัวเลขราคาในคอมโพเนนต์) · arg บังคับ ไม่มี default */
-export function formatPriceThb(id: ShowcaseDesignId): string {
-  return `${showcasePriceThb(id).toLocaleString("en-US")} บาท`;
-}
-
-export function leadTimeLabel(): string {
-  return `พรีออเดอร์ ทำภายใน ${SHOWCASE_LEAD_DAYS} วัน`;
-}
-
 /** ชื่อที่ขึ้นต้นด้วยอักษรละติน (CZ ขาว) ต้องเว้นวรรคหน้าชื่อเมื่อต่อท้ายคำไทย — ชื่อพลอยไทยไม่ต้อง */
 function thaiGap(name: string): string {
   return /^[A-Za-z]/.test(name) ? ` ${name}` : name;
@@ -64,8 +30,8 @@ function thaiGap(name: string): string {
 /** ข้อความหน้าจอ (UX spec D1/D1.1/D1.2) — พลอยและคำอธิบายคู่พลอยมาจาก GEM_QUIZ_* ไม่ซ้ำที่นี่ · ข้อความที่ขึ้นกับแบบ (ชื่อ/ตำแหน่ง/CZ) มาจาก designs.ts */
 export const SHOWCASE_COPY = {
   pageTitle: "แหวนของ 3J Jewelry | ลองพลอยของคุณบนแหวน",
-  // ไม่มีตัวเลขราคา (D1.2 §8-3) · จำนวนแบบนับจาก DESIGNS
-  pageDescription: `ลองพลอยจากแบบทดสอบของคุณบนแหวน ${DESIGNS.length} แบบ เลือกไซซ์ แล้วส่งให้แอดมินยืนยันทาง LINE`,
+  // ไม่มีตัวเลขราคา/จำนวนแบบ (metadata ไม่อ่าน DB — จำนวนแบบเปลี่ยนได้ตามที่เจ้าของเปิด/ปิด)
+  pageDescription: "ลองพลอยจากแบบทดสอบของคุณบนแหวน เลือกไซซ์ แล้วส่งให้แอดมินยืนยันทาง LINE",
   // h1 คงที่ของหน้า (ชื่อแบบอยู่ในตัวเลือกแล้ว) — UX §12 ข้อ 8 รอเจ้าของยืนยันถ้อยคำ
   h1: "แหวนพลอยของ 3J Jewelry",
   stageLabel: "ภาพแหวน",
@@ -85,6 +51,12 @@ export const SHOWCASE_COPY = {
   designHeading: "เลือกแบบแหวน",
   designHint: (count: number) => `ปัดดูทั้ง ${count} แบบ`,
   designAnnounce: (name: string, price: string) => `เลือกแบบ ${name} แล้ว · ${price}`,
+  // โหมดปลอดภัย (DB ช้า/ล่ม): ไม่มีตัวเลขราคา/จำนวนวันที่ไหนเลย — รอ Padmé ยืนยันถ้อยคำ
+  designAnnounceNoPrice: (name: string) => `เลือกแบบ ${name} แล้ว`,
+  priceViaLine: "แอดมินแจ้งราคาทาง LINE",
+  linePricePending: "ราคา: รอแอดมินยืนยัน",
+  // r ในลิงก์เป็นแบบที่ปิด/ไม่รู้จัก → เปิดแบบเริ่มต้นแทน (ข้อความกลาง ไม่เอ่ยชื่อ/ราคาแบบที่ปิด)
+  ringClosedNotice: "แบบในลิงก์ปิดรับชั่วคราว",
   designAnnounceSizeOut: (size: number) => ` · ไซซ์ ${size} ที่เลือกไว้ใช้กับแบบนี้ไม่ได้`,
   pickerHeading: "พลอยที่คุณเลือกได้",
   // ป้ายการ์ด (Y6): คำนวณจาก "ที่มา" — "จากแบบทดสอบ" ใช้ได้เฉพาะเมื่อผลมาจาก quiz จริง (เรื่องที่ตอบ หรือลิงก์ g เดิม)

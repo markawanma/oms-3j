@@ -6,12 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { DESIGNS, getShowcaseDesign, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/showcase/quiz-link";
+import { type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { SHOWCASE_PHOTOS } from "./_assets";
 import { photoAlt } from "./_components/PhotoGallery";
-import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -27,13 +27,13 @@ const NEW_SEVEN: ShowcaseDesignId[] = ["trinity", "scroll6", "channel4", "channe
 
 describe("รูปจริงต่อแบบ", () => {
   it("ทุกแบบมีรูป ≥1 · 7 แบบใหม่ (รวมเม็ดเดี่ยว) 4 รูป/แบบ · ไขว้ 5 รูป", () => {
-    for (const d of DESIGNS) expect(SHOWCASE_PHOTOS[d.id].length).toBeGreaterThanOrEqual(1);
+    for (const d of SEED_DESIGNS) expect(SHOWCASE_PHOTOS[d.id].length).toBeGreaterThanOrEqual(1);
     for (const id of NEW_SEVEN) expect(SHOWCASE_PHOTOS[id]).toHaveLength(4);
     expect(SHOWCASE_PHOTOS.bypass2).toHaveLength(5);
   });
   it("รูปของแบบหนึ่งไม่ปนแบบอื่น (src ไม่ซ้ำข้ามแบบ) + มีมิติ", () => {
     const seen = new Map<string, ShowcaseDesignId>();
-    for (const d of DESIGNS) {
+    for (const d of SEED_DESIGNS) {
       for (const p of SHOWCASE_PHOTOS[d.id]) {
         expect(seen.has(p.src), `${p.src} ซ้ำระหว่าง ${seen.get(p.src)} กับ ${d.id}`).toBe(false);
         seen.set(p.src, d.id);
@@ -57,11 +57,11 @@ describe("รูปจริงต่อแบบ", () => {
   });
   it("หน้าของแต่ละแบบ: stage + แกลเลอรี เห็นเฉพาะรูปของแบบนั้น · ไม่มีการ์ด 'ยังไม่มีรูปถ่ายจริง'", async () => {
     const u = userEvent.setup();
-    const { container } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
-    for (const d of DESIGNS) {
-      await u.click(screen.getByRole("radio", { name: `${getShowcaseDesign(d.id).name} ${formatPriceThb(d.id)}` }));
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
+    for (const d of SEED_DESIGNS) {
+      await u.click(screen.getByRole("radio", { name: `${getCatalogDesign(SEED_CATALOG, d.id).name} ${formatPriceThb(SEED_CATALOG, d.id)!}` }));
       const own = SHOWCASE_PHOTOS[d.id].map((p) => p.src);
-      const others = DESIGNS.filter((x) => x.id !== d.id).flatMap((x) => SHOWCASE_PHOTOS[x.id].map((p) => p.src));
+      const others = SEED_DESIGNS.filter((x) => x.id !== d.id).flatMap((x) => SHOWCASE_PHOTOS[x.id].map((p) => p.src));
       const imgs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src") ?? "");
       expect(imgs).toHaveLength(own.length + 1); // stage (WebGL ไม่มี = รูปแรก) + แกลเลอรี
       expect(imgs.every((s) => own.includes(s))).toBe(true);

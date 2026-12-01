@@ -2,19 +2,20 @@
 import { describe, expect, it } from "vitest";
 import type { GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { slotTints } from "../viewer/gem-colors";
-import { showcasePriceThb } from "./config";
-import { DESIGNS, ownSlotCount, isSingleStone } from "./designs";
+import { ownSlotCount, isSingleStone } from "./designs";
 import { buildShowcaseLineHref, buildShowcaseLineMessage } from "./line-message";
 import { fillAll, fitOwnToCount } from "./own-slots";
 import { buildShowcaseUrl, CZ_SLOT, parseOwnSlotsParam, readShowcaseParams, type SlotCode } from "./quiz-link";
 import { describeOwnSlots } from "./sets";
+import { catalogPriceThb } from "./catalog";
+import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const G: GemQuizStoneCode = "garnet";
 const A: GemQuizStoneCode = "amethyst";
 const Z = CZ_SLOT;
 // แบบแถวหลายเม็ด (≥3) — เม็ดเดี่ยวมีข้อความ/ข้อห้ามต่างออกไป (Z13) ทดสอบแยกใน solitaire.test.ts
-const ROWS = DESIGNS.filter((d) => d.layout.kind === "row" && !isSingleStone(d));
-const cross = DESIGNS.find((d) => d.layout.kind !== "row")!;
+const ROWS = SEED_DESIGNS.filter((d) => d.layout.kind === "row" && !isSingleStone(d));
+const cross = SEED_DESIGNS.find((d) => d.layout.kind !== "row")!;
 
 describe("QA: c fuzz — ไม่ throw, ไม่ผ่านค่าเพี้ยน, ไม่เขียนค่าดิบกลับ URL", () => {
   const BAD = ["zzz", "Z.Z.Z", "z.z.Z", "z,z,z", "z z z", "z..z", ".z.z", "z.z.z\n", " z.z.z", "ｚ.ｚ.ｚ", "z.z.z\u0000", "z.z.ซ", "🙂.z.z", "z.z.z;c=g", "z.z.z&r=bar7", "cz.cz.cz", "g.z.constructor", "toString.z.g", "z".repeat(65), "z.".repeat(40) + "z"];
@@ -33,15 +34,15 @@ describe("QA: c fuzz — ไม่ throw, ไม่ผ่านค่าเพ�
       expect(url).toContain(`c=${ok}`);
     });
     it(`${d.id}: ลิงก์เสีย → ownSlots=null → URL ที่สร้างใหม่ไม่มีค่าดิบ`, () => {
-      const p = readShowcaseParams({ c: "z.Z.z", d: "own", r: d.id });
+      const p = readShowcaseParams({ c: "z.Z.z", d: "own", r: d.id }, SEED_CATALOG);
       expect(p.ownSlots).toBeNull();
       const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: p.ownSlots, active: "own", recIndex: 1, ring: p.ring });
       expect(url).not.toMatch(/Z|c=/);
     });
   }
   it("ไขว้: c ที่มี z ไม่กลายเป็น own · URL ไขว้ไม่มี z ไม่ว่า state ใด", () => {
-    expect(readShowcaseParams({ c: "z.garnet", d: "own", r: cross.id }).own).toBeNull();
-    expect(readShowcaseParams({ c: "z.g", d: "own" }).ownSlots).toBeNull();
+    expect(readShowcaseParams({ c: "z.garnet", d: "own", r: cross.id }, SEED_CATALOG).own).toBeNull();
+    expect(readShowcaseParams({ c: "z.g", d: "own" }, SEED_CATALOG).ownSlots).toBeNull();
     const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: [Z, Z] as SlotCode[], active: "own", recIndex: 1, ring: cross.id });
     expect(url).not.toMatch(/c=.*z|z\./);
   });
@@ -65,10 +66,10 @@ describe("QA: LINE เมทริกซ์ 6 แบบแถว × (CZ ล้�
     for (const [pname, codes] of Object.entries(patterns)) {
       for (const size of [null, ...d.sizes]) {
         it(`${d.id} · ${pname} · size ${size}`, () => {
-          const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes }, size })!;
+          const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes }, size }, SEED_CATALOG)!;
           expect(msg).toBeTruthy();
           // ราคาตัวเดียว = ราคาของแบบนั้น
-          expect(msg.match(/\d[\d,]*\s*บาท/g)).toEqual([`${showcasePriceThb(d.id).toLocaleString("en-US")} บาท`]);
+          expect(msg.match(/\d[\d,]*\s*บาท/g)).toEqual([`${catalogPriceThb(SEED_CATALOG, d.id)!.toLocaleString("en-US")} บาท`]);
           expect(msg).not.toMatch(/เพชร|พลอยหลัก|พลอยเสริม|diamond/i);
           const czs = codes.filter((c) => c === Z).length;
           if (czs === n) expect(msg).toContain(`เม็ด 1–${n}: CZ ขาวทุกเม็ด`);
@@ -76,7 +77,7 @@ describe("QA: LINE เมทริกซ์ 6 แบบแถว × (CZ ล้�
           else expect(msg).not.toContain("CZ ขาว\n");
           // ลิงก์ภายนอก: เฉพาะ @3jjewelry (LINE_OA_URL เดิม) · ข้อความไม่มี URL อื่น
           expect(msg).not.toMatch(/https?:\/\//);
-          const href = buildShowcaseLineHref({ designId: d.id, choice: { kind: "ownSlots", codes }, size })!;
+          const href = buildShowcaseLineHref({ designId: d.id, choice: { kind: "ownSlots", codes }, size }, SEED_CATALOG)!;
           expect(href).toMatch(/^https:\/\/line\.me\/R\/oaMessage\/%403jjewelry\/\?/);
           expect(href.match(/https?:\/\//g)).toHaveLength(1);
         });

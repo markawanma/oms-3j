@@ -6,11 +6,19 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import type { LastMeasuredSize } from "@/lib/ring-builder/last-size";
-import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
-import { getShowcaseDesign, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
+import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
+import { type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { readShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG } from "@/lib/ring-builder/testing/catalog.fixture";
+
+// D2 P2: page.tsx อ่าน catalog จาก DB — เทสต์ UI ใช้ SEED_CATALOG (ค่าเท่า seed 0197) แทนการยิง DB · เคส DB ล่ม/ปิดแบบ อยู่ RingShowcase.d2-catalog.test.tsx
+vi.mock("@/lib/ring-builder/showcase/catalog-server", async () => {
+  const { SEED_CATALOG } = await import("@/lib/ring-builder/testing/catalog.fixture");
+  return { getShowcaseCatalog: async () => SEED_CATALOG };
+});
 
 const lastSizeMock = vi.hoisted(() => ({ read: vi.fn<() => LastMeasuredSize | null>(() => null) }));
 vi.mock("@/lib/ring-builder/last-size", async (importOriginal) => {
@@ -35,7 +43,7 @@ const checkedDesign = () => {
   const group = screen.getByRole("radiogroup", { name: "เลือกแบบแหวน" });
   return Array.from(group.querySelectorAll('[role="radio"]')).filter((el) => el.getAttribute("aria-checked") === "true");
 };
-const designName = (id: ShowcaseDesignId) => getShowcaseDesign(id).name;
+const designName = (id: ShowcaseDesignId) => getCatalogDesign(SEED_CATALOG, id).name;
 async function openPage(sp: SP) {
   render(await RingShowcasePage({ searchParams: Promise.resolve(sp) }));
 }
@@ -55,23 +63,23 @@ describe("แบบเริ่มต้น = เม็ดเดี่ยว (�
     await openPage(sp);
     expect(checkedDesign()).toHaveLength(1);
     expect(checkedDesign()[0].getAttribute("aria-label")).toContain(designName("solitaire"));
-    expect(lineMessage()).toContain(`ราคา ${formatPriceThb("solitaire")}`);
-    expect(formatPriceThb("solitaire")).toBe("790 บาท");
+    expect(lineMessage()).toContain(`ราคา ${formatPriceThb(SEED_CATALOG, "solitaire")!}`);
+    expect(formatPriceThb(SEED_CATALOG, "solitaire")!).toBe("790 บาท");
     expect(window.location.search).toContain("r=solitaire"); // เขียนลง URL ชัดเจนหลังโหลด
     expect(window.location.search).not.toContain("__proto__");
   });
   it("r=bypass2 → ไขว้ 890 เหมือนเดิม · URL คง r=bypass2", async () => {
     await openPage({ r: "bypass2" });
     expect(checkedDesign()[0].getAttribute("aria-label")).toContain(designName("bypass2"));
-    expect(lineMessage()).toContain(`ราคา ${formatPriceThb("bypass2")}`);
-    expect(formatPriceThb("bypass2")).toBe("890 บาท");
+    expect(lineMessage()).toContain(`ราคา ${formatPriceThb(SEED_CATALOG, "bypass2")!}`);
+    expect(formatPriceThb(SEED_CATALOG, "bypass2")!).toBe("890 บาท");
     expect(window.location.search).toBe("?r=bypass2");
   });
   it("เลือกไขว้ในหน้า → URL มี r=bypass2 · parse กลับได้ไขว้ (reload ไม่กลายเป็นเม็ดเดี่ยว)", async () => {
     await openPage({ t: T, i: "love", q: "love" });
-    await userEvent.setup().click(screen.getByRole("radio", { name: `${designName("bypass2")} ${formatPriceThb("bypass2")}` }));
+    await userEvent.setup().click(screen.getByRole("radio", { name: `${designName("bypass2")} ${formatPriceThb(SEED_CATALOG, "bypass2")!}` }));
     expect(window.location.search).toContain("r=bypass2");
-    const back = readShowcaseParams(Object.fromEntries(new URLSearchParams(window.location.search)));
+    const back = readShowcaseParams(Object.fromEntries(new URLSearchParams(window.location.search)), SEED_CATALOG);
     expect(back.ring).toBe("bypass2");
     expect(Array.from(new URLSearchParams(window.location.search).keys()).sort()).toEqual(["i", "q", "r", "t"]);
   });
@@ -118,7 +126,7 @@ describe("ปุ่ม R6 /ring-builder เปล่า + ผลวัด (ไ�
     expect(lineMessage()).toContain("ราคา 790 บาท");
   });
   it("ไซซ์ 50 และ 60 (ขอบ) เลือกได้บนเม็ดเดี่ยว · 49/61 ไม่มีปุ่ม", async () => {
-    render(<RingShowcaseClient params={readShowcaseParams({})} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({}, SEED_CATALOG)} />);
     for (const n of [50, 60]) expect(screen.getByRole("radio", { name: `เบอร์ ${n}` })).toBeInTheDocument();
     for (const n of [49, 61]) expect(screen.queryByRole("radio", { name: `เบอร์ ${n}` })).toBeNull();
   });

@@ -5,11 +5,13 @@ import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { buildShowcaseDetailRows } from "@/lib/ring-builder/showcase/detail-rows";
 import { FONT_WAIT_MS, ensureFonts, composeSaveImage, readSaveTheme, saveImageTexts, type ComposeEnv, type SaveTheme } from "./compose";
 import { makeSaveImage, saveFileName } from "./make-image";
-import { STAGE_H, STAGE_W } from "./layout";
+import { STAGE_H, STAGE_W, computeSaveLayout } from "./layout";
+import { safeCatalog } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG } from "@/lib/ring-builder/testing/catalog.fixture";
 
 const THEME: SaveTheme = { ivory: "i", text: "t", textMuted: "m", border: "b", borderSoft: "bs", divider: "d", burgundyDark: "bd", sans: "SansX", display: "DispX, serif" };
 const INPUT = { designId: "bypass2", choice: { kind: "direct" }, size: 56 } as const;
-const rows = () => buildShowcaseDetailRows(INPUT)!.map((r) => ({ label: r.label, value: r.value }));
+const rows = () => buildShowcaseDetailRows(INPUT, SEED_CATALOG)!.map((r) => ({ label: r.label, value: r.value }));
 
 function solidRgba(a = 255, rgb = 200): Uint8Array {
   const px = new Uint8Array(STAGE_W * STAGE_H * 4);
@@ -218,6 +220,7 @@ describe("makeSaveImage", () => {
   const base = (over: Record<string, unknown> = {}) => ({
     capture: vi.fn(() => solidRgba()),
     input: INPUT,
+    catalog: SEED_CATALOG,
     themeEl: document.body,
     now: new Date(2026, 10, 25),
     deps: { readTheme, compose: okCompose },
@@ -300,5 +303,46 @@ describe("makeSaveImage", () => {
 
   it("ชื่อไฟล์ไม่มีข้อมูลลูกค้า", () => {
     expect(saveFileName(new Date(2026, 0, 5))).toBe("3j-ring-20260105.jpg");
+  });
+});
+
+describe("D2 P2 — catalog ไม่มีราคา (safe): รูปที่บันทึกไม่มีราคา/ราคา ณ วันที่ (H16)", () => {
+  const compose = vi.fn(async (_i: unknown, _e?: unknown) => ({ blob: new Blob(["x"], { type: "image/jpeg" }), width: 1080, height: 1700 }));
+  const run = (catalog: unknown) =>
+    makeSaveImage({ capture: () => solidRgba(), input: INPUT, catalog, themeEl: document.body, now: new Date(2026, 10, 25), deps: { readTheme: () => THEME, compose } } as never);
+
+  it("safe: ตัดแถวราคา · dateText = null · ไม่มีตัวเลขบาท/วัน ทั้งใน rows, alt และข้อความที่ภาพจะวาด", async () => {
+    compose.mockClear();
+    const r = await run(safeCatalog());
+    expect(r.ok).toBe(true);
+    if (!r.ok) throw new Error();
+    const arg = compose.mock.calls[0][0] as { rows: { label: string; value: string }[]; dateText: string | null };
+    expect(arg.dateText).toBeNull();
+    expect(arg.rows.map((x) => x.label)).not.toContain(SHOWCASE_COPY.summaryPrice);
+    expect(arg.rows.length).toBe(rows().length - 1);
+    const drawn = [JSON.stringify(arg.rows), r.alt, saveImageTexts(arg.rows, arg.dateText).join("\n")].join("\n");
+    expect(drawn).not.toMatch(/\d[\d,]*\s*บาท|\d+\s*วัน/);
+    expect(drawn).not.toContain("ราคา");
+  });
+  it("live: ยังมีแถวราคา (790/890 จาก catalog) + ราคา ณ วันที่ เหมือนเดิม", async () => {
+    compose.mockClear();
+    const r = await run(SEED_CATALOG);
+    expect(r.ok).toBe(true);
+    const arg = compose.mock.calls[0][0] as { rows: { label: string; value: string }[]; dateText: string | null };
+    expect(arg.dateText).toBe("25/11/2569");
+    expect(arg.rows.find((x) => x.label === SHOWCASE_COPY.summaryPrice)?.value).toBe("890 บาท");
+  });
+  it("แบบที่ไม่อยู่ใน catalog (ปิด) = ไม่สร้างรูป (ด่านเดียวกับปุ่ม LINE)", async () => {
+    const closed = { ...SEED_CATALOG, designs: SEED_CATALOG.designs.filter((d) => d.id !== "bypass2") };
+    await expect(run(closed)).resolves.toEqual({ ok: false });
+  });
+  it("layout: dateLine = null → ไม่มีบรรทัดวันที่ และภาพสั้นลง", () => {
+    const measure = (t: string) => t.length * 10;
+    const base = { rows: [{ label: "a", value: "b" }], note: "n", notAnOrder: "o" };
+    const withDate = computeSaveLayout({ ...base, dateLine: "ราคา ณ 25/11/2569" }, measure);
+    const noDate = computeSaveLayout({ ...base, dateLine: null }, measure);
+    expect(noDate.footer.dateLine).toBeNull();
+    expect(withDate.footer.dateLine).not.toBeNull();
+    expect(noDate.height).toBeLessThan(withDate.height);
   });
 });

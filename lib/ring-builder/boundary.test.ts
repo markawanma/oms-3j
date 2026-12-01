@@ -66,6 +66,9 @@ const PUBLIC_ENTRIES = [
   "lib/ring-builder/config.ts",
   "lib/ring-builder/mm.ts",
   "lib/ring-builder/last-size.ts",
+  // D2 P2: ค่าขายของหน้า showcase — อ่านจาก DB ฝั่ง server (catalog-server) + mapper/ชนิด (catalog)
+  "lib/ring-builder/showcase/catalog-server.ts",
+  "lib/ring-builder/showcase/catalog.ts",
 ];
 /** path ของ page.tsx → URL (ตัด route group `(x)` ออก · ไม่ฮาร์ดโค้ดที่ตั้งของหน้า) · เช่น app/(dashboard)/catalog/ring-builder/page.tsx → /catalog/ring-builder */
 export function urlOfPage(file: string): string {
@@ -143,6 +146,26 @@ describe("กราฟ runtime ของหน้า/route สาธารณะ
     const actionFiles = [...closure([join(ROOT, "lib/actions/ring-builder.ts")])].map(rel);
     expect(actionFiles).toContain("lib/actions/ring-builder.ts");
     expect(isUseServer(readFileSync(join(ROOT, "lib/actions/ring-builder.ts"), "utf8"))).toBe(true);
+  });
+});
+
+describe("D2 P2 — catalog-server.ts (อ่านค่าขายบน host tools.)", () => {
+  const src = readFileSync(join(ROOT, "lib/ring-builder/showcase/catalog-server.ts"), "utf8");
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  it("ไม่ import next/headers · cookies · lib/actions/** · lib/auth โดยตรง (tools. ห้าม Set-Cookie)", () => {
+    const specs = runtimeImports(src);
+    expect(specs.filter((s) => s === "next/headers" || /cookies/.test(s) || /lib\/actions/.test(s) || /\/auth\//.test(s))).toEqual([]);
+    expect(specs).toContain("next/cache");
+    expect(code).not.toMatch(/\bcookies\s*\(/);
+  });
+  it('ใช้ unstable_cache — ห้าม directive "use cache" (Next 16 เท่านั้น · RCE ก่อน 16.4.1)', () => {
+    expect(code).toMatch(/\bunstable_cache\(/);
+    expect(code).not.toMatch(/["']use cache["']/);
+    expect(src).toMatch(/^import "server-only";/m);
+  });
+  it("ทำเฉพาะอ่าน: เรียก rb_showcase_public เท่านั้น — ไม่มี rb_showcase_save/admin ไม่มี .insert/.update/.delete/.upsert", () => {
+    expect(code).toMatch(/rb_showcase_public/);
+    expect(code).not.toMatch(/rb_showcase_(save|admin)|\.(insert|update|delete|upsert)\(/);
   });
 });
 

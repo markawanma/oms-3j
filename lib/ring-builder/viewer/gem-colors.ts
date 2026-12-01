@@ -4,7 +4,7 @@
 import { GEM_QUIZ_STONE_BY_CODE, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import type { SlotCode } from "../showcase/quiz-link";
 import { CZ_WHITE } from "../config";
-import { findShowcaseDesign, gemSlotCount, mainIndexes, type ShowcaseDesignId } from "../showcase/designs";
+import { findShowcaseSpec, gemSlotCount, mainIndexes, type ShowcaseDesignId } from "../showcase/designs";
 
 export interface GemTint {
   /** 0..1 */
@@ -39,7 +39,7 @@ export function ringTints(top: GemQuizStoneCode | null, bottom: GemQuizStoneCode
  * id ผิด = throw (ผู้เรียกควรส่ง id ที่ผ่าน whitelist แล้ว)
  */
 export function designTints(id: ShowcaseDesignId, main: GemQuizStoneCode | null, secondary: GemQuizStoneCode | null): GemTint[] {
-  const design = findShowcaseDesign(id);
+  const design = findShowcaseSpec(id);
   if (!design) throw new Error(`gem-colors: ไม่รู้จักแบบ "${String(id)}"`);
   if (design.layout.kind === "bypass") return ringTints(main, secondary);
   const n = gemSlotCount(design);
@@ -54,7 +54,7 @@ export function designTints(id: ShowcaseDesignId, main: GemQuizStoneCode | null,
  * จำนวนรหัสไม่ตรงกับแบบ / แบบไขว้ = CZ ขาวทุกเม็ด (ไม่เดา ไม่ crash) · id ผิด = throw เหมือน designTints
  */
 export function slotTints(id: ShowcaseDesignId, codes: readonly SlotCode[]): GemTint[] {
-  const design = findShowcaseDesign(id);
+  const design = findShowcaseSpec(id);
   if (!design) throw new Error(`gem-colors: ไม่รู้จักแบบ "${String(id)}"`);
   const n = gemSlotCount(design);
   if (design.layout.kind !== "row" || codes.length !== n) return Array.from({ length: n }, () => CZ_TINT);

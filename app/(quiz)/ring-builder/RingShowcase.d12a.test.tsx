@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { getShowcaseDesign, ownSlotCount, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
-import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
+import { ownSlotCount, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
+import { parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -23,7 +24,7 @@ const TABLE = parseTableParam("gac.acp.cpb.bgc.pab.gpa") as IntentionTable;
 const QUIZ: ShowcaseParams = { ...EMPTY_SHOWCASE_PARAMS, table: TABLE, intention: "love" };
 const user = () => userEvent.setup();
 
-const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getShowcaseDesign(id).name} ${formatPriceThb(id)}` });
+const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getCatalogDesign(SEED_CATALOG, id).name} ${formatPriceThb(SEED_CATALOG, id)!}` });
 const modeRadio = (name: string) => screen.getByRole("radio", { name });
 const slotBar = () => screen.getByRole("radiogroup", { name: "เลือกพลอยทีละเม็ด" });
 const slot = (n: number) => within(slotBar()).getByRole("radio", { name: new RegExp(`^เม็ดที่ ${n} `) });
@@ -36,7 +37,7 @@ const url = () => `${window.location.pathname}${window.location.search}`;
 const ROW_COPY_BANNED = /พลอยหลัก|พลอยเสริม/;
 
 async function openOwn(u: ReturnType<typeof user>, id: ShowcaseDesignId, params: ShowcaseParams = EMPTY_SHOWCASE_PARAMS) {
-  render(<RingShowcaseClient params={{ ...params, ring: id }} />);
+  render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...params, ring: id }} />);
   await u.click(modeRadio("เลือกพลอยเอง"));
 }
 
@@ -47,7 +48,7 @@ describe("D1.2a — แถบเม็ด + เลือกทีละเม็
       const u = user();
       await openOwn(u, id);
       const radios = within(slotBar()).getAllByRole("radio");
-      expect(radios).toHaveLength(ownSlotCount(getShowcaseDesign(id)));
+      expect(radios).toHaveLength(ownSlotCount(getCatalogDesign(SEED_CATALOG, id)));
       expect(radios[0]).toHaveAttribute("aria-checked", "true");
       expect(screen.getByText("เลือกพลอยทีละเม็ด · ราคาเท่ากันไม่ว่าจะเลือกกี่สี")).toBeInTheDocument();
       expect(screen.getByText("นับจากซ้ายไปขวา เมื่อมองตรงหน้าแหวน")).toBeInTheDocument();
@@ -70,7 +71,7 @@ describe("D1.2a — แถบเม็ด + เลือกทีละเม็
     const msg = lineMessage();
     expect(msg).toContain("พลอย: เลือกพลอยเอง (รายเม็ด · ซ้ายไปขวา มองตรงหน้าแหวน)");
     expect(msg).toContain("เม็ด 1–3: โกเมน\nเม็ด 4: ซิทริน\nเม็ด 5–7: โกเมน");
-    expect(msg.match(/\d[\d,]*\s*บาท/g)).toEqual([formatPriceThb("small7")]);
+    expect(msg.match(/\d[\d,]*\s*บาท/g)).toEqual([formatPriceThb(SEED_CATALOG, "small7")!]);
     expect(msg).not.toMatch(/หลัก|เสริม|เพชร|ชุด \d/);
     expect(screen.getByRole("heading", { name: "เม็ดที่ 4 · ซิทริน" })).toBeInTheDocument();
     expect(screen.getAllByRole("status").some((el) => el.textContent === "เม็ดที่ 4 เป็นซิทรินแล้ว")).toBe(true);
@@ -120,7 +121,7 @@ describe("D1.2a — แถบเม็ด + เลือกทีละเม็
 describe("D1.2a — เปิดครั้งแรกจากชุดแนะนำ · สลับแบบ · จำสีต่อจำนวนเม็ด", () => {
   it("seed จากชุดที่ดูอยู่: เม็ดกลาง = พลอยหลัก ที่เหลือ = พลอยเสริม (ตรงกับที่เห็น)", async () => {
     const u = user();
-    render(<RingShowcaseClient params={{ ...QUIZ, ring: "bar7" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...QUIZ, ring: "bar7" }} />);
     const recMsg = lineMessage();
     const main = /พลอยหลัก \(เม็ดกลาง\): (\S+)/.exec(recMsg)?.[1];
     const sub = /พลอยเสริม \(เม็ดข้าง\): (\S+)/.exec(recMsg)?.[1];
@@ -168,13 +169,13 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     expect(slot(3)).toHaveAttribute("aria-checked", "true");
     for (const id of ["bar7", "channel4", "scroll6", "trinity", "small7", "channel6"] as ShowcaseDesignId[]) {
       await u.click(designRadio(id));
-      expect(within(slotBar()).getAllByRole("radio")).toHaveLength(ownSlotCount(getShowcaseDesign(id)));
+      expect(within(slotBar()).getAllByRole("radio")).toHaveLength(ownSlotCount(getCatalogDesign(SEED_CATALOG, id)));
       expect(lineMessage()).toMatch(/เม็ด 1–\d: /);
     }
   });
   it("ไขว้ → แถว: กลาง = สีบน ที่เหลือ = สีล่าง · กลับไขว้ = สี บน/ล่าง เดิมที่จำไว้ (ไม่ fit ทับ)", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(modeRadio("เลือกพลอยเอง"));
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "โกเมน" }));
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยเสริม (เม็ดล่าง)" })).getByRole("radio", { name: "ซิทริน" }));
@@ -190,7 +191,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
   });
   it("แถว → ไขว้ ครั้งแรก: บน = เม็ดกลาง · ล่าง = เม็ดที่ 1", async () => {
     const u = user();
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "a.c.p.b.g.a.c", d: "own", r: "bar7" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "a.c.p.b.g.a.c", d: "own", r: "bar7" }, SEED_CATALOG)} />);
     await u.click(designRadio("bypass2"));
     expect(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "บลูโทพาส" })).toHaveAttribute("aria-checked", "true");
     expect(within(screen.getByRole("radiogroup", { name: "พลอยเสริม (เม็ดล่าง)" })).getByRole("radio", { name: "อเมทิสต์" })).toHaveAttribute("aria-checked", "true");
@@ -198,7 +199,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
   });
   it("ไขว้ own: ไม่มีแถบเม็ด (2 แถวเดิม) · URL byte เดิม", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(modeRadio("เลือกพลอยเอง"));
     expect(screen.queryByRole("radiogroup", { name: "เลือกพลอยทีละเม็ด" })).toBeNull();
     expect(screen.getByText("เม็ดบน = พลอยหลัก · เม็ดล่าง = พลอยเสริม · CZ เล็ก 2 เม็ดมาพร้อมแหวน")).toBeInTheDocument();
@@ -216,15 +217,15 @@ describe("D1.2a — URL + reload", () => {
     await u.click(gem(3, "บลูโทพาส"));
     expect(url()).toBe("/ring-builder?c=g.g.b.g&d=own&r=channel4");
     cleanup();
-    const params = readShowcaseParams(Object.fromEntries(new URL(url(), "https://x.test").searchParams));
-    render(<RingShowcaseClient params={params} />);
+    const params = readShowcaseParams(Object.fromEntries(new URL(url(), "https://x.test").searchParams), SEED_CATALOG);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={params} />);
     expect(modeRadio("เลือกพลอยเอง")).toHaveAttribute("aria-checked", "true");
     expect(slot(3)).toHaveAccessibleName("เม็ดที่ 3 บลูโทพาส");
     expect(slot(2)).toHaveAccessibleName("เม็ดที่ 2 โกเมน");
     expect(lineMessage()).toContain("เม็ด 1–2: โกเมน\nเม็ด 3: บลูโทพาส\nเม็ด 4: โกเมน");
   });
   it("URL ของแบบแนะนำ/ไขว้ ไม่มี c · ลิงก์ preview D1.2 (c 2 ตัว + r แถว + d=own) เปิดแล้วขยายตามกฎ", async () => {
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "garnet.amethyst", d: "own", r: "bar7" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "garnet.amethyst", d: "own", r: "bar7" }, SEED_CATALOG)} />);
     expect(modeRadio("เลือกพลอยเอง")).toHaveAttribute("aria-checked", "true");
     expect(slot(4)).toHaveAccessibleName("เม็ดที่ 4 โกเมน");
     expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 อเมทิสต์");
@@ -232,7 +233,7 @@ describe("D1.2a — URL + reload", () => {
   it("c ปลอม (จำนวนไม่ตรง/ตัวใหญ่/นอก whitelist) + d=own → ไม่ crash · ยังไม่เลือก (แถบว่าง · LINE 'ยังไม่ได้เลือกพลอยสี')", () => {
     for (const c of ["g.a.c", "G.A.C.P.B.G.A", "g.a.c.p.b.g.q", "x".repeat(80)]) {
       cleanup();
-      render(<RingShowcaseClient params={readShowcaseParams({ c, d: "own", r: "bar7" })} />);
+      render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c, d: "own", r: "bar7" }, SEED_CATALOG)} />);
       // d=own ที่ไม่มีชุดสี → กลับไปแบบแนะนำ (เหมือนลิงก์ own ที่ c เสีย)
       expect(modeRadio("แบบแนะนำ")).toHaveAttribute("aria-checked", "true");
     }
@@ -249,7 +250,7 @@ describe("D1.2a — URL + reload", () => {
 
 describe("D1.2a — ต้องไม่พัง", () => {
   it("โหมดแบบแนะนำของแบบแถว: เหมือนเดิม (พลอยหลัก/เสริม + ชุด n) · ป้าย 'จากแบบทดสอบ' ยังอยู่", () => {
-    render(<RingShowcaseClient params={{ ...QUIZ, ring: "bar7", answered: "love" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...QUIZ, ring: "bar7", answered: "love" }} />);
     expect(lineMessage()).toMatch(/พลอย: ชุด 1\nพลอยหลัก \(เม็ดกลาง\): .+ · พลอยเสริม \(เม็ดข้าง\): /);
     expect(screen.getAllByText(/จากแบบทดสอบ/).length).toBeGreaterThan(0);
   });
@@ -261,6 +262,6 @@ describe("D1.2a — ต้องไม่พัง", () => {
     const picker = screen.getByRole("radiogroup", { name: "เลือกแบบแหวน" }).textContent ?? "";
     const prices = (document.body.textContent ?? "").replace(picker, "").match(/\d[\d,]*\s*บาท/g) ?? [];
     expect(prices.length).toBeGreaterThan(0);
-    expect(new Set(prices)).toEqual(new Set([formatPriceThb("small7")]));
+    expect(new Set(prices)).toEqual(new Set([formatPriceThb(SEED_CATALOG, "small7")!]));
   });
 });

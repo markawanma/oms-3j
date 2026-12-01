@@ -6,6 +6,8 @@
 //   ต้องไม่พัง: ไม่มี sendBeacon/fetch · sessionStorage throw · ไม่มี randomUUID · fetch ล่ม → ไม่ throw ไม่ unhandled rejection
 //   throttle 1 วิ ไม่กลืนรอบวัดจริงที่ห่างกัน · dedupe ต่อ stage/cta · ทุก body ผ่าน parseRingTrackBody (route รับได้)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MEASURE_THROTTLE_MS, SID_KEY, resetTrackStateForTests, track, trackCta, trackMeasured, type MeasuredResult, type TrackSnapshot } from "./track";
+import { parseRingTrackBody } from "./track-schema";
 
 const flags = vi.hoisted(() => ({ trackEnabled: true }));
 vi.mock("./config", async (importOriginal) => {
@@ -18,8 +20,6 @@ vi.mock("./config", async (importOriginal) => {
   };
 });
 
-import { MEASURE_THROTTLE_MS, SID_KEY, resetTrackStateForTests, track, trackCta, trackMeasured, type MeasuredResult, type TrackSnapshot } from "./track";
-import { parseRingTrackBody } from "./track-schema";
 
 type Json = Record<string, unknown>;
 

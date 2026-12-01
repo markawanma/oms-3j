@@ -4,8 +4,10 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_PAIRS } from "@/lib/gem-quiz/config";
 import { RING_BUILDER_SIZES } from "../config";
-import { SHOWCASE_COPY, SHOWCASE_LEAD_DAYS, SHOWCASE_PRICE_THB_BY_DESIGN, formatPriceThb, showcasePriceThb, leadTimeLabel } from "./config";
-import { DESIGNS, SHOWCASE_DESIGN_IDS, getShowcaseDesign, sizeRange } from "./designs";
+import { SHOWCASE_COPY } from "./config";
+import { SHOWCASE_DESIGN_IDS } from "./designs";
+import { catalogPriceThb, catalogSizeRange, formatPriceThb, getCatalogDesign, leadTimeLabel } from "./catalog";
+import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const ROOT = process.cwd();
 
@@ -33,28 +35,30 @@ function code(src: string): string {
 
 describe("ค่าจากเจ้าของ (12–18 พ.ย. 69)", () => {
   it("ราคาต่อแบบ (เจ้าของ 18 พ.ย. = 890 · 24 พ.ย. เม็ดเดี่ยว = 790) · ไซซ์ไขว้ 55–58 / แบบแถว 50–60 · pre-order 21 วัน", () => {
-    // ค่าเจ้าของถูกล็อกเป็นตัวเลขดิบที่นี่ที่เดียว — test อื่นเทียบผ่าน formatPriceThb(id)
-    for (const d of DESIGNS) expect(showcasePriceThb(d.id), d.id).toBe((d.id as string) === "solitaire" ? 790 : 890);
-    expect([...getShowcaseDesign("bypass2").sizes]).toEqual([55, 56, 57, 58]);
-    expect(sizeRange("bypass2")).toEqual({ min: 55, max: 58 });
-    for (const d of DESIGNS.filter((x) => x.id !== "bypass2")) expect(sizeRange(d.id)).toEqual({ min: 50, max: 60 });
-    expect(SHOWCASE_LEAD_DAYS).toBe(21);
-    expect(formatPriceThb("bypass2")).toBe("890 บาท");
-    expect(leadTimeLabel()).toBe("พรีออเดอร์ ทำภายใน 21 วัน");
+    // ค่าเจ้าของถูกล็อกเป็นตัวเลขดิบที่นี่ที่เดียว — test อื่นเทียบผ่าน formatPriceThb(SEED_CATALOG, id)!
+    for (const d of SEED_DESIGNS) expect(catalogPriceThb(SEED_CATALOG, d.id)!, d.id).toBe((d.id as string) === "solitaire" ? 790 : 890);
+    expect([...getCatalogDesign(SEED_CATALOG, "bypass2").sizes]).toEqual([55, 56, 57, 58]);
+    expect(catalogSizeRange(SEED_CATALOG, "bypass2")).toEqual({ min: 55, max: 58 });
+    for (const d of SEED_DESIGNS.filter((x) => x.id !== "bypass2")) expect(catalogSizeRange(SEED_CATALOG, d.id)).toEqual({ min: 50, max: 60 });
+    for (const d of SEED_DESIGNS) expect(SEED_CATALOG.designs.find((x) => x.id === d.id)?.leadDays, d.id).toBe(21);
+    expect(formatPriceThb(SEED_CATALOG, "bypass2")!).toBe("890 บาท");
+    expect(leadTimeLabel(SEED_CATALOG, "solitaire")!).toBe("พรีออเดอร์ ทำภายใน 21 วัน");
   });
-  it("Z11/Z15: ทุกแบบมีราคา integer > 0 · id นอก whitelist throw · ไม่มี priceAllDesigns", () => {
+  it("Z11/Z15: ทุกแบบมีราคา integer > 0 · id นอก catalog = null (ไม่เดาราคา ไม่ throw) · ไม่มี priceAllDesigns", () => {
     for (const id of SHOWCASE_DESIGN_IDS) {
-      expect(Number.isInteger(SHOWCASE_PRICE_THB_BY_DESIGN[id]) && SHOWCASE_PRICE_THB_BY_DESIGN[id] > 0, id).toBe(true);
-      expect(formatPriceThb(id)).toBe(`${showcasePriceThb(id)} บาท`);
+      const p = catalogPriceThb(SEED_CATALOG, id);
+      expect(p !== null && Number.isInteger(p) && p > 0, id).toBe(true);
+      expect(formatPriceThb(SEED_CATALOG, id)!).toBe(`${catalogPriceThb(SEED_CATALOG, id)!} บาท`);
     }
-    expect(Object.keys(SHOWCASE_PRICE_THB_BY_DESIGN).sort()).toEqual([...SHOWCASE_DESIGN_IDS].sort());
+    expect(SEED_CATALOG.designs.map((d) => d.id).sort()).toEqual([...SHOWCASE_DESIGN_IDS].sort());
     for (const bad of ["", "price", "__proto__", "constructor", "toString", "BYPASS2", undefined, null, 890]) {
-      expect(() => showcasePriceThb(bad as never), String(bad)).toThrow();
+      expect(catalogPriceThb(SEED_CATALOG, bad as never), String(bad)).toBeNull();
+      expect(formatPriceThb(SEED_CATALOG, bad as never), String(bad)).toBeNull();
     }
     expect("priceAllDesigns" in SHOWCASE_COPY).toBe(false);
   });
   it("ไซซ์อยู่ในช่วงร้าน 45–68 (ล็อกกับ RING_BUILDER_SIZES ซึ่ง parity กับ DB)", () => {
-    for (const d of DESIGNS) {
+    for (const d of SEED_DESIGNS) {
       for (const s of d.sizes) {
         expect(s).toBeGreaterThanOrEqual(RING_BUILDER_SIZES.min);
         expect(s).toBeLessThanOrEqual(RING_BUILDER_SIZES.max);
@@ -62,7 +66,7 @@ describe("ค่าจากเจ้าของ (12–18 พ.ย. 69)", () => 
     }
   });
   it("ชื่อแบบชั่วคราว + มี TODO_OWNER_* กำกับ (ค่าเจ้าของที่ยังไม่ยืนยัน)", () => {
-    expect(getShowcaseDesign("bypass2").name).toBe("แหวนไขว้พลอยไข่ 2 เม็ด");
+    expect(getCatalogDesign(SEED_CATALOG, "bypass2").name).toBe("แหวนไขว้พลอยไข่ 2 เม็ด");
     const src = readFileSync(join(ROOT, "lib/ring-builder/showcase/designs.ts"), "utf8");
     for (const k of ["TODO_OWNER_DESIGN_NAME", "TODO_OWNER_SCROLL6_CENTER", "TODO_OWNER_EXTRA_CZ", "TODO_OWNER_SIZES"]) expect(src).toContain(k);
   });
