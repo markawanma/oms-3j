@@ -7,8 +7,6 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import "@testing-library/jest-dom/vitest";
 import type { LastMeasuredSize } from "@/lib/ring-builder/last-size";
 import { LINE_OA_URL } from "@/lib/shop/line";
-import { leadTimeLabel } from "@/lib/ring-builder/showcase/config";
-import { DESIGNS } from "@/lib/ring-builder/showcase/designs";
 import { HUB_TOOLS, TOOLS_HUB_COPY } from "@/lib/tools-hub/config";
 import ToolsHubPage, { metadata } from "./page";
 
@@ -37,7 +35,7 @@ describe("ToolsHub — success (ไม่เคยวัดไซซ์)", () =>
     for (const t of HUB_TOOLS) expect(within(list).getByRole("heading", { level: 2, name: new RegExp(t.title) })).toBeInTheDocument();
   });
 
-  it("การ์ดทั้ง 3 ใบสไตล์เดียวกัน (ไม่มีการ์ดพื้นเข้ม) · copy ดูแหวนใช้จำนวนแบบจริง", () => {
+  it("การ์ดทั้ง 3 ใบสไตล์เดียวกัน (ไม่มีการ์ดพื้นเข้ม) · copy ดูแหวนไม่มีจำนวนแบบ (เจ้าของเปิด/ปิดแบบได้ — D2)", () => {
     render(<ToolsHubPage />);
     const list = screen.getByRole("list", { name: TOOLS_HUB_COPY.toolsLabel });
     for (const a of within(list).getAllByRole("link")) {
@@ -45,12 +43,18 @@ describe("ToolsHub — success (ไม่เคยวัดไซซ์)", () =>
       expect(a.className).not.toContain("bg-[var(--gq-burgundy)]");
     }
     expect(HUB_TOOLS.every((t) => !("variant" in t))).toBe(true);
-    expect(HUB_TOOLS.find((t) => t.id === "ring-builder")?.description).toContain(`${DESIGNS.length} แบบ`);
+    const rb = HUB_TOOLS.find((t) => t.id === "ring-builder");
+    expect(rb?.description).not.toMatch(/\d/);
+    expect(rb?.description).toContain("เลือกแบบแหวน");
   });
 
-  it("ระยะเวลามาจากฟังก์ชันเดิม (ไม่พิมพ์เลขเอง) · hub ไม่แสดงราคา (ราคาต่อแบบ — มติ TL 24 พ.ย. 69)", () => {
+  it("D2 (design §4.5): hub ไม่มีจำนวนวัน/ราคา/จำนวนแบบของแหวน (lead + ราคาตั้งต่อแบบใน DB · hub ไม่อ่าน DB) · meta ไม่มีตัวเลข", () => {
     render(<ToolsHubPage />);
-    expect(screen.getByText(leadTimeLabel())).toBeInTheDocument();
+    const rb = HUB_TOOLS.find((t) => t.id === "ring-builder");
+    expect(rb?.meta).not.toMatch(/\d/);
+    expect(screen.getByText(rb!.meta)).toBeInTheDocument();
+    const card = screen.getByRole("heading", { level: 2, name: new RegExp(rb!.title) }).closest("a") as HTMLElement;
+    expect(card.textContent ?? "").not.toMatch(/ภายใน\s*\d+\s*วัน|\d[\d,]*\s*บาท/);
   });
 
   it("ปุ่ม LINE ระดับรอง ใช้ LINE_OA_URL เดิม · ไม่มีลิงก์ภายนอกอื่น (TikTok/Shopee/โทร/อีเมล)", () => {

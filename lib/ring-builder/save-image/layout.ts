@@ -90,14 +90,15 @@ export interface SaveLayout {
   stage: { x: number; y: number; w: number; h: number };
   card: { x: number; y: number; w: number; h: number };
   rows: LaidOutRow[];
-  footer: { y: number; noteLines: string[]; orderLines: string[]; dateLine: string; dateY: number };
+  footer: { y: number; noteLines: string[]; orderLines: string[]; dateLine: string | null; dateY: number };
 }
 
 export interface LayoutInput {
   rows: readonly { label: string; value: string }[];
   note: string;
   notAnOrder: string;
-  dateLine: string;
+  /** null = ไม่มีบรรทัด "ราคา ณ วันที่" (โหมดไม่มีราคา — D2) */
+  dateLine: string | null;
 }
 
 /** ความสูงแถว: อย่างน้อย 64 · บรรทัดเพิ่ม = +44 (label กับ value สูงเท่ากันที่บรรทัดมากกว่า) */
@@ -134,7 +135,7 @@ export function computeSaveLayout(input: LayoutInput, measure: MeasureFn): SaveL
   const footY = cardY + cardH + GAP;
   const textBlock = (noteLines.length + orderLines.length) * FOOT_LINE_H;
   const dateY = footY + textBlock + 12;
-  const height = dateY + FOOT_LINE_H + BOTTOM_PAD;
+  const height = (input.dateLine === null ? footY + textBlock : dateY + FOOT_LINE_H) + BOTTOM_PAD;
 
   return {
     width: IMAGE_W,

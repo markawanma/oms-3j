@@ -3,8 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/showcase/quiz-link";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("drag hint บน stage 3D", () => {
   it("แสดงหลัง 3D โหลดเสร็จ · aria-hidden · ไม่รับ pointer · ป้าย 'ลากเพื่อหมุน' เดิมยังอยู่", async () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     expect(hint()).toHaveAttribute("aria-hidden", "true");
     expect(hint()).toHaveClass("pointer-events-none");
@@ -71,7 +71,7 @@ describe("drag hint บน stage 3D", () => {
 
   it("ไม่แสดงตอนยังโหลด (viewer ยังไม่ onReady)", async () => {
     h.state.autoReady = false;
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(h.createRingRenderer).toHaveBeenCalled());
     expect(hint()).toBeNull();
     // พอ ready แล้วค่อยขึ้น
@@ -81,13 +81,13 @@ describe("drag hint บน stage 3D", () => {
 
   it("ไม่แสดงเมื่อเครื่องไม่รองรับ 3D (fallback รูป)", async () => {
     h.state.webgl = false;
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(screen.getAllByRole("status").length).toBeGreaterThan(0));
     expect(hint()).toBeNull();
   });
 
   it("ไม่แสดง/หายเมื่อ context lost", async () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     act(() => h.state.opts?.onUnsupported?.("context_lost"));
     expect(hint()).toBeNull();
@@ -95,13 +95,13 @@ describe("drag hint บน stage 3D", () => {
 
   it("ไม่แสดงเมื่อโมเดลของแบบนี้สร้างไม่ได้ (designFailed)", async () => {
     h.state.failIds.add("bypass2");
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(screen.getByRole("button", { name: /ลองอีกครั้ง/ })).toBeInTheDocument());
     expect(hint()).toBeNull();
   });
 
   it("หายทันทีเมื่อ pointerdown บน stage · ไม่กลับมาอีกแม้เปลี่ยนแบบ", async () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     fireEvent.pointerDown(stageEl());
     expect(hint()).toBeNull();
@@ -110,7 +110,7 @@ describe("drag hint บน stage 3D", () => {
   });
 
   it("หายเมื่อ touchstart บน stage", async () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     fireEvent.touchStart(stageEl());
     expect(hint()).toBeNull();
@@ -118,7 +118,7 @@ describe("drag hint บน stage 3D", () => {
 
   it("หายเองหลังเล่นครบ ~3 รอบ (timer 6 วิ) และไม่โผล่ซ้ำตอนเปลี่ยนแบบ", async () => {
     const spy = vi.spyOn(window, "setTimeout");
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     const call = spy.mock.calls.find((c) => c[1] === 6000);
     expect(call).toBeDefined();
@@ -129,7 +129,7 @@ describe("drag hint บน stage 3D", () => {
   });
 
   it("เปลี่ยนแบบระหว่างเล่น: จุดยังเล่นต่อ ไม่รีเซ็ต (แสดงครั้งเดียวต่อการโหลดหน้า)", async () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     const el = hint();
     fireEvent.click(screen.getByRole("radio", { name: /TRINITY/ }));
@@ -138,14 +138,14 @@ describe("drag hint บน stage 3D", () => {
 
   it("prefers-reduced-motion: reduce = ไม่แสดงจุดเลย (ป้ายเดิมยังอยู่)", async () => {
     mockReducedMotion(true);
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(screen.getByText("ลากเพื่อหมุน")).toBeInTheDocument());
     expect(hint()).toBeNull();
   });
 
   it("ไม่ใช้ storage", async () => {
     const set = vi.spyOn(Storage.prototype, "setItem");
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await waitFor(() => expect(hint()).toBeInTheDocument());
     fireEvent.pointerDown(stageEl());
     expect(set).not.toHaveBeenCalled();

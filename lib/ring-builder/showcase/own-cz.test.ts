@@ -3,18 +3,20 @@ import { describe, expect, it } from "vitest";
 import type { GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { CZ_WHITE } from "../config";
 import { CZ_TINT, czIconColors, slotTints, stoneTint } from "../viewer/gem-colors";
-import { showcasePriceThb, SHOWCASE_COPY } from "./config";
-import { DESIGNS, ownSlotCount, isSingleStone } from "./designs";
+import { SHOWCASE_COPY } from "./config";
+import { ownSlotCount, isSingleStone } from "./designs";
 import { buildShowcaseLineMessage, resolveChoice } from "./line-message";
 import { fillAll, fitOwnToCount, formatOwnSlots, isAllCz, isOwnSlots, ownSlotLines, ownSlotsAria } from "./own-slots";
 import { buildShowcaseUrl, CZ_SLOT, parseOwnParam, parseOwnSlotsParam, readShowcaseParams, type SlotCode } from "./quiz-link";
 import { describeOwnSlots } from "./sets";
+import { catalogPriceThb } from "./catalog";
+import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const G: GemQuizStoneCode = "garnet";
 const A: GemQuizStoneCode = "amethyst";
 const Z = CZ_SLOT;
 // แบบแถวหลายเม็ด (≥3) — เม็ดเดี่ยวมีข้อความ/ข้อห้ามต่างออกไป (Z13) ทดสอบแยกใน solitaire.test.ts
-const ROWS = DESIGNS.filter((d) => d.layout.kind === "row" && !isSingleStone(d));
+const ROWS = SEED_DESIGNS.filter((d) => d.layout.kind === "row" && !isSingleStone(d));
 const row = (n: number) => ROWS.find((d) => ownSlotCount(d) === n)!;
 const rowOf = (n: number) => row(n).id;
 
@@ -47,7 +49,7 @@ describe("URL c — z = CZ ขาว", () => {
     for (const own of [{ top: Z, bottom: G }, { top: G, bottom: Z }, { top: Z, bottom: Z }, { top: G, bottom: A }] as const) {
       const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own, active: "own", recIndex: 1 });
       expect(url).toBe(`/ring-builder?c=${own.top}.${own.bottom}&d=own`);
-      expect(readShowcaseParams(Object.fromEntries(new URLSearchParams(url.split("?")[1]))).own).toEqual(own);
+      expect(readShowcaseParams(Object.fromEntries(new URLSearchParams(url.split("?")[1])), SEED_CATALOG).own).toEqual(own);
     }
   });
   it("round-trip สร้าง→อ่านทุกแบบแถว + เขียน z เฉพาะแบบแถว", () => {
@@ -57,7 +59,7 @@ describe("URL c — z = CZ ขาว", () => {
       const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: codes, active: "own", recIndex: 1, ring: d.id });
       const q = new URLSearchParams(url.split("?")[1]);
       expect(q.get("c")).toBe(codes.map((c) => (c === Z ? "z" : "g")).join("."));
-      expect(readShowcaseParams(Object.fromEntries(q)).ownSlots).toEqual(codes);
+      expect(readShowcaseParams(Object.fromEntries(q), SEED_CATALOG).ownSlots).toEqual(codes);
     }
     // ownSlots มีรหัสนอก whitelist = ไม่เขียน c
     const bad = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: ["g", "x", "a"] as unknown as SlotCode[], active: "own", recIndex: 1, ring: rowOf(3) });
@@ -97,22 +99,22 @@ describe("own-slots helpers", () => {
 describe("LINE + resolveChoice", () => {
   it("ผสม CZ: ราคาของแบบตัวเดียว · มี CZ ขาวในกลุ่มช่วง · ไม่มี เพชร", () => {
     const d = row(6);
-    const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes: [G, G, Z, Z, A, A] }, size: null })!;
+    const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes: [G, G, Z, Z, A, A] }, size: null }, SEED_CATALOG)!;
     expect(msg).toContain("เม็ด 3–4: CZ ขาว");
     expect(msg).not.toContain("เพชร");
     expect(msg.match(/ราคา [^\n]*/g)).toHaveLength(1);
-    expect(msg).toContain(showcasePriceThb(d.id).toLocaleString("en-US"));
+    expect(msg).toContain(catalogPriceThb(SEED_CATALOG, d.id)!.toLocaleString("en-US"));
   });
   it("ทุกเม็ด CZ = ข้อความเดียว", () => {
     const d = row(7);
-    const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes: fillAll(7, Z) }, size: null })!;
+    const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes: fillAll(7, Z) }, size: null }, SEED_CATALOG)!;
     expect(msg).toContain("เม็ด 1–7: CZ ขาวทุกเม็ด");
   });
   it("ผิด → null: รหัสนอก whitelist · จำนวนไม่ตรง · ไขว้", () => {
     const d = row(3);
     expect(resolveChoice({ kind: "ownSlots", codes: [G, "cz2", A] }, d)).toBeNull();
     expect(resolveChoice({ kind: "ownSlots", codes: [G, Z] }, d)).toBeNull();
-    expect(resolveChoice({ kind: "ownSlots", codes: [Z, Z, Z] }, DESIGNS.find((x) => x.layout.kind !== "row"))).toBeNull();
+    expect(resolveChoice({ kind: "ownSlots", codes: [Z, Z, Z] }, SEED_DESIGNS.find((x) => x.layout.kind !== "row"))).toBeNull();
   });
 });
 

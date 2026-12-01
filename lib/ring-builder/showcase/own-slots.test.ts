@@ -2,12 +2,13 @@
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_STONE_CODES, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { CZ_TINT, slotTints, stoneTint } from "../viewer/gem-colors";
-import { showcasePriceThb } from "./config";
-import { DESIGNS, SHOWCASE_DESIGN_IDS, getShowcaseDesign, ownSlotCount, isSingleStone, type ShowcaseDesignId } from "./designs";
+import { SHOWCASE_DESIGN_IDS, ownSlotCount, isSingleStone, type ShowcaseDesignId } from "./designs";
 import { buildShowcaseLineMessage, resolveChoice } from "./line-message";
 import { fillAll, fitOwnToCount, formatOwnSlots, isOwnSlots, ownSlotLines } from "./own-slots";
 import { buildShowcaseUrl, parseOwnSlotsParam, readShowcaseParams, STONE_LETTER, type SlotCode } from "./quiz-link";
 import { describeOwnSlots } from "./sets";
+import { getCatalogDesign, catalogPriceThb } from "./catalog";
+import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const G: GemQuizStoneCode = "garnet";
 const A: GemQuizStoneCode = "amethyst";
@@ -15,7 +16,7 @@ const C: GemQuizStoneCode = "citrine";
 const P: GemQuizStoneCode = "peridot";
 const B: GemQuizStoneCode = "blue_topaz";
 // แบบแถวหลายเม็ด (≥3) — เม็ดเดี่ยวมีข้อความ/ข้อห้ามต่างออกไป (Z13) ทดสอบแยกใน solitaire.test.ts
-const ROWS = DESIGNS.filter((d) => d.layout.kind === "row" && !isSingleStone(d));
+const ROWS = SEED_DESIGNS.filter((d) => d.layout.kind === "row" && !isSingleStone(d));
 const L = (codes: GemQuizStoneCode[]) => codes.map((c) => STONE_LETTER[c]).join(".");
 
 describe("fitOwnToCount (A5)", () => {
@@ -34,9 +35,9 @@ describe("fitOwnToCount (A5)", () => {
     expect(fitOwnToCount([A, C, P, B], 2)).toEqual([C, A]); // 4 เม็ด: กลางตัวแรก = เม็ดที่ 2
   });
   it("ทุกคู่แบบ 7×7: ผลยาว = จำนวนเม็ดของแบบปลายทาง และทุกรหัสผ่าน whitelist (ห้ามมีเม็ดว่าง)", () => {
-    for (const from of DESIGNS) {
+    for (const from of SEED_DESIGNS) {
       const src = Array.from({ length: ownSlotCount(from) }, (_, i) => GEM_QUIZ_STONE_CODES[i % 5]);
-      for (const to of DESIGNS) {
+      for (const to of SEED_DESIGNS) {
         const out = fitOwnToCount(src, ownSlotCount(to));
         expect(isOwnSlots(out, ownSlotCount(to))).toBe(true);
       }
@@ -82,7 +83,7 @@ describe("param c ของแบบแถว (A8)", () => {
       const n = ownSlotCount(d);
       const codes = Array.from({ length: n }, (_, i) => GEM_QUIZ_STONE_CODES[(i * 2) % 5]);
       expect(parseOwnSlotsParam(L(codes), d.id)).toEqual(codes);
-      expect(readShowcaseParams({ c: L(codes), r: d.id, d: "own" }).ownSlots).toEqual(codes);
+      expect(readShowcaseParams({ c: L(codes), r: d.id, d: "own" }, SEED_CATALOG).ownSlots).toEqual(codes);
     }
   });
   it("ลิงก์ preview D1.2 (2 รหัส · รหัสเต็มหรือตัวอักษร) ขยาย: เม็ดกลาง = ตัวแรก ที่เหลือ = ตัวที่สอง", () => {
@@ -106,10 +107,10 @@ describe("param c ของแบบแถว (A8)", () => {
     for (const raw of ["g.x", "G.a", "garnet.cz", "g.__proto__", "garnet."]) expect(parseOwnSlotsParam(raw, "bar7")).toBeNull();
   });
   it("c ครบแต่ r ผิด/ไขว้/ไม่มี → ownSlots = null (ไขว้ไม่ใช้) · ไขว้ยังอ่าน own เดิม (รหัสเต็ม)", () => {
-    expect(readShowcaseParams({ c: "g.a.c.p.b.g.a", r: "nope" }).ownSlots).toBeNull();
-    expect(readShowcaseParams({ c: "g.a.c.p.b.g.a", r: "bypass2" }).ownSlots).toBeNull();
-    expect(readShowcaseParams({ c: "g.a.c.p.b.g.a" }).ownSlots).toBeNull();
-    const p = readShowcaseParams({ c: "garnet.citrine", d: "own" });
+    expect(readShowcaseParams({ c: "g.a.c.p.b.g.a", r: "nope" }, SEED_CATALOG).ownSlots).toBeNull();
+    expect(readShowcaseParams({ c: "g.a.c.p.b.g.a", r: "bypass2" }, SEED_CATALOG).ownSlots).toBeNull();
+    expect(readShowcaseParams({ c: "g.a.c.p.b.g.a" }, SEED_CATALOG).ownSlots).toBeNull();
+    const p = readShowcaseParams({ c: "garnet.citrine", d: "own" }, SEED_CATALOG);
     expect(p.own).toEqual({ top: "garnet", bottom: "citrine" });
     expect(p.ownSlots).toBeNull();
   });
@@ -118,7 +119,7 @@ describe("param c ของแบบแถว (A8)", () => {
     const codes = [G, A, C, P, B, G, A];
     const url = buildShowcaseUrl({ ...base, ownSlots: codes, ring: "bar7" });
     expect(url).toBe("/ring-builder?c=g.a.c.p.b.g.a&d=own&r=bar7");
-    expect(readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams)).ownSlots).toEqual(codes);
+    expect(readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams), SEED_CATALOG).ownSlots).toEqual(codes);
     expect(buildShowcaseUrl({ ...base, own: { top: "garnet", bottom: "citrine" }, ring: "bypass2" })).toBe("/ring-builder?c=garnet.citrine&d=own&r=bypass2");
     expect(buildShowcaseUrl({ ...base, ownSlots: codes.slice(0, 5), ring: "bar7" })).toBe("/ring-builder?d=own&r=bar7");
     expect(buildShowcaseUrl({ ...base, ownSlots: codes, ring: "bypass2" })).toBe("/ring-builder?d=own&r=bypass2"); // ไขว้ไม่เขียนรายเม็ด
@@ -136,10 +137,10 @@ describe("LINE ownSlots — ทุกแบบแถว × รูปแบบส
   it("ราคาของแบบตัวเดียว · ไม่มีหลัก/เสริม/ชุด n/เพชร · ไม่มีราคาต่อเม็ด · ส่วนรายเม็ดตรงกับ formatOwnSlots", () => {
     for (const d of ROWS) {
       for (const codes of patterns(ownSlotCount(d))) {
-        const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes }, size: 55 });
+        const msg = buildShowcaseLineMessage({ designId: d.id, choice: { kind: "ownSlots", codes }, size: 55 }, SEED_CATALOG);
         expect(msg).not.toBeNull();
         const text = msg as string;
-        expect(text.match(/\d[\d,]*\s*บาท/g)).toEqual([`${showcasePriceThb(d.id)} บาท`]);
+        expect(text.match(/\d[\d,]*\s*บาท/g)).toEqual([`${catalogPriceThb(SEED_CATALOG, d.id)!} บาท`]);
         expect(text).not.toMatch(/หลัก|เสริม|ชุด \d|เพชร|CZ เล็ก/);
         expect(text).toContain("พลอย: เลือกพลอยเอง (รายเม็ด · ซ้ายไปขวา มองตรงหน้าแหวน)");
         for (const line of ownSlotLines(formatOwnSlots(codes) ?? [])) expect(text).toContain(line);
@@ -148,25 +149,25 @@ describe("LINE ownSlots — ทุกแบบแถว × รูปแบบส
   });
   it("ห้ามผ่าน: จำนวนไม่ตรง · นอก whitelist · ไขว้ · ไม่ใช่ array · id แบบผิด = null (ไม่ fallback)", () => {
     const six = fillAll(6, G);
-    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots", codes: six }, size: null })).toBeNull();
-    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots", codes: [...fillAll(6, G), "xx" as never] }, size: null })).toBeNull();
-    expect(buildShowcaseLineMessage({ designId: "bypass2", choice: { kind: "ownSlots", codes: fillAll(2, G) }, size: null })).toBeNull();
-    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots", codes: "garnet" as never }, size: null })).toBeNull();
-    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots" } as never, size: null })).toBeNull();
-    expect(buildShowcaseLineMessage({ designId: "nope" as never, choice: { kind: "ownSlots", codes: six }, size: null })).toBeNull();
+    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots", codes: six }, size: null }, SEED_CATALOG)).toBeNull();
+    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots", codes: [...fillAll(6, G), "xx" as never] }, size: null }, SEED_CATALOG)).toBeNull();
+    expect(buildShowcaseLineMessage({ designId: "bypass2", choice: { kind: "ownSlots", codes: fillAll(2, G) }, size: null }, SEED_CATALOG)).toBeNull();
+    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots", codes: "garnet" as never }, size: null }, SEED_CATALOG)).toBeNull();
+    expect(buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "ownSlots" } as never, size: null }, SEED_CATALOG)).toBeNull();
+    expect(buildShowcaseLineMessage({ designId: "nope" as never, choice: { kind: "ownSlots", codes: six }, size: null }, SEED_CATALOG)).toBeNull();
     expect(resolveChoice({ kind: "ownSlots", codes: six })).toBeNull(); // ไม่รู้แบบ = ตรวจจำนวนไม่ได้ = null
   });
   it("ยังไม่เลือก (direct unpicked) บนแบบแถว: ไม่มีบรรทัดหลัก/เสริม · บนไขว้ยังมีเดิม · rec ทุกแบบเดิม", () => {
-    const row = buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "direct", unpicked: true }, size: null }) as string;
+    const row = buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "direct", unpicked: true }, size: null }, SEED_CATALOG) as string;
     expect(row).toContain("ยังไม่ได้เลือกพลอยสี");
     expect(row).not.toMatch(/หลัก|เสริม/);
-    const bypass = buildShowcaseLineMessage({ designId: "bypass2", choice: { kind: "direct", unpicked: true }, size: null }) as string;
+    const bypass = buildShowcaseLineMessage({ designId: "bypass2", choice: { kind: "direct", unpicked: true }, size: null }, SEED_CATALOG) as string;
     expect(bypass).toMatch(/พลอยหลัก \(เม็ดบน\)/);
-    const rec = buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "rec", index: 1, top: G, bottom: A }, size: 55 }) as string;
+    const rec = buildShowcaseLineMessage({ designId: "bar7", choice: { kind: "rec", index: 1, top: G, bottom: A }, size: 55 }, SEED_CATALOG) as string;
     expect(rec).toContain("พลอยหลัก (เม็ดกลาง): โกเมน · พลอยเสริม (เม็ดข้าง): อเมทิสต์");
   });
   it("ไขว้ kind own: ข้อความเดิมเป๊ะ", () => {
-    const msg = buildShowcaseLineMessage({ designId: "bypass2", choice: { kind: "own", top: G, bottom: A }, size: 56 }) as string;
+    const msg = buildShowcaseLineMessage({ designId: "bypass2", choice: { kind: "own", top: G, bottom: A }, size: 56 }, SEED_CATALOG) as string;
     expect(msg).toContain("พลอย: เลือกพลอยเอง\nพลอยหลัก (เม็ดบน): โกเมน · พลอยเสริม (เม็ดล่าง): อเมทิสต์ · CZ เล็ก 2 เม็ด");
   });
 });
@@ -193,6 +194,6 @@ describe("describeOwnSlots (A6) + slotTints", () => {
     expect(slotTints("bypass2", [G, A]).every((x) => x === CZ_TINT)).toBe(true);
     expect(() => slotTints("nope" as ShowcaseDesignId, [])).toThrow();
     for (const id of SHOWCASE_DESIGN_IDS) expect(() => slotTints(id, [])).not.toThrow();
-    expect(getShowcaseDesign("scroll6").layout).toEqual({ kind: "row", stoneCount: 6 });
+    expect(getCatalogDesign(SEED_CATALOG, "scroll6").layout).toEqual({ kind: "row", stoneCount: 6 });
   });
 });

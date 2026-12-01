@@ -77,8 +77,8 @@ export interface ComposeInput {
   /** RGBA จาก renderer.captureFront(STAGE_W, STAGE_H) ตรงๆ (ล่างขึ้นบน · premultiplied-like) */
   rgba: Uint8Array;
   rows: readonly { label: string; value: string }[];
-  /** "25/11/2569" */
-  dateText: string;
+  /** "25/11/2569" · null = ไม่วาดบรรทัด "ราคา ณ วันที่" (catalog ไม่มีราคา — โหมด safe) */
+  dateText: string | null;
   theme: SaveTheme;
 }
 
@@ -92,14 +92,14 @@ function defaultEnv(): ComposeEnv {
 }
 
 /** ข้อความทั้งหมดที่ภาพจะวาด — ใช้ทั้งโหลดฟอนต์ (ตัวอักษรที่ต้องใช้) และเทสต์ whitelist */
-export function saveImageTexts(rows: readonly { label: string; value: string }[], dateText: string): string[] {
+export function saveImageTexts(rows: readonly { label: string; value: string }[], dateText: string | null): string[] {
   return [
     SHOWCASE_COPY.saveWordmark,
     SHOWCASE_COPY.badge,
     ...rows.flatMap((r) => [r.label, r.value]),
     SHOWCASE_COPY.saveImageNote,
     SHOWCASE_COPY.notAnOrder,
-    SHOWCASE_COPY.savePriceAsOf(dateText),
+    ...(dateText === null ? [] : [SHOWCASE_COPY.savePriceAsOf(dateText)]),
   ];
 }
 
@@ -248,7 +248,7 @@ export function drawSaveImage(ctx: CanvasRenderingContext2D, layout: SaveLayout,
     ctx.fillText(l, MARGIN_X, fy + FOOT_LINE_H / 2);
     fy += FOOT_LINE_H;
   }
-  ctx.fillText(layout.footer.dateLine, MARGIN_X, layout.footer.dateY + FOOT_LINE_H / 2);
+  if (layout.footer.dateLine !== null) ctx.fillText(layout.footer.dateLine, MARGIN_X, layout.footer.dateY + FOOT_LINE_H / 2);
 }
 
 function measureWith(ctx: CanvasRenderingContext2D, theme: SaveTheme): MeasureFn {
@@ -293,7 +293,7 @@ export async function composeSaveImage(input: ComposeInput, env: ComposeEnv = de
     const ctx = out.getContext("2d");
     if (!ctx) throw new Error("save-image: ไม่มี canvas 2D");
     const layout = computeSaveLayout(
-      { rows: input.rows, note: SHOWCASE_COPY.saveImageNote, notAnOrder: SHOWCASE_COPY.notAnOrder, dateLine: SHOWCASE_COPY.savePriceAsOf(input.dateText) },
+      { rows: input.rows, note: SHOWCASE_COPY.saveImageNote, notAnOrder: SHOWCASE_COPY.notAnOrder, dateLine: input.dateText === null ? null : SHOWCASE_COPY.savePriceAsOf(input.dateText) },
       measureWith(ctx, input.theme)
     );
     out.width = IMAGE_W;

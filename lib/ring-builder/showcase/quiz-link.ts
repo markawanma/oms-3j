@@ -1,6 +1,6 @@
 // lib/ring-builder/showcase/quiz-link.ts — สัญญา URL ของหน้าแหวน (§9.1 D1.1 · §4 D1.2) + ตัว parse/สร้างลิงก์ (pure)
 // 🔴 หน้าอ่านแค่ 7 key: g (D1 เดิม) · t · i · q · c · d · r (แบบแหวน) — ?price= ?size= ?design= ไม่มีผล (X2)
-// r = id แบบแหวน (whitelist ใน designs.ts) · ไม่มี/ผิด = เม็ดเดี่ยว (มติ 1 ธ.ค. 69) · เขียนลง URL ทุกแบบเมื่อมี ring (รวมเม็ดเดี่ยว) และต่อท้ายสุด · CTA quiz ไม่ส่ง ring จึงไม่มี r
+// r = id แบบแหวน (whitelist ใน designs.ts) + ต้องอยู่ใน catalog (แบบที่เปิดอยู่ · D2 P2) · ไม่มี/ผิด/ปิด = แบบเริ่มต้นของ catalog (เจ้าของตั้ง) · เขียนลง URL ทุกแบบเมื่อมี ring (รวมเม็ดเดี่ยว) และต่อท้ายสุด · CTA quiz ไม่ส่ง ring จึงไม่มี r
 // ⚠️ ลิงก์ไขว้เก่าที่ไม่มี r (รวม c=<รหัสเต็ม>.<รหัสเต็ม>) จะเปิดเม็ดเดี่ยว: c ของไขว้ parse เป็น ownSlots ของเม็ดเดี่ยวไม่ได้ (ต้องมี 1 รหัสอักษรเดียว) → ถูกทิ้ง ได้ชุดพลอยตามเรื่อง/ชุด 1 · ไม่ throw · ราคา/พลอยเป็นของที่ valid เสมอ
 // 🔴 ทุก key ตรวจแยกกัน ผิดรูป = ถือว่าไม่มี key นั้น ไม่ throw (X1/Y1) · ไม่มีค่าดิบจาก URL ไปถึง DOM/LINE — ค่าที่ผ่านคือรหัสใน whitelist เท่านั้น
 // 🔴 t = ตารางอันดับ 6 เรื่อง — ไม่มีคำตอบดิบ แต่ย้อนอนุมานได้: วันเกิด 38% · feeling 44% · liked[0] 62% · ครบทั้งชุด 12.6% (security D1.1 17 พ.ย. 69: รับได้เพราะไม่ผูกตัวตน · เจ้าของต้องรับทราบก่อน production · ทางลดใน D2 = เก็บตารางใน sessionStorage)
@@ -18,7 +18,8 @@ import {
   SHOWCASE_PATH,
   SHOWCASE_SET_COUNT,
 } from "./config";
-import { DEFAULT_DESIGN_ID, findShowcaseDesign, isShowcaseDesignId, seedFromPair, type ShowcaseDesignId } from "./designs";
+import { isCatalogDesignId, type ShowcaseCatalog } from "./catalog";
+import { findShowcaseSpec, isShowcaseDesignId, seedFromPair, type ShowcaseDesignId } from "./designs";
 
 export type GemTop3 = readonly [GemQuizStoneCode, GemQuizStoneCode, GemQuizStoneCode];
 export type IntentionTable = Readonly<Record<GemQuizIntention, GemTop3>>;
@@ -121,7 +122,7 @@ export function parseOwnParam(raw: unknown): OwnGems | null {
 
 /** จำนวนเม็ดของแบบแถว (null = ไขว้/id ผิด) */
 function rowStoneCount(ring: unknown): number | null {
-  const d = findShowcaseDesign(ring);
+  const d = findShowcaseSpec(ring);
   return d && d.layout.kind === "row" ? d.layout.stoneCount : null;
 }
 
@@ -187,17 +188,25 @@ export interface ShowcaseParams {
   /** `c` ของแบบแถว (D1.2a) — N รหัสซ้าย→ขวา · แบบไขว้ = null เสมอ (ไขว้ใช้ `own`) */
   ownSlots: SlotCode[] | null;
   design: DesignParam | null;
-  /** `r` — แบบแหวน · ไม่มี/ผิด = เม็ดเดี่ยว (มติ 1 ธ.ค. 69 · ลิงก์ไขว้เดิมที่ไม่มี r เปิดเม็ดเดี่ยว) */
+  /** `r` — แบบแหวน · ต้องอยู่ใน catalog (เปิดอยู่) · ไม่มี/ผิด/ปิด = แบบเริ่มต้นของ catalog (ที่เจ้าของตั้ง) */
   ring: ShowcaseDesignId;
+  /** มี `r` มาแต่ใช้ไม่ได้ (ปิด/ไม่รู้จัก/ผิดรูป) → ตกไปแบบเริ่มต้น · UI แจ้งบรรทัดเดียว (ไม่เอ่ยชื่อ/ราคาแบบที่ปิด) · ไม่มี r เลย = false */
+  ringUnavailable: boolean;
 }
 
-export const EMPTY_SHOWCASE_PARAMS: ShowcaseParams = { top3: null, table: null, intention: null, answered: null, own: null, ownSlots: null, design: null, ring: DEFAULT_DESIGN_ID };
+/** params ว่าง (เข้าตรง) ของ catalog นั้น — แบบเริ่มต้นตาม catalog */
+export function emptyShowcaseParams(catalog: ShowcaseCatalog): ShowcaseParams {
+  return { top3: null, table: null, intention: null, answered: null, own: null, ownSlots: null, design: null, ring: catalog.defaultId, ringUnavailable: false };
+}
 
-/** อ่านเฉพาะ 7 key ของ searchParams (ไม่แตะ key อื่นเลย) */
-export function readShowcaseParams(searchParams: Readonly<Record<string, unknown>>): ShowcaseParams {
+/** อ่านเฉพาะ 7 key ของ searchParams (ไม่แตะ key อื่นเลย) · r ตรวจกับ catalog (D2 P2) */
+export function readShowcaseParams(searchParams: Readonly<Record<string, unknown>>, catalog: ShowcaseCatalog): ShowcaseParams {
   const intention = parseIntentionParam(searchParams[SHOWCASE_PARAM_INTENTION]);
   const table = parseTableParam(searchParams[SHOWCASE_PARAM_TABLE]);
-  const ring = parseDesignIdParam(searchParams[SHOWCASE_PARAM_RING]) ?? DEFAULT_DESIGN_ID;
+  const rawRing = searchParams[SHOWCASE_PARAM_RING]; // อ่านครั้งเดียว
+  const parsedRing = parseDesignIdParam(rawRing);
+  const ringOk = parsedRing !== null && isCatalogDesignId(catalog, parsedRing);
+  const ring: ShowcaseDesignId = ringOk ? parsedRing : catalog.defaultId;
   const rawOwn = searchParams[SHOWCASE_PARAM_OWN]; // อ่านครั้งเดียว (ไม่แตะ key ซ้ำ)
   return {
     top3: parseGemParam(searchParams[SHOWCASE_PARAM_KEY]),
@@ -208,6 +217,7 @@ export function readShowcaseParams(searchParams: Readonly<Record<string, unknown
     ownSlots: parseOwnSlotsParam(rawOwn, ring),
     design: parseDesignParam(searchParams[SHOWCASE_PARAM_DESIGN]),
     ring,
+    ringUnavailable: rawRing !== undefined && !ringOk,
   };
 }
 

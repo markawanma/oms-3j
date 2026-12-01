@@ -18,9 +18,16 @@ import {
   type GemQuizStoneCode,
 } from "@/lib/gem-quiz/config";
 import { buildResultView } from "@/lib/gem-quiz/result";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, buildShowcaseHref, parseTableParam, type GemTop3, type IntentionTable } from "@/lib/ring-builder/showcase/quiz-link";
+import { buildShowcaseHref, parseTableParam, type GemTop3, type IntentionTable } from "@/lib/ring-builder/showcase/quiz-link";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
+
+// D2 P2: page.tsx อ่าน catalog จาก DB — เทสต์ UI ใช้ SEED_CATALOG (ค่าเท่า seed 0197) แทนการยิง DB · เคส DB ล่ม/ปิดแบบ อยู่ RingShowcase.d2-catalog.test.tsx
+vi.mock("@/lib/ring-builder/showcase/catalog-server", async () => {
+  const { SEED_CATALOG } = await import("@/lib/ring-builder/testing/catalog.fixture");
+  return { getShowcaseCatalog: async () => SEED_CATALOG };
+});
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -41,7 +48,7 @@ describe("QA: ทุกคู่พลอย 5×4 แสดงครบบนจ
   it("60 top3 × 3 แบบ: มีข้อความคู่พลอย (title/th/fit จาก GEM_QUIZ_PAIRS) ไม่มี undefined/NaN/[object", () => {
     let checked = 0;
     for (const top3 of allTop3()) {
-      const { container, unmount } = render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, top3 }} />);
+      const { container, unmount } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, top3 }} />);
       for (const idx of [1, 2, 3]) {
         const radios = within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio");
         fireEvent.click(radios[idx - 1]);

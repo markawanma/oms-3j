@@ -3,8 +3,7 @@
 //
 // ค่าที่เจ้าของเคาะแล้ว (18 พ.ย. 69 — บันทึกใน ux-tools-hub.md ข้อ 12): ลำดับการ์ด วัดไซซ์ → แบบทดสอบพลอย → ดูแหวน · การ์ดทั้ง 3 ใบสไตล์เดียวกัน (outline) · หัวข้อ "เครื่องมือเลือกแหวนของ 3J" · ไม่มีคำสัญญาเชิงบริการใต้หัวข้อ
 // ค่าติดต่อ: ใช้ LINE_OA_URL เดิมเท่านั้น (เจ้าของยืนยัน 24 ต.ค. 69) · ไม่ใส่เบอร์/อีเมล/social อื่น
-import { DESIGNS } from "@/lib/ring-builder/showcase/designs";
-import { GEM_QUIZ_PATH, RING_SIZE_PATH, SHOWCASE_PATH, leadTimeLabel } from "@/lib/ring-builder/showcase/config";
+import { GEM_QUIZ_PATH, RING_SIZE_PATH, SHOWCASE_PATH } from "@/lib/ring-builder/showcase/config";
 
 export type HubToolId = "ring-builder" | "gem-quiz" | "ring-size";
 
@@ -14,7 +13,7 @@ export interface HubTool {
   href: string;
   title: string;
   description: string;
-  /** ระยะเวลาต้องมาจากฟังก์ชันเดิม ห้ามพิมพ์เลข · hub ไม่แสดงราคา (ราคาต่อแบบ — มติ TL 24 พ.ย. 69) */
+  /** hub ไม่แสดงราคา/จำนวนวัน (ราคา+lead ตั้งต่อแบบใน DB — D2) · ห้ามพิมพ์เลขราคา/วันของแหวนที่นี่ */
   meta: string;
   cta: string;
 }
@@ -41,8 +40,9 @@ export const HUB_TOOLS: readonly HubTool[] = [
     id: "ring-builder",
     href: SHOWCASE_PATH,
     title: "ดูแหวนและลองพลอย",
-    description: `เลือกแบบแหวน ${DESIGNS.length} แบบ ลองสลับพลอยบนแหวน เลือกไซซ์ แล้วส่งให้แอดมินยืนยัน`,
-    meta: leadTimeLabel(),
+    // D2 P2 (design §4.5): hub ไม่อ่าน DB → ไม่มีจำนวนแบบ/จำนวนวัน (เจ้าของเปิด/ปิดแบบและตั้ง lead ต่อแบบได้ ค่าในโค้ดจะไม่ตรง) · meta = ถ้อยคำกลางที่ไม่ผูกตัวเลข รอ Padmé ยืนยัน
+    description: "เลือกแบบแหวน ลองสลับพลอยบนแหวน เลือกไซซ์ แล้วส่งให้แอดมินยืนยัน",
+    meta: "พรีออเดอร์ · ดูภาพจำลองก่อนสั่ง",
     cta: "ดูแหวน",
   },
 ];

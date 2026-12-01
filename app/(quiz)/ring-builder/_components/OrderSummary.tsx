@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { GemIcon } from "../../gem-quiz/_components/GemIcon";
 import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { copyText } from "@/lib/ring-builder/showcase/clipboard";
+import type { ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import type { ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { buildShowcaseDetailRows, type ShowcaseEditTarget } from "@/lib/ring-builder/showcase/detail-rows";
 import { GEM_QUIZ_STONE_BY_CODE } from "@/lib/gem-quiz/config";
@@ -28,12 +29,15 @@ function editLabels(target: ShowcaseEditTarget, sizePending: boolean): { text: s
 }
 
 export function OrderSummary({
+  catalog,
   designId,
   choice,
   size,
   onEdit,
   saveImage,
 }: {
+  /** ค่าขายจาก DB (server ส่งมา) — ราคา/ข้อความ LINE/แถวสรุป/ภาพบันทึกรูป อ่านจากตัวเดียวนี้ */
+  catalog: ShowcaseCatalog;
   designId: ShowcaseDesignId;
   /** สิ่งที่เลือก — จอสรุปกับข้อความ LINE มาจากค่าเดียวกัน (resolveChoice) */
   choice: ShowcaseChoice;
@@ -45,8 +49,8 @@ export function OrderSummary({
   saveImage?: { ready: boolean; capture: CaptureFrontFn | null; designFailed?: boolean };
 }) {
   const input = { designId, choice, size };
-  const message = buildShowcaseLineMessage(input);
-  const href = buildShowcaseLineHref(input);
+  const message = buildShowcaseLineMessage(input, catalog);
+  const href = buildShowcaseLineHref(input, catalog);
 
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -73,7 +77,7 @@ export function OrderSummary({
   }
 
   // แถวสรุป = helper เดียวกับภาพ "บันทึกรูป" (detail-rows.ts) — ลำดับ/ข้อความ/ราคาเท่าเดิม (N8)
-  const rows = buildShowcaseDetailRows(input) ?? [];
+  const rows = buildShowcaseDetailRows(input, catalog) ?? [];
   const showSave = saveImage !== undefined && href !== null; // ไซซ์ผิด (href null) = ซ่อนเหมือนปุ่ม LINE
 
   return (
@@ -162,7 +166,7 @@ export function OrderSummary({
         >
           {copied ? SHOWCASE_COPY.copiedButton : SHOWCASE_COPY.copyButton}
         </button>
-        {showSave && saveImage && <SaveImageButton input={input} ready={saveImage.ready} capture={saveImage.capture} designFailed={saveImage.designFailed} />}
+        {showSave && saveImage && <SaveImageButton catalog={catalog} input={input} ready={saveImage.ready} capture={saveImage.capture} designFailed={saveImage.designFailed} />}
       </div>
       <p role="status" className="sr-only">
         {copied ? SHOWCASE_COPY.copiedButton : ""}

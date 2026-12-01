@@ -5,10 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { DESIGNS, getShowcaseDesign, isSingleStone, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { isSingleStone, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
+import { parseTableParam, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import type { LastMeasuredSize } from "@/lib/ring-builder/last-size";
 import { SHOWCASE_PHOTOS } from "./_assets";
+import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
+import { RingShowcaseClient } from "./RingShowcaseClient";
+import { getCatalogDesign, catalogPriceThb } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 
 // ทดสอบกลไก "แบบที่ยังไม่มีรูป" (empty state / ไม่ข้ามแบบ Z6) — ตอนนี้ทุกแบบมีรูปจริงแล้ว จึงจำลองให้ 6 แบบแถวไม่มีรูป
 // รูปจริงของทุกแบบทดสอบแยกที่ RingShowcase.photos.test.tsx (ไม่ mock)
@@ -16,8 +20,6 @@ vi.mock("./_assets", async (orig) => {
   const m = await orig<typeof import("./_assets")>();
   return { ...m, SHOWCASE_PHOTOS: { ...m.SHOWCASE_PHOTOS, trinity: [], scroll6: [], channel4: [], channel6: [], bar7: [], small7: [], solitaire: [] } };
 });
-import { showcasePriceThb, formatPriceThb } from "@/lib/ring-builder/showcase/config";
-import { RingShowcaseClient } from "./RingShowcaseClient";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -47,20 +49,20 @@ function lineMessage(): string {
   const href = lineHref();
   return decodeURIComponent(href.slice(href.indexOf("/?") + 2));
 }
-const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getShowcaseDesign(id).name} ${formatPriceThb(id)}` });
+const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getCatalogDesign(SEED_CATALOG, id).name} ${formatPriceThb(SEED_CATALOG, id)!}` });
 const designGroup = () => screen.getByRole("radiogroup", { name: "เลือกแบบแหวน" });
 const sizeGroup = () => screen.getByRole("radiogroup", { name: /^เลือกไซซ์/ });
 const modeRadio = (name: string) => screen.getByRole("radio", { name });
 
 describe("DesignPicker", () => {
   it("8 radio เรียงตามแบบ · ไขว้ถูกเลือกเริ่มต้น · roving tabindex · ปัดดู 8 แบบ", () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     const radios = within(designGroup()).getAllByRole("radio");
-    expect(radios).toHaveLength(DESIGNS.length);
-    expect(DESIGNS).toHaveLength(8);
-    expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual(DESIGNS.map((d) => `${d.name} ${formatPriceThb(d.id)}`));
+    expect(radios).toHaveLength(SEED_DESIGNS.length);
+    expect(SEED_DESIGNS).toHaveLength(8);
+    expect(radios.map((r) => r.getAttribute("aria-label"))).toEqual(SEED_DESIGNS.map((d) => `${d.name} ${formatPriceThb(SEED_CATALOG, d.id)!}`));
     // D1.3: การ์ดแสดงราคาของแบบตัวเองทุกใบ
-    expect(radios.map((r) => /(\d[\d,]*\s*บาท)/.exec(r.textContent ?? "")?.[1])).toEqual(DESIGNS.map((d) => formatPriceThb(d.id)));
+    expect(radios.map((r) => /(\d[\d,]*\s*บาท)/.exec(r.textContent ?? "")?.[1])).toEqual(SEED_DESIGNS.map((d) => formatPriceThb(SEED_CATALOG, d.id)!));
     expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true", ...Array(6).fill("false")]); // ค่าเริ่มต้น = ไขว้ (ใบที่ 2 หลังเรียงตามจำนวนเม็ด)
     expect(radios.map((r) => r.getAttribute("tabindex"))).toEqual(["-1", "0", ...Array(6).fill("-1")]);
     expect(screen.getByText("ปัดดูทั้ง 8 แบบ")).toBeInTheDocument();
@@ -68,7 +70,7 @@ describe("DesignPicker", () => {
   });
   it("คีย์บอร์ด: ลูกศร/Home/End เลือก+โฟกัส · เรียก scrollIntoView เมื่อโฟกัสย้าย", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     const radios = within(designGroup()).getAllByRole("radio");
     radios[0].focus();
     await u.keyboard("{ArrowRight}");
@@ -86,17 +88,17 @@ describe("DesignPicker", () => {
   });
   it("ประกาศ SR เมื่อเปลี่ยนแบบ (role=status)", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(designRadio("channel4"));
-    expect(screen.getAllByRole("status").some((el) => el.textContent === `เลือกแบบ แหวนฝังล็อค 4 เม็ด แล้ว · ${formatPriceThb("channel4")}`)).toBe(true);
+    expect(screen.getAllByRole("status").some((el) => el.textContent === `เลือกแบบ แหวนฝังล็อค 4 เม็ด แล้ว · ${formatPriceThb(SEED_CATALOG, "channel4")!}`)).toBe(true);
   });
   it("r ใน URL → เปิดที่แบบนั้น (ไซซ์ 50–60 ครบ 11 ปุ่ม) · r ผิด/ไม่มี = ไขว้ (55–58)", () => {
-    const { unmount } = render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "small7" }} />);
+    const { unmount } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "small7" }} />);
     expect(designRadio("small7")).toHaveAttribute("aria-checked", "true");
     expect(within(sizeGroup()).getAllByRole("radio").map((r) => r.textContent)).toEqual(["50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "60"]);
     expect(sizeGroup()).toHaveAccessibleName("เลือกไซซ์ (ช่วง 50–60)");
     unmount();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     expect(within(sizeGroup()).getAllByRole("radio").map((r) => r.textContent)).toEqual(["55", "56", "57", "58"]);
   });
 });
@@ -104,7 +106,7 @@ describe("DesignPicker", () => {
 describe("เปลี่ยนแบบ — ข้อความตามแบบ + พลอยไม่หาย", () => {
   it("ป้ายตำแหน่ง/บรรทัดอธิบาย/เลือกเอง เปลี่ยนตามแบบ (ไขว้ บน/ล่าง → แถว เม็ดกลาง/เม็ดข้าง → ฝังล็อค 2 เม็ดกลาง)", async () => {
     const u = user();
-    render(<RingShowcaseClient params={QUIZ} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     expect(screen.getByText("เม็ดบน = พลอยหลัก · เม็ดล่าง = พลอยเสริม · CZ เล็ก 2 เม็ดมาพร้อมแหวน")).toBeInTheDocument();
     await u.click(designRadio("bar7"));
     expect(screen.getByText("เม็ดกลาง = พลอยหลัก · เม็ดข้างที่เหลือ = พลอยเสริม")).toBeInTheDocument();
@@ -119,7 +121,7 @@ describe("เปลี่ยนแบบ — ข้อความตามแ�
   });
   it("เลือกพลอยเองแล้วสลับแบบ → พลอยคงเดิม · เลือกชนิดเดียวกัน 'ทุกเม็ด' (ไม่ใช่ 'ทั้ง 2 เม็ด')", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(modeRadio("เลือกพลอยเอง"));
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "โกเมน" }));
     await u.click(designRadio("small7"));
@@ -130,7 +132,7 @@ describe("เปลี่ยนแบบ — ข้อความตามแ�
   });
   it("ชุดแนะนำคงเดิมข้ามแบบ (ชุด 2 แล้วสลับแบบ ยังเป็นชุด 2)", async () => {
     const u = user();
-    render(<RingShowcaseClient params={QUIZ} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[1]);
     await u.click(designRadio("scroll6"));
     expect(lineMessage()).toContain("พลอย: ชุด 2");
@@ -139,7 +141,7 @@ describe("เปลี่ยนแบบ — ข้อความตามแ�
   });
   it("URL: เขียน r ทุกแบบ (รวมเม็ดเดี่ยว/ไขว้) ต่อท้ายสุด · สลับไปมาแล้ว URL เดิม byte-for-byte · ไม่มี key อื่นเพิ่ม", async () => {
     const u = user();
-    render(<RingShowcaseClient params={{ ...QUIZ, ring: "solitaire" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...QUIZ, ring: "solitaire" }} />);
     const stem = window.location.search.replace(/&r=solitaire$/, "");
     expect(window.location.search).toBe(`${stem}&r=solitaire`);
     expect(stem).not.toContain("r=");
@@ -160,7 +162,7 @@ describe("เปลี่ยนแบบ — ข้อความตามแ�
 describe("Z2 — ไซซ์ข้ามแบบ (effectiveSize)", () => {
   it("เลือก 50 บน TRINITY → สลับไขว้: ไม่มีปุ่มถูกเลือก · มีแถบอธิบาย · LINE 'รอแอดมินช่วยเช็ก' ไม่มี 50 · สลับกลับ = ไซซ์กลับมาเอง", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(designRadio("trinity"));
     await u.click(screen.getByRole("radio", { name: "เบอร์ 50" }));
     expect(lineMessage()).toContain("ไซซ์: เบอร์ 50");
@@ -184,7 +186,7 @@ describe("Z2 — ไซซ์ข้ามแบบ (effectiveSize)", () => {
   });
   it("ไซซ์ที่ใช้ได้ทั้งสองแบบ (56) คงเดิมข้ามแบบ · กดไซซ์ใหม่ตอนนอกช่วง = ทับค่าเดิม", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(screen.getByRole("radio", { name: "เบอร์ 56" }));
     await u.click(designRadio("channel6"));
     expect(screen.getByRole("radio", { name: "เบอร์ 56" })).toHaveAttribute("aria-checked", "true");
@@ -199,8 +201,8 @@ describe("Z2 — ไซซ์ข้ามแบบ (effectiveSize)", () => {
   });
   it("ไซซ์ขอบ 50/60 (แถว) · 55/58 (ไขว้) ส่ง LINE ได้ทุกแบบ", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
-    for (const d of DESIGNS) {
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
+    for (const d of SEED_DESIGNS) {
       await u.click(designRadio(d.id));
       for (const s of [d.sizes[0], d.sizes[d.sizes.length - 1]]) {
         await u.click(screen.getByRole("radio", { name: `เบอร์ ${s}` }));
@@ -211,7 +213,7 @@ describe("Z2 — ไซซ์ข้ามแบบ (effectiveSize)", () => {
   it("ผลวัดล่าสุดเทียบกับช่วงของ 'แบบที่เลือกอยู่' (52 ใช้ได้กับแถว ไม่ได้กับไขว้)", async () => {
     lastSizeMock.read.mockReturnValue({ size: 52, method: "A", savedAt: 1, inShopRange: true });
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     expect(await screen.findByText("ผลวัดล่าสุด: เบอร์ 52")).toBeInTheDocument();
     expect(screen.getByText("ไซซ์นี้อยู่นอกช่วงของแบบนี้ ทักแอดมินได้")).toBeInTheDocument();
     await u.click(designRadio("bar7"));
@@ -222,8 +224,8 @@ describe("Z2 — ไซซ์ข้ามแบบ (effectiveSize)", () => {
 describe("ทุกแบบ × ทุกโหมด — Z3 Z4 Z10 (DOM จริง)", () => {
   it("ราคาของแบบที่เลือกค่าเดียวทั้งจอ (นอกการ์ดเลือกแบบ) และ LINE · ไม่มีคำว่าเพชร · ลิงก์ออกได้แค่ LINE/ring-size/gem-quiz", async () => {
     const u = user();
-    const { container } = render(<RingShowcaseClient params={QUIZ} />);
-    for (const d of DESIGNS) {
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
+    for (const d of SEED_DESIGNS) {
       await u.click(designRadio(d.id));
       for (const mode of ["แบบแนะนำ", "เลือกพลอยเอง"]) {
         await u.click(modeRadio(mode));
@@ -231,7 +233,7 @@ describe("ทุกแบบ × ทุกโหมด — Z3 Z4 Z10 (DOM จร�
         // Z3-ใหม่: การ์ดเลือกแบบแสดงราคาของทุกแบบ (ตั้งใจ) — ตัดออกก่อน แล้วที่เหลือ (หัวหน้า + สรุป) ต้องเป็นราคาของแบบที่เลือกค่าเดียว
         const pickerText = designRadio(d.id).closest('[role="radiogroup"]')?.textContent ?? "";
         const rest = text.replace(pickerText, "");
-        const own = String(showcasePriceThb(d.id));
+        const own = String(catalogPriceThb(SEED_CATALOG, d.id)!);
         const restPrices = [...rest.matchAll(/(\d[\d,]*)\s*บาท/g)].map((m) => m[1]);
         expect(restPrices.length).toBeGreaterThanOrEqual(2); // หัวหน้า + สรุป
         expect(restPrices.every((p) => p === own)).toBe(true);
@@ -247,8 +249,8 @@ describe("ทุกแบบ × ทุกโหมด — Z3 Z4 Z10 (DOM จร�
   });
   it("Z10: แบบแถวไม่มี 'บน/ล่าง' ในจอและ LINE · 'ทั้ง 2 เม็ด' ไม่โผล่ที่ใดเลย · 'ชุด n' ตอนเลือกเองไม่โผล่ (การ์ดชุด/บรรทัดพลอย)", async () => {
     const u = user();
-    const { container } = render(<RingShowcaseClient params={QUIZ} />);
-    for (const d of DESIGNS.filter((x) => x.layout.kind === "row")) {
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
+    for (const d of SEED_DESIGNS.filter((x) => x.layout.kind === "row")) {
       await u.click(designRadio(d.id));
       await u.click(modeRadio("แบบแนะนำ"));
       let text = container.textContent ?? "";
@@ -267,7 +269,7 @@ describe("ทุกแบบ × ทุกโหมด — Z3 Z4 Z10 (DOM จร�
   });
   it("ไขว้: ยังมีประโยค CZ เล็ก 2 เม็ด + czNote · แบบแถวไม่มี", async () => {
     const u = user();
-    const { container } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     expect(container.textContent).toContain("CZ คือคิวบิกเซอร์โคเนีย");
     expect(lineMessage()).toContain("CZ เล็ก 2 เม็ด");
     await u.click(designRadio("trinity"));
@@ -276,8 +278,8 @@ describe("ทุกแบบ × ทุกโหมด — Z3 Z4 Z10 (DOM จร�
   });
   it("การ์ดสรุปของแต่ละแบบ: แบบแหวน/พลอยหลัก/พลอยเสริม ตรงกับ designs.ts", async () => {
     const u = user();
-    render(<RingShowcaseClient params={QUIZ} />);
-    for (const d of DESIGNS) {
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
+    for (const d of SEED_DESIGNS) {
       await u.click(designRadio(d.id));
       const summary = screen.getByRole("heading", { name: "สรุปที่เลือก" }).parentElement as HTMLElement;
       expect(within(summary).getByText(d.name)).toBeInTheDocument();
@@ -297,7 +299,7 @@ describe("ทุกแบบ × ทุกโหมด — Z3 Z4 Z10 (DOM จร�
 describe("Z6 — รูปจริงไม่ข้ามแบบ + empty state", () => {
   const BYPASS_SRCS = SHOWCASE_PHOTOS.bypass2.map((p) => p.src);
   it("แบบไขว้: stage ใช้รูปแรกของไขว้ (WebGL ไม่มี) + แกลเลอรี 5 รูป · มี photosNote", () => {
-    const { container } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     const imgs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
     expect(imgs).toHaveLength(6);
     expect(imgs.every((s) => BYPASS_SRCS.includes(s ?? ""))).toBe(true);
@@ -305,8 +307,8 @@ describe("Z6 — รูปจริงไม่ข้ามแบบ + empty sta
   });
   it("7 แบบที่ไม่มีรูป (mock): ไม่มี <img> เลยทั้งหน้า · stage = ภาพประกอบ + ป้าย 'ไม่ใช่ภาพจริง' + ข้อความ · gallery = การ์ดบอกตรงๆ · ไม่มี photosNote/ปุ่มสไลด์", async () => {
     const u = user();
-    const { container } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
-    for (const d of DESIGNS.filter((x) => x.id !== "bypass2")) {
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
+    for (const d of SEED_DESIGNS.filter((x) => x.id !== "bypass2")) {
       await u.click(designRadio(d.id));
       expect(container.querySelectorAll("img")).toHaveLength(0);
       for (const src of BYPASS_SRCS) expect(container.innerHTML).not.toContain(src);
@@ -326,7 +328,7 @@ describe("Z6 — รูปจริงไม่ข้ามแบบ + empty sta
     expect(container.querySelectorAll("img")).toHaveLength(6);
   });
   it("pictogram ใน chip: aria-hidden · ไม่ใช้รูปถ่ายเป็น thumbnail", () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     const group = designGroup();
     expect(group.querySelectorAll("img")).toHaveLength(0);
     const svgs = group.querySelectorAll("svg[aria-hidden='true']");

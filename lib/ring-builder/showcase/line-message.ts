@@ -1,5 +1,6 @@
 // lib/ring-builder/showcase/line-message.ts — ข้อความ + ลิงก์ LINE ของหน้าแบบแหวน (pure)
-// โครงข้อความ = UX spec D1.2 §7 (ต่อจาก HANDOFF §5) · ไม่มีรหัสยืนยัน/QR/ชื่อลูกค้า/ข้อมูลส่วนบุคคล · ราคามาจาก config ค่าเดียว
+// โครงข้อความ = UX spec D1.2 §7 (ต่อจาก HANDOFF §5) · ไม่มีรหัสยืนยัน/QR/ชื่อลูกค้า/ข้อมูลส่วนบุคคล · ราคา/lead/ชื่อ/ไซซ์มาจาก catalog ตัวเดียว (D2 P2 · รับเป็นพารามิเตอร์ — ไม่มีค่าในโค้ด)
+// 🔴 โหมด safe (catalog ไม่มีราคา): บรรทัดราคา = "ราคา: รอแอดมินยืนยัน" ไม่มีตัวเลขบาท/จำนวนวัน
 // 🔴 ข้อความ LINE แก้ได้ก่อนส่ง = ไม่ใช่หลักฐานราคา — แอดมินยืนยันราคาเอง (D2 จะมีรหัส HMAC)
 // 🔴 ห้ามพิมพ์ LINE ID/URL ที่นี่ — ใช้ lineOaMessageUrl จาก lib/shop/line.ts ที่เดียว
 // D1.1: รับ "รหัสพลอย" (ไม่ใช่ label) แล้วตรวจ whitelist เองที่นี่ — ค่านอก 5 ชนิด/CZ ในแบบที่ต้องมีพลอย/บรรทัดแบบไม่ตรงโหมด = null (Y2/Y7) · ไม่ใส่เรื่องที่เลือก (intention)
@@ -9,7 +10,8 @@ import { GEM_QUIZ_STONE_BY_CODE, type GemQuizStoneCode } from "@/lib/gem-quiz/co
 import { lineOaMessageUrl } from "@/lib/shop/line";
 import { CZ_WHITE, LINE_COPY } from "../config";
 import { SHOWCASE_COPY, formatPriceThb, leadTimeLabel } from "./config";
-import { findShowcaseDesign, isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, type ShowcaseDesign, type ShowcaseDesignId } from "./designs";
+import { findCatalogDesign, type ShowcaseCatalog } from "./catalog";
+import { isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, type ShowcaseDesignId, type ShowcaseDesignSpec } from "./designs";
 import { formatOwnSlots, isOwnSlots, ownSlotLines, slotLabel, type OwnSlotRow } from "./own-slots";
 import { isSlotCode, isStoneCode, type SlotCode } from "./quiz-link";
 
@@ -32,9 +34,9 @@ export interface ShowcaseLineInput {
   size: number | null;
 }
 
-/** ไซซ์ใช้ได้กับแบบนี้ไหม — integer อยู่ใน sizes ของแบบ · designId ผิด = false */
-export function isShowcaseSize(size: unknown, designId: unknown): size is number {
-  const design = findShowcaseDesign(designId);
+/** ไซซ์ใช้ได้กับแบบนี้ไหม — integer อยู่ใน sizes ของแบบใน catalog · designId ผิด/ไม่อยู่ใน catalog = false */
+export function isShowcaseSize(size: unknown, designId: unknown, catalog: ShowcaseCatalog): size is number {
+  const design = findCatalogDesign(catalog, designId);
   return design !== undefined && typeof size === "number" && Number.isInteger(size) && design.sizes.includes(size);
 }
 
@@ -48,7 +50,7 @@ export interface ResolvedChoice {
 }
 
 /** ตรวจ choice (ค่าจากภายนอก type system) แล้วคืนบรรทัดพลอย + ชื่อพลอยหลัก/เสริม · ผิดอะไรก็ตาม = null */
-export function resolveChoice(choice: unknown, design?: ShowcaseDesign): ResolvedChoice | null {
+export function resolveChoice(choice: unknown, design?: ShowcaseDesignSpec): ResolvedChoice | null {
   if (typeof choice !== "object" || choice === null) return null;
   const c = choice as { kind?: unknown; index?: unknown; top?: unknown; bottom?: unknown; unpicked?: unknown; codes?: unknown };
   if (c.kind === "ownSlots") {
@@ -75,17 +77,24 @@ export function resolveChoice(choice: unknown, design?: ShowcaseDesign): Resolve
   return { gemsLine: SHOWCASE_COPY.setLabel(c.index), mainLabel, subLabel };
 }
 
-function stonesLine(design: ShowcaseDesign, r: ResolvedChoice): string {
+function stonesLine(design: ShowcaseDesignSpec, r: ResolvedChoice): string {
   if (isSingleStone(design)) return `${SHOWCASE_COPY.singleStoneLabel}: ${r.mainLabel}`; // ไม่มีพลอยเสริม/CZ เล็ก (Z13)
   const base = `${roleMainLabel(design)}: ${r.mainLabel} · ${roleSubLabel(design)}: ${r.subLabel}`;
   return design.extraCz > 0 ? `${base} · CZ เล็ก ${design.extraCz} เม็ด` : base;
 }
 
-/** ข้อความ LINE · คืน null เมื่อแบบ/ไซซ์ผิด (ไซซ์ไม่ใช่ null และไม่อยู่ใน sizes ของแบบ) หรือ choice ผิดรูป — UI ต้องไม่ให้เกิดเคสนี้ แต่ด่านอยู่ที่นี่ */
-export function buildShowcaseLineMessage(input: ShowcaseLineInput): string | null {
-  const design = findShowcaseDesign((input as { designId?: unknown } | null)?.designId);
+/** บรรทัดราคา: live = "ราคา 790 บาท (พรีออเดอร์ ทำภายใน 21 วัน)" · safe (หรือราคา/วันไม่ครบ) = รอแอดมินยืนยัน (ไม่มีตัวเลข) */
+function priceLine(catalog: ShowcaseCatalog, id: ShowcaseDesignId): string {
+  const price = formatPriceThb(catalog, id);
+  const lead = leadTimeLabel(catalog, id);
+  return price !== null && lead !== null ? `ราคา ${price} (${lead})` : SHOWCASE_COPY.linePricePending;
+}
+
+/** ข้อความ LINE · คืน null เมื่อแบบ/ไซซ์ผิด (แบบไม่อยู่ใน catalog · ไซซ์ไม่ใช่ null และไม่อยู่ใน sizes ของแบบ) หรือ choice ผิดรูป — UI ต้องไม่ให้เกิดเคสนี้ แต่ด่านอยู่ที่นี่ */
+export function buildShowcaseLineMessage(input: ShowcaseLineInput, catalog: ShowcaseCatalog): string | null {
+  const design = findCatalogDesign(catalog, (input as { designId?: unknown } | null)?.designId);
   if (!design) return null;
-  if (input.size !== null && !isShowcaseSize(input.size, design.id)) return null;
+  if (input.size !== null && !isShowcaseSize(input.size, design.id, catalog)) return null;
   const resolved = resolveChoice(input.choice, design);
   if (!resolved) return null;
   // แบบแถวที่ยังไม่ได้เลือกพลอยในโหมดเลือกเอง: ไม่พิมพ์บรรทัดหลัก/เสริม (ทุกเม็ดเท่ากัน — "ยังไม่ได้เลือกพลอยสี" พอแล้ว)
@@ -98,14 +107,14 @@ export function buildShowcaseLineMessage(input: ShowcaseLineInput): string | nul
     `พลอย: ${resolved.gemsLine}`,
     ...stoneLines,
     sizeLine,
-    `ราคา ${formatPriceThb(design.id)} (${leadTimeLabel()})`,
+    priceLine(catalog, design.id),
     LINE_COPY.closing,
   ].join("\n");
 }
 
 /** ลิงก์เปิดแชทพร้อมข้อความ — null เมื่อข้อความสร้างไม่ได้ */
-export function buildShowcaseLineHref(input: ShowcaseLineInput): string | null {
-  const msg = buildShowcaseLineMessage(input);
+export function buildShowcaseLineHref(input: ShowcaseLineInput, catalog: ShowcaseCatalog): string | null {
+  const msg = buildShowcaseLineMessage(input, catalog);
   return msg === null ? null : lineOaMessageUrl(msg);
 }
 

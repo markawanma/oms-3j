@@ -18,6 +18,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import type { ShowcaseLineInput } from "@/lib/ring-builder/showcase/line-message";
 import { canShareFile, deliverImage } from "@/lib/ring-builder/save-image/deliver";
+import type { ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import { makeSaveImage, type MakeImageResult } from "@/lib/ring-builder/save-image/make-image";
 import type { CaptureFrontFn } from "@/lib/ring-builder/viewer/gl-renderer";
 import { DownTrayIcon, SavePreviewSheet } from "./SavePreviewSheet";
@@ -57,7 +58,7 @@ function whenIdle(fn: () => void) {
   else fn();
 }
 
-export function SaveImageButton({ input, ready, capture, designFailed = false }: { input: ShowcaseLineInput; ready: boolean; capture: CaptureFrontFn | null; designFailed?: boolean }) {
+export function SaveImageButton({ catalog, input, ready, capture, designFailed = false }: { catalog: ShowcaseCatalog; input: ShowcaseLineInput; ready: boolean; capture: CaptureFrontFn | null; designFailed?: boolean }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -120,6 +121,7 @@ export function SaveImageButton({ input, ready, capture, designFailed = false }:
     const promise = makeSaveImage({
       capture: cap,
       input: inp,
+      catalog, // ค่าคงที่ตลอดอายุหน้า (ส่งจาก server ครั้งเดียว) — ไม่ต้องอยู่ใน deps
       themeEl: btnRef.current?.parentElement ?? btnRef.current ?? document.body,
       onTimeout: (done) => {
         still = done;

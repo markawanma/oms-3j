@@ -1,6 +1,6 @@
 "use client";
 
-// RingShowcaseClient — หน้า "แบบของ 3J Jewelry" (/ring-builder): เลือกได้ 8 แบบแหวน (D1.2 · D1.3 เพิ่มเม็ดเดี่ยว) · ราคาต่อแบบ = config.ts · ชื่อ/ตำแหน่งพลอย/ไซซ์ = designs.ts · รูป = _assets
+// RingShowcaseClient — หน้า "แบบของ 3J Jewelry" (/ring-builder): เลือกได้ตามแบบที่เปิดใน catalog (D1.2 · D1.3 เพิ่มเม็ดเดี่ยว · D2 P2) · ราคา/ชื่อ/ไซซ์/lead = catalog (DB) · ตำแหน่งพลอย = designs.ts (โค้ด) · รูป = _assets
 // D1.2 state เพิ่ม: designId (แบบแหวน · เริ่มจาก `r`) — เปลี่ยนแบบไม่ล้าง พลอย/โหมด/เรื่อง/ไซซ์ดิบ · effectiveSize คำนวณใน render ที่เดียว (ไซซ์ดิบนอกช่วงของแบบ → null) แล้วส่งให้ SizePicker/สรุป/LINE ทุกจุด (Z2)
 // D1.2a (18 พ.ย. 69): แบบแถว 3–7 เม็ด โหมด "เลือกพลอยเอง" = เลือกสีทีละเม็ด (ซ้าย→ขวา · ทุกเม็ดเท่ากัน ราคาเท่าเดิม) · ไขว้ 2 เม็ดคงเดิม (บน/ล่าง)
 //   state `ownByCount` (จำสีต่อจำนวนเม็ด: 2 ไขว้ · 3/4/6/7 แถว) แทน `own` เดี่ยว — สลับแบบ 7→4→7 สีเดิมกลับมา · ครบทุกเม็ดหรือไม่มีเลย (ไม่มีเม็ดว่างครึ่งๆ)
@@ -14,10 +14,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GEM_QUIZ_DISCLAIMER, type GemQuizIntention, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { getLastMeasuredSize, type LastMeasuredSize } from "@/lib/ring-builder/last-size";
+import { getCatalogDesign, type ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import { GEM_QUIZ_PATH, SHOWCASE_COPY, SHOWCASE_PHOTO_VIEWS, formatPriceThb, leadTimeLabel } from "@/lib/ring-builder/showcase/config";
 import type { ShowcaseEditTarget } from "@/lib/ring-builder/showcase/detail-rows";
 import type { CaptureFrontFn } from "@/lib/ring-builder/viewer/gl-renderer";
-import { getShowcaseDesign, isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, seedFromPair, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
+import { isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, seedFromPair, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { DIRECT_STONE_LABEL, isShowcaseSize, type ShowcaseChoice } from "@/lib/ring-builder/showcase/line-message";
 import { fillAll, fitOwnToCount, formatOwnSlots, ownSlotsAria, slotLabel } from "@/lib/ring-builder/showcase/own-slots";
 import { buildShowcaseUrl, CZ_SLOT, isSlotCode, isStoneCode, type SlotCode, type GemTop3, type IntentionTable, type OwnGems, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
@@ -38,13 +39,14 @@ type RecIndex = 1 | 2 | 3;
 /** สีที่เลือกเอง จำไว้ต่อ "จำนวนเม็ด" (2 = ไขว้ [บน, ล่าง] · 3/4/6/7 = แถว ซ้าย→ขวา) — แบบที่จำนวนเท่ากันใช้ชุดเดียวกัน */
 type OwnByCount = Partial<Record<number, readonly SlotCode[]>>;
 
-function initialOwnByCount(params: ShowcaseParams): OwnByCount {
-  const d = getShowcaseDesign(params.ring);
+function initialOwnByCount(params: ShowcaseParams, catalog: ShowcaseCatalog): OwnByCount {
+  const d = getCatalogDesign(catalog, params.ring);
   if (d.layout.kind === "row") return params.ownSlots ? { [ownSlotCount(d)]: params.ownSlots } : {};
   return params.own ? { 2: [params.own.top, params.own.bottom] } : {};
 }
 
-export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
+/** catalog = ค่าขายจาก DB ที่ server ส่งมาครั้งเดียว (แหล่งเดียวของราคา/ชื่อ/ไซซ์/lead/แบบที่เปิด) · params.ring ผ่านด่าน catalog มาแล้ว */
+export function RingShowcaseClient({ params, catalog }: { params: ShowcaseParams; catalog: ShowcaseCatalog }) {
   // ค่าตอนโหลดหน้า (ไม่เปลี่ยนตลอด session) — ตารางจาก quiz + "เรื่องที่ตอบ" ใช้ตัดสินป้าย (Y6)
   const table: IntentionTable | null = params.intention ? params.table : null;
   // q = เรื่องที่ตอบ · ไม่มี q (ลิงก์ t+i ที่ไม่มี q) → ถือว่า q = i ตอนโหลดแรก
@@ -52,11 +54,11 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
   const legacyTop3: GemTop3 | null = params.top3;
 
   const [intention, setIntention] = useState<GemQuizIntention | null>(params.intention);
-  const [ownByCount, setOwnByCount] = useState<OwnByCount>(() => initialOwnByCount(params));
+  const [ownByCount, setOwnByCount] = useState<OwnByCount>(() => initialOwnByCount(params, catalog));
   const [selectedSlot, setSelectedSlot] = useState(0);
   // "เลิกทำ" ของ "ใส่ X ทุกเม็ด" — snapshot 1 ชั้น · หายเมื่อแก้อย่างอื่น
   const [undoSnap, setUndoSnap] = useState<{ count: number; codes: readonly SlotCode[] } | null>(null);
-  const [active, setActive] = useState<ShowcaseMode>(() => (params.design === "own" && Object.keys(initialOwnByCount(params)).length > 0 ? "own" : "rec"));
+  const [active, setActive] = useState<ShowcaseMode>(() => (params.design === "own" && Object.keys(initialOwnByCount(params, catalog)).length > 0 ? "own" : "rec"));
 
   // top3 ของแบบแนะนำ: เรื่องที่เลือก → t[i] (ถ้ามีตาราง) หรืออันดับตามเรื่องล้วน · ยังไม่เลือกเรื่อง → ลิงก์ g เดิม · ไม่มีเลย → เข้าตรง
   const recTop3: GemTop3 | null = useMemo(() => {
@@ -67,6 +69,8 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
 
   const [recIndex, setRecIndex] = useState<RecIndex>(() => (recTop3 && typeof params.design === "number" ? params.design : 1));
   const [designId, setDesignId] = useState<ShowcaseDesignId>(params.ring);
+  // r ในลิงก์ใช้ไม่ได้ (ปิด/ไม่รู้จัก) → แจ้งบรรทัดเดียวจนกว่าลูกค้าเลือกแบบเอง
+  const [ringNotice, setRingNotice] = useState(params.ringUnavailable);
   // ไซซ์ดิบ (ที่ผู้ใช้กด) — ไม่ถูกลบเมื่อสลับไปแบบที่ไซซ์นี้ใช้ไม่ได้ · ใช้ผ่าน effectiveSize เท่านั้น
   const [size, setSize] = useState<number | null>(null);
   const [lastMeasured, setLastMeasured] = useState<LastMeasuredSize | null>(null);
@@ -91,11 +95,13 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
   const badgeKind = fromQuiz ? "quiz" : "intention";
   const basisNote = intention === null ? null : fromQuiz ? SHOWCASE_COPY.basisQuiz : SHOWCASE_COPY.basisIntention;
 
-  const design = getShowcaseDesign(designId);
+  const design = getCatalogDesign(catalog, designId);
   // 🔴 Z2: ไซซ์ที่ส่งต่อทุกจุด (ปุ่ม/สรุป/LINE) = ไซซ์ดิบที่ใช้กับแบบปัจจุบันได้เท่านั้น · สลับกลับแบบที่ใช้ได้ → กลับมาเอง
-  const effectiveSize: number | null = size !== null && isShowcaseSize(size, designId) ? size : null;
+  const effectiveSize: number | null = size !== null && isShowcaseSize(size, designId, catalog) ? size : null;
   const outOfRangeSize: number | null = size !== null && effectiveSize === null ? size : null;
 
+  const price = formatPriceThb(catalog, designId);
+  const lead = leadTimeLabel(catalog, designId);
   const isRow = design.layout.kind === "row";
   const ownCount = ownSlotCount(design);
   const ownCodes: readonly SlotCode[] | null = ownByCount[ownCount] ?? null;
@@ -175,9 +181,11 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
   function changeDesign(next: ShowcaseDesignId) {
     if (next === designId) return;
     setDesignId(next);
-    const nextDesign = getShowcaseDesign(next);
+    setRingNotice(false);
+    const nextDesign = getCatalogDesign(catalog, next);
     const nextCount = ownSlotCount(nextDesign);
-    const sizeOut = size !== null && !isShowcaseSize(size, next);
+    const nextPrice = formatPriceThb(catalog, next);
+    const sizeOut = size !== null && !isShowcaseSize(size, next, catalog);
     // เลือกเองอยู่ + จำนวนเม็ดเปลี่ยน: จำสีเดิมไว้ · จำนวนใหม่ที่ยังไม่เคยแก้ = จัดกึ่งกลางจากที่ดูอยู่ (A5) · กลับมาจำนวนเดิม สีเดิมกลับมาเป๊ะ
     const countChanged = active === "own" && nextCount !== ownCount;
     const fitted = countChanged && ownCodes && ownByCount[nextCount] === undefined ? fitOwnToCount(ownCodes, nextCount) : null;
@@ -185,7 +193,7 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
     setSelectedSlot((s) => Math.min(s, nextCount - 1));
     setUndoSnap(null);
     setAnnounce(
-      SHOWCASE_COPY.designAnnounce(nextDesign.name, formatPriceThb(next)) +
+      (nextPrice === null ? SHOWCASE_COPY.designAnnounceNoPrice(nextDesign.name) : SHOWCASE_COPY.designAnnounce(nextDesign.name, nextPrice)) +
         (sizeOut ? SHOWCASE_COPY.designAnnounceSizeOut(size) : "") +
         (fitted ? ` · ${SHOWCASE_COPY.ownFitAnnounce(nextCount)}` : "")
     );
@@ -274,13 +282,25 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
           <p className="pl-[0.4em] font-quiz-display text-[13px] font-semibold tracking-[0.4em] text-[var(--gq-burgundy-dark)]">3J · JEWELRY</p>
           <h1 className="mt-2 font-quiz-serif text-2xl font-semibold leading-snug text-[var(--gq-burgundy-dark)]">{SHOWCASE_COPY.h1}</h1>
           <p className="mt-1 text-base">
-            <span className="font-medium">{formatPriceThb(designId)}</span>
-            <span className="text-[var(--gq-text-muted)]"> · {leadTimeLabel()}</span>
+            {price !== null && lead !== null ? (
+              <>
+                <span className="font-medium">{price}</span>
+                <span className="text-[var(--gq-text-muted)]"> · {lead}</span>
+              </>
+            ) : (
+              // โหมดปลอดภัย (DB ช้า/ล่ม): ไม่มีตัวเลขราคา/จำนวนวันที่ไหนเลย
+              <span className="font-medium">{SHOWCASE_COPY.priceViaLine}</span>
+            )}
           </p>
         </header>
 
         <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
-          <DesignPicker value={designId} onChange={changeDesign} />
+          {ringNotice && (
+            <p role="status" className="rounded-xl border border-[var(--gq-border)] bg-white px-3.5 py-2.5 text-sm text-[var(--gq-text-muted)]">
+              {SHOWCASE_COPY.ringClosedNotice}
+            </p>
+          )}
+          <DesignPicker catalog={catalog} value={designId} onChange={changeDesign} />
           <p role="status" className="sr-only">
             {announce}
           </p>
@@ -341,6 +361,7 @@ export function RingShowcaseClient({ params }: { params: ShowcaseParams }) {
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-4">
           <OrderSummary
+            catalog={catalog}
             designId={designId}
             choice={choice}
             size={effectiveSize}

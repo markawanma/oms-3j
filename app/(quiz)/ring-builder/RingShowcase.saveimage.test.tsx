@@ -7,13 +7,13 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { buildShowcaseLineHref } from "@/lib/ring-builder/showcase/line-message";
 import { buildShowcaseDetailRows } from "@/lib/ring-builder/showcase/detail-rows";
-import { DESIGNS } from "@/lib/ring-builder/showcase/designs";
 import { OrderSummary } from "./_components/OrderSummary";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -77,27 +77,27 @@ const OWN_DESIGN: ShowcaseParams = { ...EMPTY_SHOWCASE_PARAMS };
 
 describe("สถานะปุ่มตามเวที (§4)", () => {
   it("เวที ready → ปุ่มกดได้ · ไม่มีข้อความรอ", async () => {
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     expect(screen.queryByText(SHOWCASE_COPY.saveWaitStage)).toBeNull();
   });
 
   it("เวทียังไม่ ready (mount ใหม่ · loading) → ปุ่ม disabled + ข้อความรอ", () => {
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     expect(saveBtn()).toBeDisabled();
     expect(screen.getByText(SHOWCASE_COPY.saveWaitStage)).toBeInTheDocument();
   });
 
   it("unsupported (ไม่มี WebGL) → ซ่อนปุ่ม · คัดลอกข้อความยังอยู่ (S5)", async () => {
     h.state.webgl = false;
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await waitFor(() => expect(screen.queryByText(SHOWCASE_COPY.saveWaitStage)).toBeNull());
     expect(saveBtn()).toBeNull();
     expect(screen.getByRole("button", { name: SHOWCASE_COPY.copyButton })).toBeInTheDocument();
   });
 
   it("context lost → disabled + ข้อความรอ · กลับมา ready เอง → ปุ่มเปิด (N6)", async () => {
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     act(() => h.state.opts?.onUnsupported?.("context_lost"));
     await waitFor(() => expect(saveBtn()).toBeDisabled());
@@ -107,7 +107,7 @@ describe("สถานะปุ่มตามเวที (§4)", () => {
   });
 
   it("แถวรองมี คัดลอกข้อความ → บันทึกรูป ตามลำดับ DOM หลังปุ่ม LINE (N10) · ปุ่ม ≥44px (min-h-14) ไอคอน aria-hidden (S17)", async () => {
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     const line = screen.getByRole("link", { name: new RegExp(SHOWCASE_COPY.lineButton) });
     const copy = screen.getByRole("button", { name: SHOWCASE_COPY.copyButton });
@@ -123,7 +123,7 @@ describe("กดบันทึกรูป", () => {
   it("ยังไม่มีรูปที่เตรียมไว้: สร้างจาก capture + input ตอนกด แล้วเปิด sheet · ไม่เรียก share หลัง await (iOS gesture) · ไม่ขึ้น 'บันทึกแล้ว'", async () => {
     h.makeSaveImage.mockResolvedValue(okImage());
     const u = userEvent.setup();
-    const { container } = render(<RingShowcaseClient params={OWN_DESIGN} />);
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     await screen.findByRole("dialog", { name: SHOWCASE_COPY.saveSheetTitle });
@@ -140,7 +140,7 @@ describe("กดบันทึกรูป", () => {
     let release!: (v: unknown) => void;
     h.makeSaveImage.mockReturnValue(new Promise((r) => (release = r)));
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     const busy = screen.getByRole("button", { name: SHOWCASE_COPY.saveBusy });
@@ -157,7 +157,7 @@ describe("กดบันทึกรูป", () => {
   it("Error: สร้างรูปไม่สำเร็จ → role=alert + ปุ่มกลับมากดซ้ำได้ · ไม่เปิด sheet · ไม่เรียก share", async () => {
     h.makeSaveImage.mockResolvedValueOnce({ ok: false });
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     expect(await screen.findByRole("alert")).toHaveTextContent(SHOWCASE_COPY.saveFailed);
@@ -174,7 +174,7 @@ describe("กดบันทึกรูป", () => {
     h.makeSaveImage.mockResolvedValue(okImage());
     h.deliverImage.mockResolvedValue("needSheet");
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     const dlg = await screen.findByRole("dialog", { name: SHOWCASE_COPY.saveSheetTitle });
@@ -200,7 +200,7 @@ describe("กดบันทึกรูป", () => {
     h.makeSaveImage.mockResolvedValue(made);
     h.deliverImage.mockResolvedValueOnce("needSheet").mockResolvedValue("shared");
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     const dlg = await screen.findByRole("dialog");
@@ -220,7 +220,7 @@ describe("กดบันทึกรูป", () => {
     h.makeSaveImage.mockResolvedValue(okImage());
     h.deliverImage.mockResolvedValue("needSheet");
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     const dlg = await screen.findByRole("dialog");
@@ -231,7 +231,7 @@ describe("กดบันทึกรูป", () => {
     h.makeSaveImage.mockResolvedValue(okImage());
     h.deliverImage.mockResolvedValue("needSheet");
     const u = userEvent.setup();
-    const a = render(<RingShowcaseClient params={OWN_DESIGN} />);
+    const a = render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     await screen.findByRole("dialog");
@@ -240,7 +240,7 @@ describe("กดบันทึกรูป", () => {
 
     let release!: (v: unknown) => void;
     h.makeSaveImage.mockReturnValue(new Promise((r) => (release = r)));
-    const b = render(<RingShowcaseClient params={OWN_DESIGN} />);
+    const b = render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(saveBtn()!);
     b.unmount();
@@ -254,12 +254,12 @@ describe("กดบันทึกรูป", () => {
 describe("N1–N3: ปุ่ม LINE / คัดลอก / ลิงก์เดิมไม่เปลี่ยน", () => {
   it("N1: href ปุ่ม LINE byte เดิมทุกแบบ (เทียบ buildShowcaseLineHref) · target/rel เดิม · ไม่ disabled · ไม่เรียก capture", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
-    for (const d of DESIGNS) {
-      await u.click(screen.getByRole("radio", { name: `${d.name} ${formatPriceThb(d.id)}` }));
+    for (const d of SEED_DESIGNS) {
+      await u.click(screen.getByRole("radio", { name: `${d.name} ${formatPriceThb(SEED_CATALOG, d.id)!}` }));
       const a = screen.getByRole("link", { name: new RegExp(SHOWCASE_COPY.lineButton) });
-      expect(a.getAttribute("href")).toBe(buildShowcaseLineHref({ designId: d.id, choice: { kind: "direct" }, size: null }));
+      expect(a.getAttribute("href")).toBe(buildShowcaseLineHref({ designId: d.id, choice: { kind: "direct" }, size: null }, SEED_CATALOG));
       expect(a).toHaveAttribute("target", "_blank");
       expect(a).toHaveAttribute("rel", "noopener noreferrer");
       expect(a).not.toHaveAttribute("aria-disabled");
@@ -270,14 +270,14 @@ describe("N1–N3: ปุ่ม LINE / คัดลอก / ลิงก์เ�
 
   it("N1: เวที unsupported → ปุ่ม LINE ยังเป็นลิงก์ปกติ", async () => {
     h.state.webgl = false;
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     expect(screen.getByRole("link", { name: new RegExp(SHOWCASE_COPY.lineButton) }).getAttribute("href")).toMatch(/^https:\/\//);
   });
 
   it("N2: คัดลอกข้อความยังทำงาน (clipboard) แม้ปุ่มบันทึกรูปอยู่ข้างๆ", async () => {
     const u = userEvent.setup(); // user-event ติดตั้ง clipboard ปลอมของตัวเอง — spy หลัง setup
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await readyStage();
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.copyButton }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
@@ -288,7 +288,7 @@ describe("N1–N3: ปุ่ม LINE / คัดลอก / ลิงก์เ�
     h.makeSaveImage.mockResolvedValue(okImage());
     h.deliverImage.mockResolvedValue("shared");
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...OWN_DESIGN, ring: "channel4" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...OWN_DESIGN, ring: "channel4" }} />);
     await readyStage();
     const before = window.location.search;
     await u.click(saveBtn()!);
@@ -333,7 +333,7 @@ describe("OrderSummary: ปุ่ม แก้ (P1d) + ไม่มี prop = �
   const input = { designId: "bypass2", choice: { kind: "own", top: GEM_QUIZ_STONES[0].code, bottom: "cz" }, size: null } as const;
 
   it("ไม่มี onEdit/saveImage → ไม่มีปุ่ม แก้ · ไม่มีปุ่มบันทึกรูป (เทสต์เดิมไม่ต้องแก้ · N8)", () => {
-    render(<OrderSummary designId="bypass2" choice={input.choice as never} size={null} />);
+    render(<OrderSummary catalog={SEED_CATALOG} designId="bypass2" choice={input.choice as never} size={null} />);
     expect(screen.queryByRole("button", { name: /^แก้|เลือกไซซ์/ })).toBeNull();
     expect(saveBtn()).toBeNull();
     expect(screen.queryByText(SHOWCASE_COPY.saveWaitStage)).toBeNull();
@@ -342,7 +342,7 @@ describe("OrderSummary: ปุ่ม แก้ (P1d) + ไม่มี prop = �
   it("onEdit: ปุ่มเฉพาะ 3 แถว (แบบ/พลอย/ไซซ์) · ไม่มีในแถวย่อยและราคา · ไซซ์ยังไม่เลือก = 'เลือก' (aria เลือกไซซ์) · ≥44px", async () => {
     const onEdit = vi.fn();
     const u = userEvent.setup();
-    render(<OrderSummary designId="bypass2" choice={input.choice as never} size={null} onEdit={onEdit} />);
+    render(<OrderSummary catalog={SEED_CATALOG} designId="bypass2" choice={input.choice as never} size={null} onEdit={onEdit} />);
     const dl = document.querySelector("dl")!;
     const btns = within(dl).getAllByRole("button");
     expect(btns.map((b) => b.getAttribute("aria-label"))).toEqual([SHOWCASE_COPY.editAriaDesign, SHOWCASE_COPY.editAriaGems, SHOWCASE_COPY.editAriaSizeSelect]);
@@ -353,21 +353,21 @@ describe("OrderSummary: ปุ่ม แก้ (P1d) + ไม่มี prop = �
     await u.click(btns[2]);
     expect(onEdit.mock.calls.map((c) => c[0])).toEqual(["design", "gems", "size"]);
     // ค่าของแถวยังเหมือนเดิม (ราคาไม่มีปุ่ม)
-    const rows = buildShowcaseDetailRows({ designId: "bypass2", choice: input.choice as never, size: null })!;
+    const rows = buildShowcaseDetailRows({ designId: "bypass2", choice: input.choice as never, size: null }, SEED_CATALOG)!;
     expect(dl.textContent).toContain(rows[rows.length - 1].value);
   });
 
   it("เลือกไซซ์แล้ว = 'แก้ไซซ์'", () => {
-    render(<OrderSummary designId="bypass2" choice={{ kind: "direct" }} size={56} onEdit={vi.fn()} />);
+    render(<OrderSummary catalog={SEED_CATALOG} designId="bypass2" choice={{ kind: "direct" }} size={56} onEdit={vi.fn()} />);
     expect(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaSize })).toHaveTextContent("แก้");
   });
 
   it("S6: แถวสรุปบนจอ = แถวของ helper (label/value ตรงกัน) ทุกแบบ ทั้งมีและไม่มี onEdit", () => {
-    for (const d of DESIGNS) {
+    for (const d of SEED_DESIGNS) {
       for (const onEdit of [undefined, vi.fn()]) {
-        const { container, unmount } = render(<OrderSummary designId={d.id} choice={{ kind: "direct" }} size={d.sizes[0]} onEdit={onEdit} />);
+        const { container, unmount } = render(<OrderSummary catalog={SEED_CATALOG} designId={d.id} choice={{ kind: "direct" }} size={d.sizes[0]} onEdit={onEdit} />);
         const dom = Array.from(container.querySelectorAll("dl > div")).map((row) => [row.querySelector("dt")!.textContent, (row.querySelector("dd > span:first-child") ?? row.querySelector("dd"))!.textContent]);
-        const helper = buildShowcaseDetailRows({ designId: d.id, choice: { kind: "direct" }, size: d.sizes[0] })!.map((r) => [r.label, r.value]);
+        const helper = buildShowcaseDetailRows({ designId: d.id, choice: { kind: "direct" }, size: d.sizes[0] }, SEED_CATALOG)!.map((r) => [r.label, r.value]);
         expect(dom).toEqual(helper);
         unmount();
       }
@@ -375,7 +375,7 @@ describe("OrderSummary: ปุ่ม แก้ (P1d) + ไม่มี prop = �
   });
 
   it("saveImage ไซซ์ผิด (href null) = ซ่อนปุ่มบันทึกรูปเหมือนปุ่ม LINE", () => {
-    render(<OrderSummary designId="bypass2" choice={{ kind: "direct" }} size={999} saveImage={{ ready: true, capture: vi.fn() }} />);
+    render(<OrderSummary catalog={SEED_CATALOG} designId="bypass2" choice={{ kind: "direct" }} size={999} saveImage={{ ready: true, capture: vi.fn() }} />);
     expect(saveBtn()).toBeNull();
   });
 });
@@ -383,7 +383,7 @@ describe("OrderSummary: ปุ่ม แก้ (P1d) + ไม่มี prop = �
 describe("P1d ในหน้า: กด แก้ → เลื่อน + โฟกัสหัวข้อ + ประกาศ · ไม่รีเซ็ตค่า (N7)", () => {
   it("แก้แบบแหวน/ไซซ์ → โฟกัส h2 ของหัวข้อ · scrollIntoView · ประกาศ 'ไปที่ …' · เลือกไซซ์ไว้ก่อนแล้วยังอยู่", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await u.click(screen.getByRole("radio", { name: "เบอร์ 56" }));
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaDesign }));
     const designH = screen.getByRole("heading", { name: SHOWCASE_COPY.designHeading });
@@ -397,7 +397,7 @@ describe("P1d ในหน้า: กด แก้ → เลื่อน + โ�
 
   it("แก้ชุดพลอย โหมดแนะนำ → หัว 'อยากเสริมเรื่องไหน' แม้เลือกเรื่องแล้ว (กริดยุบ) · ค่าเรื่องไม่เปลี่ยน", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, intention: "calm" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, intention: "calm" }} />);
     const before = window.location.search;
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaGems }));
     expect(screen.getByRole("heading", { name: SHOWCASE_COPY.intentionHeading })).toHaveFocus();
@@ -406,7 +406,7 @@ describe("P1d ในหน้า: กด แก้ → เลื่อน + โ�
 
   it("แก้ชุดพลอย โหมดเลือกเอง → หัว 'พลอยที่คุณเลือกได้' (sr-only) · พลอยที่เลือกไว้ไม่ถูกล้าง", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await u.click(screen.getByRole("radio", { name: SHOWCASE_COPY.modeOwn }));
     await u.click(within(screen.getByRole("radiogroup", { name: /พลอยหลัก/ })).getByRole("radio", { name: GEM_QUIZ_STONES[0].labelTh }));
     const before = window.location.search;
@@ -420,7 +420,7 @@ describe("P1d ในหน้า: กด แก้ → เลื่อน + โ�
 
   it("แบบเม็ดเดี่ยวใช้ได้ (ไม่มีหัวพลอยรายเม็ด ไม่ error)", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...OWN_DESIGN, ring: "solitaire" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...OWN_DESIGN, ring: "solitaire" }} />);
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaGems }));
     expect(screen.getByRole("heading", { name: SHOWCASE_COPY.intentionHeading })).toHaveFocus();
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaDesign }));
@@ -429,7 +429,7 @@ describe("P1d ในหน้า: กด แก้ → เลื่อน + โ�
 
   it("หาหัวข้อไม่เจอ = ไม่ทำอะไร ไม่ throw", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     document.querySelector('[data-jump="size"]')!.remove();
     (Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mockClear();
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaSizeSelect }));
@@ -439,7 +439,7 @@ describe("P1d ในหน้า: กด แก้ → เลื่อน + โ�
   it("reduced-motion → scroll behavior auto (ไม่ smooth)", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     await u.click(screen.getByRole("button", { name: SHOWCASE_COPY.editAriaDesign }));
     expect((Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ behavior: "auto" });
     vi.unstubAllGlobals();
@@ -447,14 +447,14 @@ describe("P1d ในหน้า: กด แก้ → เลื่อน + โ�
 
   it("ลิงก์ 'ทำแบบทดสอบใหม่' → /gem-quiz เฉพาะโหมดแนะนำที่มีชุดแล้ว · ยังไม่มีเรื่อง/โหมดเลือกเอง ไม่มี", async () => {
     const u = userEvent.setup();
-    const a = render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, intention: "calm" }} />);
+    const a = render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, intention: "calm" }} />);
     const link = screen.getByRole("link", { name: SHOWCASE_COPY.retakeQuiz });
     expect(link).toHaveAttribute("href", "/gem-quiz");
     expect(link.className).toContain("min-h-11");
     await u.click(screen.getByRole("radio", { name: SHOWCASE_COPY.modeOwn }));
     expect(screen.queryByRole("link", { name: SHOWCASE_COPY.retakeQuiz })).toBeNull();
     a.unmount();
-    render(<RingShowcaseClient params={OWN_DESIGN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN_DESIGN} />);
     expect(screen.queryByRole("link", { name: SHOWCASE_COPY.retakeQuiz })).toBeNull();
   });
 });

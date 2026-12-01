@@ -9,12 +9,12 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HUB_URL } from "@/lib/site/hosts";
-import { EMPTY_SHOWCASE_PARAMS } from "@/lib/ring-builder/showcase/quiz-link";
 import { GemQuizClient } from "../gem-quiz/GemQuizClient";
 import { RingShowcaseClient } from "../ring-builder/RingShowcaseClient";
 import { RingSizeClient } from "../ring-size/RingSizeClient";
 import { mockRects, resetBrowserState } from "../ring-size/_tests/setup.test-util";
 import { ToolsHubLink } from "./ToolsHubLink";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 
 afterEach(() => {
   cleanup();
@@ -78,7 +78,7 @@ describe("ToolsHubLink", () => {
 
 describe("ตำแหน่งวาง", () => {
   it("/ring-builder: มีลิงก์กลับ hub ตัวเดียว (โหมดเข้าตรง)", () => {
-    const { container } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     expect(hubLinks(container)).toHaveLength(1);
     expect(screen.getByRole("link", { name: /เครื่องมือ 3J/ })).toBeInTheDocument();
   });

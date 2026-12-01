@@ -2,6 +2,9 @@
 // 🔴 ลำดับสำคัญ: จับภาพ 3D (sync) ทำก่อน await แรกเสมอ → ได้ภาพ = ค่า ณ ตอนเรียก (ไม่ใช่ state ที่เปลี่ยนทีหลัง) · ปุ่มเรียกล่วงหน้าตอนค่านิ่ง (pre-compose) ไม่ใช่ตอนกด — เพราะ iOS ต้องเรียก share() ใน gesture โดยไม่มี await คั่น
 // 🔴 ด่านเดียวกับปุ่ม LINE: buildShowcaseLineMessage(input) !== null (แบบ/ไซซ์/พลอยถูกต้อง) ไม่ผ่าน = ไม่สร้างรูป
 // ล้มทุกทาง (capture null · พิกเซลว่าง · ไม่มี token · toBlob null · เกินเวลา) = { ok:false } ไม่ throw · เกินเวลา = resolve ล้มเลย แต่ compose อาจยังวิ่งอยู่ → onTimeout ส่ง promise "งานจบจริง" ให้ผู้เรียกถือ busy ไว้ (กันซ้อนงาน) · ไม่มี network/storage
+import type { ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
+import { catalogPriceThb } from "@/lib/ring-builder/showcase/catalog";
+import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import type { ShowcaseLineInput } from "@/lib/ring-builder/showcase/line-message";
 import { buildShowcaseLineMessage } from "@/lib/ring-builder/showcase/line-message";
 import { buildShowcaseDetailRows } from "@/lib/ring-builder/showcase/detail-rows";
@@ -17,6 +20,8 @@ export type MakeImageResult = { ok: true; file: File; alt: string } | { ok: fals
 export interface MakeImageArgs {
   capture: CaptureFrontFn;
   input: ShowcaseLineInput;
+  /** catalog ตัวเดียวกับที่ปุ่ม LINE/จอสรุปใช้ — ไม่มีราคา (safe) = ภาพไม่มีแถวราคาและไม่มี "ราคา ณ วันที่" (D2 §4.3) */
+  catalog: ShowcaseCatalog;
   /** element ใต้ wrapper ของเครื่องมือ (อ่าน token สี/ฟอนต์จากตรงนี้) */
   themeEl: Element;
   now?: Date;
@@ -40,8 +45,8 @@ export function makeSaveImage(args: MakeImageArgs): Promise<MakeImageResult> {
   let rgba: Uint8Array | null;
   let rows: ReturnType<typeof buildShowcaseDetailRows>;
   try {
-    if (buildShowcaseLineMessage(args.input) === null) return Promise.resolve(fail);
-    rows = buildShowcaseDetailRows(args.input);
+    if (buildShowcaseLineMessage(args.input, args.catalog) === null) return Promise.resolve(fail);
+    rows = buildShowcaseDetailRows(args.input, args.catalog);
     if (!rows) return Promise.resolve(fail);
     rgba = args.capture(STAGE_W, STAGE_H);
   } catch {
@@ -49,7 +54,9 @@ export function makeSaveImage(args: MakeImageArgs): Promise<MakeImageResult> {
   }
   if (!rgba || isBlankCapture(rgba, STAGE_W, STAGE_H)) return Promise.resolve(fail); // S10: ภาพว่าง/ขนาดผิด = ไม่ใช่รูป
   const pixels = rgba;
-  const detail = rows;
+  // ไม่มีราคา (safe): ตัดแถวราคา + ไม่วาดบรรทัด "ราคา ณ วันที่" — ภาพที่เก็บไว้ต้องไม่มีทั้งตัวเลขและข้อความที่อ้างว่ามีราคา
+  const hasPrice = catalogPriceThb(args.catalog, args.input.designId) !== null;
+  const detail = hasPrice ? rows : rows.filter((r) => r.label !== SHOWCASE_COPY.summaryPrice);
 
   let theme: SaveTheme;
   try {
@@ -62,7 +69,7 @@ export function makeSaveImage(args: MakeImageArgs): Promise<MakeImageResult> {
   const compose = args.deps?.compose ?? composeSaveImage;
   const work = (async (): Promise<MakeImageResult> => {
     try {
-      const r = await compose({ rgba: pixels, rows: detail, dateText: formatThaiDate(now), theme }, args.deps?.env);
+      const r = await compose({ rgba: pixels, rows: detail, dateText: hasPrice ? formatThaiDate(now) : null, theme }, args.deps?.env);
       return { ok: true, file: new File([r.blob], saveFileName(now), { type: "image/jpeg" }), alt };
     } catch {
       return fail;

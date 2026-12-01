@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { getShowcaseDesign, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, readShowcaseParams, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
-import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
+import { type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
+import { readShowcaseParams, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { getCatalogDesign, catalogPriceThb } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -19,7 +21,7 @@ beforeEach(() => {
 });
 
 const modeRadio = (name: string) => screen.getByRole("radio", { name });
-const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getShowcaseDesign(id).name} ${formatPriceThb(id)}` });
+const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getCatalogDesign(SEED_CATALOG, id).name} ${formatPriceThb(SEED_CATALOG, id)!}` });
 const slotBar = () => screen.getByRole("radiogroup", { name: "เลือกพลอยทีละเม็ด" });
 const slot = (n: number) => within(slotBar()).getByRole("radio", { name: new RegExp(`^เม็ดที่ ${n} `) });
 const gem = (n: number, name: string) => within(screen.getByRole("radiogroup", { name: `เลือกพลอยให้เม็ดที่ ${n}` })).getByRole("radio", { name });
@@ -31,7 +33,7 @@ function lineMessage(): string {
 }
 async function openOwn(id: ShowcaseDesignId, params: ShowcaseParams = EMPTY_SHOWCASE_PARAMS) {
   const u = userEvent.setup();
-  render(<RingShowcaseClient params={{ ...params, ring: id }} />);
+  render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...params, ring: id }} />);
   await u.click(modeRadio("เลือกพลอยเอง"));
   return u;
 }
@@ -133,7 +135,7 @@ describe("QA own-cz - UI", () => {
     let msg = lineMessage();
     expect(msg).toContain("พลอยหลัก (เม็ดบน): โกเมน");
     expect(msg).toContain("พลอยเสริม (เม็ดล่าง): CZ ขาว");
-    expect(msg).toContain(String(showcasePriceThb("bypass2")));
+    expect(msg).toContain(String(catalogPriceThb(SEED_CATALOG, "bypass2")!));
     expect(msg).not.toContain("เพชร");
     // โกเมน+CZ = คำอธิบายโกเมนตัวเดียว (ไม่ใช่ "ทั้งสองเม็ด")
     expect(screen.queryByText(/โกเมน ทุกเม็ด/)).toBeNull();
@@ -168,7 +170,7 @@ describe("QA own-cz - UI", () => {
 
 describe("QA own-cz - reload + ลิงก์เสีย", () => {
   it("c มี z + d=own → แถบเม็ดตรง · LINE ตรง", () => {
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "g.z.z.a.z.z.g", d: "own", r: "bar7" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "g.z.z.a.z.z.g", d: "own", r: "bar7" }, SEED_CATALOG)} />);
     expect(slot(2)).toHaveAccessibleName("เม็ดที่ 2 CZ ขาว");
     expect(slot(4)).toHaveAccessibleName("เม็ดที่ 4 อเมทิสต์");
     expect(lineMessage()).toContain("CZ ขาว");
@@ -177,28 +179,28 @@ describe("QA own-cz - reload + ลิงก์เสีย", () => {
     for (const c of ["g.Z.a.p.b.g.a", "z.z.z", "cz.cz.cz.cz.cz.cz.cz", "z".repeat(100)]) {
       cleanup();
       window.history.replaceState(null, "", "/ring-builder");
-      render(<RingShowcaseClient params={readShowcaseParams({ c, d: "own", r: "bar7" })} />);
+      render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c, d: "own", r: "bar7" }, SEED_CATALOG)} />);
       expect(url()).not.toContain("Z");
       expect(url()).not.toContain("cz.cz");
     }
   });
   it("ลิงก์ไขว้: รหัสเต็มเดิมยังใช้ได้ · cz โหลดกลับถูก · ตัวอักษร z / CZ ตัวใหญ่ = ไม่เลือก ไม่ crash", () => {
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "garnet.amethyst", d: "own", r: "bypass2" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "garnet.amethyst", d: "own", r: "bypass2" }, SEED_CATALOG)} />);
     expect(screen.getAllByRole("radio", { name: "โกเมน", checked: true })).toHaveLength(1);
     cleanup();
     window.history.replaceState(null, "", "/ring-builder");
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "cz.amethyst", d: "own", r: "bypass2" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "cz.amethyst", d: "own", r: "bypass2" }, SEED_CATALOG)} />);
     expect(screen.getAllByRole("radio", { name: "CZ ขาว", checked: true })).toHaveLength(1);
     expect(url()).toContain("c=cz.amethyst");
     for (const c of ["z.amethyst", "CZ.amethyst", "cz.cz.cz"]) {
       cleanup();
       window.history.replaceState(null, "", "/ring-builder");
-      render(<RingShowcaseClient params={readShowcaseParams({ c, d: "own" })} />);
+      render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c, d: "own" }, SEED_CATALOG)} />);
       expect(url()).not.toContain("c=");
     }
   });
   it("ลิงก์ D1.2 เดิม c=g.a (2 ตัว) บนแบบแถวยังขยายได้", () => {
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "g.a", d: "own", r: "bar7" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "g.a", d: "own", r: "bar7" }, SEED_CATALOG)} />);
     expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 อเมทิสต์");
   });
 });

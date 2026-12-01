@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { getShowcaseDesign, mainIndexes, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/showcase/quiz-link";
+import { mainIndexes, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import type { GemTint } from "@/lib/ring-builder/viewer/gem-colors";
 import { SHOWCASE_PHOTOS } from "./_assets";
+import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
+import { RingShowcaseClient } from "./RingShowcaseClient";
+import { getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 
 // ทดสอบกลไก "แบบที่ยังไม่มีรูป" (empty state / ไม่ข้ามแบบ Z6) — ตอนนี้ทุกแบบมีรูปจริงแล้ว จึงจำลองให้ 6 แบบแถวไม่มีรูป
 // รูปจริงของทุกแบบทดสอบแยกที่ RingShowcase.photos.test.tsx (ไม่ mock)
@@ -16,8 +19,6 @@ vi.mock("./_assets", async (orig) => {
   const m = await orig<typeof import("./_assets")>();
   return { ...m, SHOWCASE_PHOTOS: { ...m.SHOWCASE_PHOTOS, trinity: [], scroll6: [], channel4: [], channel6: [], bar7: [], small7: [] } };
 });
-import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
-import { RingShowcaseClient } from "./RingShowcaseClient";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -61,7 +62,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getShowcaseDesign(id).name} ${formatPriceThb(id)}` });
+const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getCatalogDesign(SEED_CATALOG, id).name} ${formatPriceThb(SEED_CATALOG, id)!}` });
 const stage = () => screen.getByRole("region", { name: "ภาพแหวน" });
 async function mounted() {
   await waitFor(() => expect(h.createRingRenderer).toHaveBeenCalled());
@@ -72,7 +73,7 @@ const ringArg = (call: number) => (h.renderer.setRing.mock.calls[call][0] as { g
 
 describe("สลับแบบบน renderer เดิม", () => {
   it("mount: สร้าง renderer 1 ครั้งด้วยโมเดลไขว้ (4 เม็ด) · tints 4 · aria ของ canvas มีป้ายหลัก/เสริมของไขว้", async () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await mounted();
     expect(h.createRingRenderer).toHaveBeenCalledTimes(1);
     expect((h.createRingRenderer.mock.calls[0][1] as { gems: unknown[] }).gems).toHaveLength(4);
@@ -85,7 +86,7 @@ describe("สลับแบบบน renderer เดิม", () => {
 
   it("สลับครบ 7 แบบ: createRingRenderer ครั้งเดียว · dispose ไม่ถูกเรียก · setRing ต่อครั้ง ถือจำนวนเม็ดของแบบนั้น · tints ยาวเท่าเม็ด", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await mounted();
     const order: [ShowcaseDesignId, number][] = [
       ["trinity", 3],
@@ -110,7 +111,7 @@ describe("สลับแบบบน renderer เดิม", () => {
 
   it("เลือกแบบเดิมซ้ำ = ไม่เรียก setRing · เปลี่ยนพลอย = setTints (ไม่ setRing)", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "channel4" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "channel4" }} />);
     await mounted();
     expect(h.createRingRenderer).toHaveBeenCalledTimes(1);
     expect((h.createRingRenderer.mock.calls[0][1] as { gems: unknown[] }).gems).toHaveLength(4);
@@ -129,7 +130,7 @@ describe("สลับแบบบน renderer เดิม", () => {
   it("สีตามตำแหน่ง: แถวคี่ 1 เม็ดกลาง · แถวคู่ 2 เม็ดกลาง = พลอยหลัก ที่เหลือ = พลอยเสริม", async () => {
     const u = userEvent.setup();
     // D1.2a: โหมดแบบแนะนำยังเป็น หลัก (เม็ดกลาง) / เสริม (ที่เหลือ) — โหมดเลือกเองแถวเป็นรายเม็ด (ดูเทสต์ถัดไป)
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, top3: ["garnet", "peridot", "citrine"] }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, top3: ["garnet", "peridot", "citrine"] }} />);
     await mounted();
     for (const [id, n] of [
       ["trinity", 3],
@@ -152,7 +153,7 @@ describe("สลับแบบบน renderer เดิม", () => {
 describe("D1.2a เลือกรายเม็ด → สีรายเม็ดบน 3D", () => {
   it("แตะพลอยครั้งแรก = ทุกเม็ดสีนั้น · เปลี่ยนเม็ดที่ 4 = เฉพาะตำแหน่ง 4 (ซ้าย→ขวา) เปลี่ยนสี · ไม่ setRing", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "bar7" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "bar7" }} />);
     await mounted();
     await u.click(screen.getByRole("radio", { name: "เลือกพลอยเอง" }));
     await u.click(within(screen.getByRole("radiogroup", { name: "เลือกพลอยให้เม็ดที่ 1" })).getByRole("radio", { name: "โกเมน" }));
@@ -169,7 +170,7 @@ describe("D1.2a เลือกรายเม็ด → สีรายเม�
   });
   it("ยังไม่เลือก (เลือกเองเปล่า) = CZ ขาวทุกเม็ด · สลับแบบ = ความยาว tints ตามโมเดลเสมอ", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "trinity" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "trinity" }} />);
     await mounted();
     await u.click(screen.getByRole("radio", { name: "เลือกพลอยเอง" }));
     expect(lastTints().every((x) => x.cz)).toBe(true);
@@ -184,7 +185,7 @@ describe("D1.2a เลือกรายเม็ด → สีรายเม�
 describe("โมเดลของแบบล้ม (build/upload throw) — fallback + ลองอีกครั้ง", () => {
   it("สลับไปแบบที่ล้ม: แจ้ง 'โหลดภาพ 3 มิติของแบบนี้ไม่ได้' + ปุ่มลองอีกครั้ง + ภาพประกอบทับ canvas (ไม่ค้างภาพแบบก่อน) · พลอย/ไซซ์/LINE ใช้ต่อได้", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await mounted();
     h.state.failIds.add("bar7");
     await u.click(designRadio("bar7"));
@@ -200,7 +201,7 @@ describe("โมเดลของแบบล้ม (build/upload throw) — fa
 
   it("กด 'ลองอีกครั้ง' หลังแก้แล้ว → remount viewer (renderer ใหม่) · ข้อความล้มหาย · สลับไปแบบอื่นก็ล้างสถานะล้ม", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await mounted();
     h.state.failIds.add("bar7");
     await u.click(designRadio("bar7"));
@@ -224,7 +225,7 @@ describe("โมเดลของแบบล้ม (build/upload throw) — fa
 
   it("แบบเริ่มต้นที่ล้มตั้งแต่ mount (ผ่าน r) → fallback ของแบบนั้นทันที ไม่ค้าง 'กำลังโหลด…'", async () => {
     h.state.failIds.add("scroll6");
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "scroll6" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "scroll6" }} />);
     expect(await within(stage()).findByText("โหลดภาพ 3 มิติของแบบนี้ไม่ได้")).toBeInTheDocument();
     expect(within(stage()).queryByText("กำลังโหลดภาพ 3 มิติ…")).toBeNull();
     expect(h.createRingRenderer).not.toHaveBeenCalled();
@@ -234,7 +235,7 @@ describe("โมเดลของแบบล้ม (build/upload throw) — fa
 describe("context lost — Z6 รูปไม่ข้ามแบบ", () => {
   it("แบบไม่มีรูป (เตย 7): lost → ข้อความ + ภาพประกอบ · ไม่มี <img> · กู้แล้วกลับมา canvas", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await mounted();
     await u.click(designRadio("bar7"));
     h.state.opts?.onUnsupported?.("context_lost");
@@ -247,7 +248,7 @@ describe("context lost — Z6 รูปไม่ข้ามแบบ", () => {
   });
   it("แบบไขว้ (มีรูป): lost → รูปจริงของไขว้ + ข้อความเดิม · สลับไปแบบแถวตอน lost → รูปไขว้หายทันที", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await mounted();
     h.state.opts?.onUnsupported?.("context_lost");
     expect(await within(stage()).findByText("ภาพ 3 มิติหยุดชั่วคราว ดูรูปจริงด้านล่างแทน")).toBeInTheDocument();
@@ -259,7 +260,7 @@ describe("context lost — Z6 รูปไม่ข้ามแบบ", () => {
     expect(within(stage()).getByText(/แบบนี้ยังไม่มีรูปถ่ายจริง/)).toBeInTheDocument();
   });
   it("shader/WebGL ล้ม (no_webgl) กับแบบไม่มีรูป → ข้อความ 'เครื่องนี้แสดงภาพ 3 มิติไม่ได้ · แบบนี้ยังไม่มีรูปถ่ายจริง'", async () => {
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "small7" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "small7" }} />);
     await mounted();
     h.state.opts?.onUnsupported?.("no_webgl");
     expect(await within(stage()).findByText(/เครื่องนี้แสดงภาพ 3 มิติไม่ได้ · แบบนี้ยังไม่มีรูปถ่ายจริง/)).toBeInTheDocument();

@@ -5,10 +5,18 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
-import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
+import { parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { catalogPriceThb } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
+
+// D2 P2: page.tsx อ่าน catalog จาก DB — เทสต์ UI ใช้ SEED_CATALOG (ค่าเท่า seed 0197) แทนการยิง DB · เคส DB ล่ม/ปิดแบบ อยู่ RingShowcase.d2-catalog.test.tsx
+vi.mock("@/lib/ring-builder/showcase/catalog-server", async () => {
+  const { SEED_CATALOG } = await import("@/lib/ring-builder/testing/catalog.fixture");
+  return { getShowcaseCatalog: async () => SEED_CATALOG };
+});
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -53,7 +61,7 @@ describe("page: param ผสมกัน → ไม่ throw · ไม่มี�
     expect(html).not.toContain("<b>x</b>");
     expect(container.textContent).not.toMatch(/undefined|NaN|\[object|เพชร/);
     const msg = lineMessage();
-    expect(msg).toContain(`ราคา ${formatPriceThb("solitaire")}`); // ไม่มี r = เม็ดเดี่ยว (มติ 1 ธ.ค. 69)
+    expect(msg).toContain(`ราคา ${formatPriceThb(SEED_CATALOG, "solitaire")!}`); // ไม่มี r = เม็ดเดี่ยว (มติ 1 ธ.ค. 69)
     expect(msg).not.toContain("xxxxxxxx");
     expect(window.location.search).not.toContain("xxxxxxxx");
     expect(window.location.search).not.toMatch(/price|size|src|%3C|<|😀|คำไทย/);
@@ -69,7 +77,7 @@ describe("page: param ผสมกัน → ไม่ throw · ไม่มี�
 describe("state ข้ามโหมด", () => {
   it("เลือกเอง → แบบแนะนำ(แบบ 3) → เลือกเอง → แบบแนะนำ: own กับ recIndex ไม่หายทั้งสองฝั่ง · URL ตามทุกขั้น", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={QUIZ} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[2]); // แบบ 3
     expect(window.location.search).toContain("d=3");
     await u.click(modeRadio("เลือกพลอยเอง"));
@@ -90,7 +98,7 @@ describe("state ข้ามโหมด", () => {
   });
   it("เปลี่ยนเรื่อง → recIndex กลับ 1 · ไม่ทำให้ own หาย · d=own ถูกถอดเพราะ active=rec", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={{ ...QUIZ, own: { top: "peridot", bottom: "amethyst" }, design: 3 }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...QUIZ, own: { top: "peridot", bottom: "amethyst" }, design: 3 }} />);
     await u.click(screen.getByRole("button", { name: "เปลี่ยน" }));
     await u.click(screen.getByRole("radio", { name: "งาน & ความสำเร็จ" }));
     expect(window.location.search).toContain("i=career");
@@ -104,7 +112,7 @@ describe("state ข้ามโหมด", () => {
     const u = userEvent.setup();
     for (const stone of GEM_QUIZ_STONES) {
       for (const row of ["พลอยหลัก (เม็ดบน)", "พลอยเสริม (เม็ดล่าง)"]) {
-        const { unmount } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+        const { unmount } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
         await u.click(modeRadio("เลือกพลอยเอง"));
         await u.click(gemRow(row).getByRole("radio", { name: stone.labelTh }));
         for (const r of ["พลอยหลัก (เม็ดบน)", "พลอยเสริม (เม็ดล่าง)"]) {
@@ -118,7 +126,7 @@ describe("state ข้ามโหมด", () => {
   });
   it("เปลี่ยนเรื่องที่เลือกซ้ำเรื่องเดิม = ไม่ทำอะไร (recIndex ไม่ถูกรีเซ็ต)", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={QUIZ} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[1]);
     await u.click(screen.getByRole("button", { name: "เปลี่ยน" }));
     await u.click(screen.getByRole("radio", { name: "ความรัก & เสน่ห์" }));
@@ -126,15 +134,15 @@ describe("state ข้ามโหมด", () => {
   });
   it("ราคาของแบบทุกสถานะของ 25 คู่ × 2 โหมด (LINE + หน้าจอ) และไม่มีราคาอื่นบนจอ", async () => {
     const u = userEvent.setup();
-    const { container } = render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     await u.click(modeRadio("เลือกพลอยเอง"));
     for (const a of GEM_QUIZ_STONES) {
       await u.click(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: a.labelTh }));
-      expect(lineMessage()).toContain(`ราคา ${formatPriceThb("bypass2")}`);
+      expect(lineMessage()).toContain(`ราคา ${formatPriceThb(SEED_CATALOG, "bypass2")!}`);
       // ตัดการ์ดเลือกแบบ (แสดงราคาทุกแบบโดยตั้งใจ · D1.3) ก่อนเทียบ
       const picker = screen.getByRole("radiogroup", { name: "เลือกแบบแหวน" }).textContent ?? "";
       const rest = (container.textContent ?? "").replace(picker, "");
-      expect([...rest.matchAll(/(\d[\d,]*)\s*บาท/g)].map((m) => m[1]).every((p) => p === String(showcasePriceThb("bypass2")))).toBe(true);
+      expect([...rest.matchAll(/(\d[\d,]*)\s*บาท/g)].map((m) => m[1]).every((p) => p === String(catalogPriceThb(SEED_CATALOG, "bypass2")!))).toBe(true);
     }
   });
 });
@@ -147,28 +155,28 @@ describe("reload / แชร์ลิงก์ → ได้หน้าเด�
   /** เปิดหน้าใหม่จาก URL ที่หน้าเขียนไว้ (จำลอง reload / ส่งลิงก์ให้เพื่อน / กลับจาก /ring-size) */
   function reopenFromCurrentUrl(): ShowcaseParams {
     const sp = Object.fromEntries(new URLSearchParams(window.location.search));
-    return readShowcaseParams(sp);
+    return readShowcaseParams(sp, SEED_CATALOG);
   }
   it("เรื่องที่ตอบใน quiz (ไม่เปลี่ยนเรื่อง) → reload ได้ 3 แบบเดิมและแบบที่เลือกอยู่เดิม", async () => {
     const u = userEvent.setup();
-    const first = render(<RingShowcaseClient params={QUIZ} />);
+    const first = render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[1]);
     const before = shownSig();
     const params = reopenFromCurrentUrl();
     first.unmount();
-    render(<RingShowcaseClient params={params} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={params} />);
     expect(shownSig()).toBe(before);
   });
   // BUG-1 (QA 17 พ.ย. 69) แก้แล้ว: URL เก็บ t+q เสมอ → reload ได้อันดับ t[i] ชุดเดิม
   it("เปลี่ยนเป็นเรื่องอื่นจากผล quiz แล้ว reload → ต้องได้พลอยชุดเดิมที่เห็นก่อน reload", async () => {
     const u = userEvent.setup();
-    const first = render(<RingShowcaseClient params={QUIZ} />);
+    const first = render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     await u.click(screen.getByRole("button", { name: "เปลี่ยน" }));
     await u.click(screen.getByRole("radio", { name: "การเงิน & โอกาส" })); // wealth: t[wealth] = acp
     const before = shownSig();
     const params = reopenFromCurrentUrl();
     first.unmount();
-    render(<RingShowcaseClient params={params} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={params} />);
     expect(shownSig()).toBe(before);
   });
 });

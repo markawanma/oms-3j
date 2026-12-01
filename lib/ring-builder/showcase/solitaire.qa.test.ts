@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_STONE_CODES } from "@/lib/gem-quiz/config";
 import { HUB_TOOLS } from "@/lib/tools-hub/config";
-import { SHOWCASE_COPY, formatPriceThb, showcasePriceThb } from "./config";
-import { DESIGNS, SHOWCASE_DESIGN_IDS, getShowcaseDesign, isSingleStone, ownSlotCount, type ShowcaseDesignId } from "./designs";
+import { SHOWCASE_COPY, formatPriceThb } from "./config";
+import { SHOWCASE_DESIGN_IDS, isSingleStone, ownSlotCount, type ShowcaseDesignId } from "./designs";
 import { buildShowcaseLineMessage, type ShowcaseChoice } from "./line-message";
 import { CZ_SLOT, parseOwnSlotsParam, readShowcaseParams, type SlotCode } from "./quiz-link";
+import { getCatalogDesign, catalogPriceThb } from "./catalog";
+import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const PRICE_RE = /\d[\d,]*\s*บาท/g;
 const prices = (m: string) => m.match(PRICE_RE) ?? [];
@@ -15,11 +17,11 @@ const OLD = SHOWCASE_DESIGN_IDS.filter((id) => id !== "solitaire");
 
 describe("QA ราคา — 8 แบบ x ทุกโหมด x ไซซ์", () => {
   it("ราคาต่อแบบ: 7 เดิม 890 · solitaire 790", () => {
-    for (const id of OLD) expect(showcasePriceThb(id)).toBe(890);
-    expect(showcasePriceThb("solitaire")).toBe(790);
+    for (const id of OLD) expect(catalogPriceThb(SEED_CATALOG, id)!).toBe(890);
+    expect(catalogPriceThb(SEED_CATALOG, "solitaire")!).toBe(790);
   });
   it("LINE ของทุกแบบมีตัวเลขราคาตัวเดียว = ราคาของแบบนั้น", () => {
-    for (const d of DESIGNS) {
+    for (const d of SEED_DESIGNS) {
       const n = ownSlotCount(d);
       const codes = (c: SlotCode) => Array.from({ length: n }, () => c);
       const choices: ShowcaseChoice[] = [
@@ -30,35 +32,36 @@ describe("QA ราคา — 8 แบบ x ทุกโหมด x ไซซ์
       ];
       for (const choice of choices) {
         for (const size of [null, ...d.sizes]) {
-          const m = buildShowcaseLineMessage({ designId: d.id, choice, size });
+          const m = buildShowcaseLineMessage({ designId: d.id, choice, size }, SEED_CATALOG);
           expect(m, `${d.id} ${JSON.stringify(choice)} ${size}`).toBeTruthy();
-          expect(prices(m as string), `${d.id}`).toEqual([formatPriceThb(d.id)]);
+          expect(prices(m as string), `${d.id}`).toEqual([formatPriceThb(SEED_CATALOG, d.id)!]);
         }
       }
     }
   });
   it("ไซซ์นอกช่วง/ผิดชนิดถูกปฏิเสธทุกแบบ · ขอบ 50/60 ผ่านเฉพาะแบบแถว", () => {
-    for (const d of DESIGNS) {
+    for (const d of SEED_DESIGNS) {
       for (const bad of [49, 61, 57.5, NaN, -1, 0, Infinity, "55", 1e9]) {
-        expect(buildShowcaseLineMessage({ designId: d.id, choice: { kind: "direct" }, size: bad as never }), `${d.id} ${String(bad)}`).toBeNull();
+        expect(buildShowcaseLineMessage({ designId: d.id, choice: { kind: "direct" }, size: bad as never }, SEED_CATALOG), `${d.id} ${String(bad)}`).toBeNull();
       }
     }
     for (const id of SHOWCASE_DESIGN_IDS) {
-      const isRow = getShowcaseDesign(id).layout.kind === "row";
-      expect(!!buildShowcaseLineMessage({ designId: id, choice: { kind: "direct" }, size: 50 })).toBe(isRow);
-      expect(!!buildShowcaseLineMessage({ designId: id, choice: { kind: "direct" }, size: 60 })).toBe(isRow);
+      const isRow = getCatalogDesign(SEED_CATALOG, id).layout.kind === "row";
+      expect(!!buildShowcaseLineMessage({ designId: id, choice: { kind: "direct" }, size: 50 }, SEED_CATALOG)).toBe(isRow);
+      expect(!!buildShowcaseLineMessage({ designId: id, choice: { kind: "direct" }, size: 60 }, SEED_CATALOG)).toBe(isRow);
     }
   });
-  it("designId นอก whitelist ทำ LINE ไม่ได้ · showcasePriceThb throw", () => {
+  it("designId นอก whitelist ทำ LINE ไม่ได้ · catalogPriceThb = null (D2: ไม่เดาราคา ไม่ throw)", () => {
     for (const bad of ["__proto__", "constructor", "toString", "hasOwnProperty", "Solitaire", "solitaire ", "", "solitaire\u0000"]) {
-      expect(() => showcasePriceThb(bad as ShowcaseDesignId), bad).toThrow();
-      expect(buildShowcaseLineMessage({ designId: bad as never, choice: { kind: "direct" }, size: 55 }), bad).toBeNull();
+      expect(catalogPriceThb(SEED_CATALOG, bad as ShowcaseDesignId), bad).toBeNull();
+      expect(buildShowcaseLineMessage({ designId: bad as never, choice: { kind: "direct" }, size: 55 }, SEED_CATALOG), bad).toBeNull();
     }
   });
   it("ไม่มี priceAllDesigns · hub ไม่มีราคา/ทุกแบบ", () => {
     expect(SHOWCASE_COPY).not.toHaveProperty("priceAllDesigns");
     for (const t of HUB_TOOLS.filter((x) => x.id === "ring-builder")) expect(`${t.title} ${t.description} ${t.meta} ${t.cta}`, t.id).not.toMatch(/\d[\d,]*\s*(บาท|฿)|ทุกแบบ|790|890/);
-    expect(HUB_TOOLS.find((t) => t.id === "ring-builder")?.description).toContain("8 แบบ");
+    // D2 P2: hub ไม่มีจำนวนแบบ/วัน (เจ้าของเปิด-ปิดแบบและตั้ง lead ต่อแบบได้ · hub ไม่อ่าน DB)
+    expect(HUB_TOOLS.find((t) => t.id === "ring-builder")?.description).not.toMatch(/\d/);
   });
 });
 
@@ -80,14 +83,14 @@ describe("QA parser c — Z14 fuzz", () => {
   });
   it("readShowcaseParams: c ผิด + r=solitaire → ownSlots null · price/p ไม่มีผล", () => {
     for (const c of ["g.a", "garnet", ["g", "a"], "__proto__"]) {
-      const p = readShowcaseParams({ r: "solitaire", c, d: "own" });
+      const p = readShowcaseParams({ r: "solitaire", c, d: "own" }, SEED_CATALOG);
       expect(p.ownSlots, JSON.stringify(c)).toBeNull();
       expect(p.ring).toBe("solitaire");
     }
     // r ซ้ำ (array) = ผิด → แบบเริ่มต้น (มติ 1 ธ.ค. 69 = เม็ดเดี่ยว) · ไม่ใช่ bar7 ตัวใดตัวหนึ่ง
-    expect(readShowcaseParams({ r: ["solitaire", "bar7"], c: "g" }).ring).toBe("solitaire");
-    expect(readShowcaseParams({ r: ["bar7", "trinity"], c: "g.a.c" }).ring).not.toBe("bar7");
-    expect(readShowcaseParams({ r: "solitaire", price: "1", p: "1", cost: "1" })).toEqual(readShowcaseParams({ r: "solitaire" }));
+    expect(readShowcaseParams({ r: ["solitaire", "bar7"], c: "g" }, SEED_CATALOG).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: ["bar7", "trinity"], c: "g.a.c" }, SEED_CATALOG).ring).not.toBe("bar7");
+    expect(readShowcaseParams({ r: "solitaire", price: "1", p: "1", cost: "1" }, SEED_CATALOG)).toEqual(readShowcaseParams({ r: "solitaire" }, SEED_CATALOG));
   });
 });
 
@@ -98,7 +101,7 @@ describe("QA ต้องไม่พัง — ลิงก์เดิมข�
     expect(parseOwnSlotsParam("g.a.c.p.b.z", "scroll6")).toEqual(["garnet", "amethyst", "citrine", "peridot", "blue_topaz", "cz"]);
     expect(parseOwnSlotsParam("z.z.z.z.z.z.z", "small7")).toEqual(Array(7).fill("cz"));
     for (const id of ["trinity", "scroll6", "channel4", "channel6", "bar7", "small7"] as ShowcaseDesignId[]) {
-      const n = ownSlotCount(getShowcaseDesign(id));
+      const n = ownSlotCount(getCatalogDesign(SEED_CATALOG, id));
       const preview = parseOwnSlotsParam("g.a", id);
       expect(preview, id).toHaveLength(n);
       expect(preview?.includes("garnet")).toBe(true);
@@ -109,12 +112,12 @@ describe("QA ต้องไม่พัง — ลิงก์เดิมข�
   });
   it("ไขว้: parseOwnSlotsParam null · c=cz.<gem> ผ่าน readShowcaseParams", () => {
     for (const raw of ["g", "g.a", "garnet.amethyst"]) expect(parseOwnSlotsParam(raw, "bypass2")).toBeNull();
-    expect(readShowcaseParams({ c: "cz.garnet", d: "own" }).own).toEqual({ top: "cz", bottom: "garnet" });
-    expect(readShowcaseParams({ c: "garnet.cz", d: "own", r: "bypass2" }).own).toEqual({ top: "garnet", bottom: "cz" });
-    expect(readShowcaseParams({ c: "garnet.amethyst" }).own).toEqual({ top: "garnet", bottom: "amethyst" });
+    expect(readShowcaseParams({ c: "cz.garnet", d: "own" }, SEED_CATALOG).own).toEqual({ top: "cz", bottom: "garnet" });
+    expect(readShowcaseParams({ c: "garnet.cz", d: "own", r: "bypass2" }, SEED_CATALOG).own).toEqual({ top: "garnet", bottom: "cz" });
+    expect(readShowcaseParams({ c: "garnet.amethyst" }, SEED_CATALOG).own).toEqual({ top: "garnet", bottom: "amethyst" });
   });
   it("isSingleStone จริงเฉพาะ solitaire", () => {
-    expect(DESIGNS.filter(isSingleStone).map((d) => d.id)).toEqual(["solitaire"]);
+    expect(SEED_DESIGNS.filter(isSingleStone).map((d) => d.id)).toEqual(["solitaire"]);
   });
 });
 

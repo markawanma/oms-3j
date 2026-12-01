@@ -1,21 +1,8 @@
 // X1 + X2 + Y1/Y2: parser ของ 7 key (g · t · i · q · c · d · r) · ลิงก์จากหน้าผล quiz · buildShowcaseUrl · อ่าน key เดียว
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_QUESTIONS, GEM_QUIZ_STONE_CODES, type GemQuizIntention } from "@/lib/gem-quiz/config";
-import {
-  EMPTY_SHOWCASE_PARAMS,
-  INTENTION_CODES,
-  STONE_LETTER,
-  buildShowcaseHref,
-  buildShowcaseUrl,
-  parseDesignParam,
-  parseGemParam,
-  parseIntentionParam,
-  parseOwnParam,
-  parseTableParam,
-  readShowcaseParams,
-  type GemTop3,
-  type IntentionTable,
-} from "./quiz-link";
+import { INTENTION_CODES, STONE_LETTER, buildShowcaseHref, buildShowcaseUrl, parseDesignParam, parseGemParam, parseIntentionParam, parseOwnParam, parseTableParam, readShowcaseParams, type GemTop3, type IntentionTable } from "./quiz-link";
+import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS } from "../testing/catalog.fixture";
 
 const TABLE_RAW = "gac.acp.cpb.bgc.pab.gpa";
 function table(): IntentionTable {
@@ -195,31 +182,31 @@ describe("Y1: i / c / d ผิดรูป → null ไม่ throw", () => {
 
 describe("readShowcaseParams — 5 key · แต่ละ key ตัดสินแยกกัน", () => {
   it("t ใช้ได้เมื่อ i ผ่านด้วย · ไม่งั้นทิ้ง (แต่ไม่ทำให้ key อื่นพัง)", () => {
-    expect(readShowcaseParams({ t: TABLE_RAW, i: "love" })).toMatchObject({ table: table(), intention: "love" });
-    expect(readShowcaseParams({ t: TABLE_RAW })).toEqual(EMPTY_SHOWCASE_PARAMS);
-    expect(readShowcaseParams({ t: TABLE_RAW, i: "nope", g: "garnet.citrine.peridot" })).toEqual({
+    expect(readShowcaseParams({ t: TABLE_RAW, i: "love" }, SEED_CATALOG)).toMatchObject({ table: table(), intention: "love" });
+    expect(readShowcaseParams({ t: TABLE_RAW }, SEED_CATALOG)).toEqual(EMPTY_SHOWCASE_PARAMS);
+    expect(readShowcaseParams({ t: TABLE_RAW, i: "nope", g: "garnet.citrine.peridot" }, SEED_CATALOG)).toEqual({
       ...EMPTY_SHOWCASE_PARAMS,
       top3: ["garnet", "citrine", "peridot"],
     });
   });
   it("t เสียแต่ i ดี → intention เดี่ยว (table null)", () => {
-    expect(readShowcaseParams({ t: "bad", i: "calm" })).toEqual({ ...EMPTY_SHOWCASE_PARAMS, intention: "calm" });
+    expect(readShowcaseParams({ t: "bad", i: "calm" }, SEED_CATALOG)).toEqual({ ...EMPTY_SHOWCASE_PARAMS, intention: "calm" });
   });
   it("ลิงก์ D1 เดิม ?g=a.b.c ยังเปิดได้", () => {
-    expect(readShowcaseParams({ g: "garnet.citrine.peridot" })).toEqual({ ...EMPTY_SHOWCASE_PARAMS, top3: ["garnet", "citrine", "peridot"] });
+    expect(readShowcaseParams({ g: "garnet.citrine.peridot" }, SEED_CATALOG)).toEqual({ ...EMPTY_SHOWCASE_PARAMS, top3: ["garnet", "citrine", "peridot"] });
   });
   it("c / d อ่านเป็นอิสระ", () => {
-    expect(readShowcaseParams({ c: "citrine.amethyst", d: "own" })).toEqual({ ...EMPTY_SHOWCASE_PARAMS, own: { top: "citrine", bottom: "amethyst" }, design: "own" });
-    expect(readShowcaseParams({ c: "x.y", d: "3" })).toEqual({ ...EMPTY_SHOWCASE_PARAMS, design: 3 });
+    expect(readShowcaseParams({ c: "citrine.amethyst", d: "own" }, SEED_CATALOG)).toEqual({ ...EMPTY_SHOWCASE_PARAMS, own: { top: "citrine", bottom: "amethyst" }, design: "own" });
+    expect(readShowcaseParams({ c: "x.y", d: "3" }, SEED_CATALOG)).toEqual({ ...EMPTY_SHOWCASE_PARAMS, design: 3 });
   });
 });
 
 describe("X2: อ่านเฉพาะ 7 key (g t i c d + r; q เมื่อมี t+i)", () => {
   it("?price= ?size= ?design= ?src= ไม่มีผลต่อผลลัพธ์", () => {
-    const base = readShowcaseParams({ g: "garnet.citrine.peridot" });
-    const noisy = readShowcaseParams({ g: "garnet.citrine.peridot", price: "1", size: "99", design: "9", src: "x", PRICE: "1" });
+    const base = readShowcaseParams({ g: "garnet.citrine.peridot" }, SEED_CATALOG);
+    const noisy = readShowcaseParams({ g: "garnet.citrine.peridot", price: "1", size: "99", design: "9", src: "x", PRICE: "1" }, SEED_CATALOG);
     expect(noisy).toEqual(base);
-    expect(readShowcaseParams({ price: "1", size: "99", design: "9" })).toEqual(EMPTY_SHOWCASE_PARAMS);
+    expect(readShowcaseParams({ price: "1", size: "99", design: "9" }, SEED_CATALOG)).toEqual(EMPTY_SHOWCASE_PARAMS);
   });
   it("แตะ searchParams เฉพาะ 6 key (ตรวจด้วย Proxy)", () => {
     const touched: (string | symbol)[] = [];
@@ -229,7 +216,7 @@ describe("X2: อ่านเฉพาะ 7 key (g t i c d + r; q เมื่�
         return t[k as string];
       },
     });
-    readShowcaseParams(proxy);
+    readShowcaseParams(proxy, SEED_CATALOG);
     expect([...touched].sort()).toEqual(["c", "d", "g", "i", "r", "t"]);
   });
 });
@@ -240,7 +227,7 @@ describe("buildShowcaseHref (CTA ของ quiz) / buildShowcaseUrl (เขี�
     expect(href).toBe(`/ring-builder?t=${TABLE_RAW}&i=career&q=career`);
     expect(href).not.toContain("g=");
     const sp = new URL(href, "https://x.test").searchParams;
-    expect(readShowcaseParams(Object.fromEntries(sp))).toMatchObject({ table: table(), intention: "career" });
+    expect(readShowcaseParams(Object.fromEntries(sp), SEED_CATALOG)).toMatchObject({ table: table(), intention: "career" });
   });
   it("ความยาว t ไม่เกินเพดาน (23 ≤ 64) — parser ไม่ปฏิเสธลิงก์ที่ระบบสร้างเอง", () => {
     expect(TABLE_RAW.length).toBeLessThanOrEqual(64);
@@ -264,7 +251,7 @@ describe("buildShowcaseHref (CTA ของ quiz) / buildShowcaseUrl (เขี�
     for (const intention of INTENTION_CODES) {
       for (const recIndex of [1, 2, 3] as const) {
         const url = buildShowcaseUrl({ ...base, table: table(), intention, recIndex, own: { top: "peridot", bottom: "blue_topaz" } });
-        const parsed = readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams));
+        const parsed = readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams), SEED_CATALOG);
         expect(parsed.intention).toBe(intention);
         expect(parsed.table).toEqual(table());
         expect(parsed.own).toEqual({ top: "peridot", bottom: "blue_topaz" });
@@ -288,18 +275,18 @@ describe("buildShowcaseHref (CTA ของ quiz) / buildShowcaseUrl (เขี�
 
 describe("q (เรื่องที่ตอบใน quiz · BUG-1)", () => {
   it("q ดี + t + i → answered · ไม่มี q → null", () => {
-    expect(readShowcaseParams({ t: TABLE_RAW, i: "wealth", q: "love" }).answered).toBe("love");
-    expect(readShowcaseParams({ t: TABLE_RAW, i: "wealth" }).answered).toBeNull();
+    expect(readShowcaseParams({ t: TABLE_RAW, i: "wealth", q: "love" }, SEED_CATALOG).answered).toBe("love");
+    expect(readShowcaseParams({ t: TABLE_RAW, i: "wealth" }, SEED_CATALOG).answered).toBeNull();
   });
   it("q ผิดรูป/ซ้ำ/array/นอก whitelist → ถือว่าไม่มี (ไม่ throw)", () => {
     for (const q of ["Love", "constructor", "__proto__", "<b>", "", ["love"], ["love", "calm"], "love,calm", "love.calm", 1, null, "love".repeat(30)]) {
-      expect(() => readShowcaseParams({ t: TABLE_RAW, i: "wealth", q })).not.toThrow();
-      expect(readShowcaseParams({ t: TABLE_RAW, i: "wealth", q }).answered).toBeNull();
+      expect(() => readShowcaseParams({ t: TABLE_RAW, i: "wealth", q }, SEED_CATALOG)).not.toThrow();
+      expect(readShowcaseParams({ t: TABLE_RAW, i: "wealth", q }, SEED_CATALOG).answered).toBeNull();
     }
   });
   it("q ที่ไม่มี t (หรือ i เสีย) ถูกทิ้ง", () => {
-    expect(readShowcaseParams({ i: "wealth", q: "love" }).answered).toBeNull();
-    expect(readShowcaseParams({ t: TABLE_RAW, q: "love" }).answered).toBeNull();
+    expect(readShowcaseParams({ i: "wealth", q: "love" }, SEED_CATALOG).answered).toBeNull();
+    expect(readShowcaseParams({ t: TABLE_RAW, q: "love" }, SEED_CATALOG).answered).toBeNull();
   });
   it("buildShowcaseUrl เก็บ t เสมอเมื่อมีตาราง + เขียน q · q ผิดรูปไม่ถูกเขียน · ไม่มี t ไม่เขียน q", () => {
     const b = { table: table(), intention: "wealth", answered: "love", legacyTop3: null, own: null, active: "rec", recIndex: 1 } as const;

@@ -7,9 +7,11 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_PAIRS } from "@/lib/gem-quiz/config";
 import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
-import { DESIGNS, getShowcaseDesign, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
+import { parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+import { getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -26,7 +28,7 @@ const user = () => userEvent.setup();
 const SOL: ShowcaseDesignId = "solitaire";
 const FORBIDDEN = /พลอยเสริม|เม็ดข้าง|ทุกเม็ด|เม็ด 1|เม็ดที่ 1|ซ้ายไปขวา|พลอยหลัก|CZ เล็ก/;
 
-const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getShowcaseDesign(id).name} ${formatPriceThb(id)}` });
+const designRadio = (id: ShowcaseDesignId) => screen.getByRole("radio", { name: `${getCatalogDesign(SEED_CATALOG, id).name} ${formatPriceThb(SEED_CATALOG, id)!}` });
 const designGroup = () => screen.getByRole("radiogroup", { name: "เลือกแบบแหวน" });
 const modeRadio = (name: string) => screen.getByRole("radio", { name });
 const lineHref = () => screen.getByRole("link", { name: /ส่งให้แอดมินทาง LINE/ }).getAttribute("href") ?? "";
@@ -42,12 +44,12 @@ const pageTextOutsidePicker = () => (document.body.textContent ?? "").replace(de
 const prices = (t: string) => [...t.matchAll(/(\d[\d,]*)\s*บาท/g)].map((m) => `${m[1]} บาท`);
 
 async function pickSolitaire(u: ReturnType<typeof user>, params: ShowcaseParams = EMPTY_SHOWCASE_PARAMS) {
-  render(<RingShowcaseClient params={{ ...params, ring: SOL }} />);
+  render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...params, ring: SOL }} />);
 }
 
 describe("การ์ดเลือกแบบ + ราคาต่อแบบ", () => {
   it("chip ใบแรก = เม็ดเดี่ยว 790 (เรียงตามจำนวนเม็ด) · ที่เหลือ 890 · aria-label = ชื่อ + ราคา", () => {
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
     const radios = within(designGroup()).getAllByRole("radio");
     expect(radios).toHaveLength(8);
     expect(radios[0]).toHaveAccessibleName("เม็ดเดี่ยว (1 เม็ด) 790 บาท");
@@ -60,10 +62,10 @@ describe("การ์ดเลือกแบบ + ราคาต่อแบ�
   });
   it("Z3-ใหม่ สลับแบบ: หัวหน้า + สรุป + href LINE เปลี่ยนตามราคาของแบบ · ไม่มีราคาอื่นนอกการ์ดเลือกแบบ", async () => {
     const u = user();
-    render(<RingShowcaseClient params={QUIZ} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={QUIZ} />);
     for (const id of [SOL, "bar7", SOL, "trinity"] as ShowcaseDesignId[]) {
       await u.click(designRadio(id));
-      const price = formatPriceThb(id);
+      const price = formatPriceThb(SEED_CATALOG, id)!;
       const header = screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement;
       expect(header).toHaveTextContent(price);
       const summary = screen.getByRole("heading", { name: "สรุปที่เลือก" }).parentElement as HTMLElement;
@@ -75,8 +77,8 @@ describe("การ์ดเลือกแบบ + ราคาต่อแบ�
   });
   it("Z15: ไม่มีข้อความ 'ทุกแบบ' ผูกกับราคา ทุกแบบ", async () => {
     const u = user();
-    render(<RingShowcaseClient params={EMPTY_SHOWCASE_PARAMS} />);
-    for (const d of DESIGNS) {
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={EMPTY_SHOWCASE_PARAMS} />);
+    for (const d of SEED_DESIGNS) {
       await u.click(designRadio(d.id));
       expect(document.body.textContent).not.toMatch(/บาท\s*ทุกแบบ/);
     }
@@ -107,7 +109,7 @@ describe("Z13 — solitaire ไม่มีคำต้องห้ามใน�
     await u.click(modeRadio("เลือกพลอยเอง"));
     assertClean();
     cleanup();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: SOL }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: SOL }} />);
     assertClean();
     await u.click(modeRadio("เลือกพลอยเอง"));
     assertClean();
@@ -153,7 +155,7 @@ describe("Z13 — solitaire ไม่มีคำต้องห้ามใน�
 describe("ต้องไม่พัง — สลับแบบ/ลิงก์", () => {
   it("เลือกเอง: bar7 (หลายสี) → solitaire → bar7 สีเดิมกลับ (ownByCount) · solitaire → ไขว้ = [x,x]", async () => {
     const u = user();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "bar7" }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: "bar7" }} />);
     await u.click(modeRadio("เลือกพลอยเอง"));
     const slotGroup = (n: number) => screen.getByRole("radiogroup", { name: `เลือกพลอยให้เม็ดที่ ${n}` });
     await u.click(within(slotGroup(1)).getByRole("radio", { name: "โกเมน" })); // ใส่ทุกเม็ด
@@ -177,24 +179,24 @@ describe("ต้องไม่พัง — สลับแบบ/ลิงก�
     expect(url()).toContain("r=bypass2"); // ไขว้ต้องมี r (คำสั่ง TL 1 ธ.ค. 69)
   });
   it("ลิงก์เดิมของ 7 แบบเปิดผลเดิม · ลิงก์ solitaire ?r=solitaire และ ?c=g&d=own&r=solitaire เปิดได้", () => {
-    render(<RingShowcaseClient params={readShowcaseParams({ r: SOL })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ r: SOL }, SEED_CATALOG)} />);
     expect(designRadio(SOL)).toHaveAttribute("aria-checked", "true");
     expect(prices(lineMessage())).toEqual(["790 บาท"]);
     cleanup();
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "g", d: "own", r: SOL })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "g", d: "own", r: SOL }, SEED_CATALOG)} />);
     expect(screen.getByRole("radio", { name: "โกเมน" })).toHaveAttribute("aria-checked", "true");
     expect(lineMessage()).toContain("พลอยเม็ดเดี่ยว: โกเมน");
     cleanup();
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "g.a", d: "own", r: SOL })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "g.a", d: "own", r: SOL }, SEED_CATALOG)} />);
     // c=g.a ของ solitaire ถูกทิ้ง (Z14) → ยังไม่ได้เลือกพลอย · ไม่ crash
     expect(lineMessage()).not.toContain("โกเมน");
     cleanup();
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "g.g.g.g.g.g.g", d: "own", r: "bar7" })} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "g.g.g.g.g.g.g", d: "own", r: "bar7" }, SEED_CATALOG)} />);
     expect(prices(lineMessage())).toEqual(["890 บาท"]);
   });
   it("ไซซ์: solitaire 50–60 ครบ 11 ปุ่ม · ไซซ์ดิบ 57 ที่ไขว้ใช้ไม่ได้... กลับมาเมื่อสลับ", async () => {
     const u = user();
-    render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, ring: SOL }} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...EMPTY_SHOWCASE_PARAMS, ring: SOL }} />);
     const sizeGroup = () => screen.getByRole("radiogroup", { name: /^เลือกไซซ์/ });
     expect(within(sizeGroup()).getAllByRole("radio")).toHaveLength(11);
     await u.click(within(sizeGroup()).getByRole("radio", { name: "เบอร์ 50" }));

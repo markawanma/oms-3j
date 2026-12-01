@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
-import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
-import { DESIGNS } from "@/lib/ring-builder/showcase/designs";
 import { RingShowcaseClient } from "./RingShowcaseClient";
 import { SaveImageButton, PRECOMPOSE_DELAY_MS } from "./_components/SaveImageButton";
+import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
@@ -31,11 +31,11 @@ vi.mock("@/lib/ring-builder/save-image/make-image", () => ({ makeSaveImage: h.ma
 
 /** รูปปลอมที่ชื่อไฟล์/alt บอกว่าสร้างจากแบบไหน — ใช้ตรวจว่ารูปที่ถูก share ตรงค่าปัจจุบัน */
 function imageFor(input: { designId: string; size: number | null }) {
-  return { ok: true, file: new File([new Uint8Array([1])], `3j-${input.designId}-${input.size ?? "x"}.jpg`, { type: "image/jpeg" }), alt: `${input.designId} ${formatPriceThb(input.designId as never)}` };
+  return { ok: true, file: new File([new Uint8Array([1])], `3j-${input.designId}-${input.size ?? "x"}.jpg`, { type: "image/jpeg" }), alt: `${input.designId} ${formatPriceThb(SEED_CATALOG, input.designId as never)!}` };
 }
 
 const OWN: ShowcaseParams = { ...EMPTY_SHOWCASE_PARAMS };
-const second = DESIGNS.find((d) => d.id !== "bypass2")!; // ค่าเริ่มต้นของเวทีคือ bypass2
+const second = SEED_DESIGNS.find((d) => d.id !== "bypass2")!; // ค่าเริ่มต้นของเวทีคือ bypass2
 const saveBtn = () => screen.getByRole("button", { name: new RegExp(`${SHOWCASE_COPY.saveButton}|${SHOWCASE_COPY.saveBusy}`) });
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, PRECOMPOSE_DELAY_MS + 150))));
 async function readyStage() {
@@ -67,7 +67,7 @@ afterEach(() => {
 describe("กดตอนรูปพร้อม → share() แบบ sync ใน gesture", () => {
   it("ค่านิ่ง → สร้างล่วงหน้า 1 ครั้ง · กด → share ถูกเรียกทันที (ก่อน microtask) ด้วยไฟล์ที่เตรียมไว้ · ไม่สร้างซ้ำ · ไม่ขึ้น 'บันทึกแล้ว' ไม่มี alert/sheet (S7)", async () => {
     const share = enableShare();
-    const { container } = render(<RingShowcaseClient params={OWN} />);
+    const { container } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     expect(h.makeSaveImage).not.toHaveBeenCalled(); // ยังไม่นิ่ง
     await settle();
@@ -91,7 +91,7 @@ describe("กดตอนรูปพร้อม → share() แบบ sync ใ
 
   it("S8: ผู้ใช้ยกเลิกเมนูแชร์ (AbortError) = เงียบ · share ล้มแบบอื่น (NotAllowedError) = เปิด sheet ให้กดค้าง", async () => {
     const share = enableShare(vi.fn(async () => Promise.reject(Object.assign(new Error("x"), { name: "AbortError" }))));
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle();
     fireEvent.click(saveBtn());
@@ -108,7 +108,7 @@ describe("กดตอนรูปพร้อม → share() แบบ sync ใ
   it("กดซ้ำระหว่างเมนูแชร์เปิดอยู่ → ไม่เรียก share ซ้อน", async () => {
     let finish!: () => void;
     const share = enableShare(vi.fn(() => new Promise<undefined>((r) => (finish = () => r(undefined)))));
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle();
     fireEvent.click(saveBtn());
@@ -124,7 +124,7 @@ describe("กดตอนยังไม่พร้อม → ไม่ share �
   it("กดก่อนค่านิ่ง (ยังไม่มีรูปเตรียมไว้) → สร้างแล้วเปิด sheet · navigator.share ไม่ถูกเรียก", async () => {
     const share = enableShare();
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await u.click(saveBtn());
     expect(await screen.findByRole("dialog", { name: SHOWCASE_COPY.saveSheetTitle })).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("กดตอนยังไม่พร้อม → ไม่ share �
 
   it("เครื่องไม่มี Web Share → ไม่สร้างล่วงหน้าเลย (ไม่ได้ประโยชน์) · กดแล้วเปิด sheet ตามเดิม", async () => {
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle();
     expect(h.makeSaveImage).not.toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe("กดตอนยังไม่พร้อม → ไม่ share �
     const share = enableShare();
     h.makeSaveImage.mockResolvedValue({ ok: false });
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle();
     expect(h.makeSaveImage).toHaveBeenCalledTimes(1);
@@ -159,14 +159,14 @@ describe("กดตอนยังไม่พร้อม → ไม่ share �
 
 describe("เปลี่ยนค่า → รูปเก่าไม่ถูกใช้", () => {
   const pick = (u: ReturnType<typeof userEvent.setup>, id: string) => {
-    const d = DESIGNS.find((x) => x.id === id)!;
-    return u.click(screen.getByRole("radio", { name: `${d.name} ${formatPriceThb(d.id)}` }));
+    const d = SEED_DESIGNS.find((x) => x.id === id)!;
+    return u.click(screen.getByRole("radio", { name: `${d.name} ${formatPriceThb(SEED_CATALOG, d.id)!}` }));
   };
 
   it("เตรียมรูปแบบ A แล้วเปลี่ยนเป็นแบบ B ทันทีแล้วกด → ไม่ share รูป A (key ไม่ตรง) · สร้างจากค่าใหม่แล้วเปิด sheet", async () => {
     const share = enableShare();
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle();
     expect(h.makeSaveImage).toHaveBeenCalledTimes(1);
@@ -181,7 +181,7 @@ describe("เปลี่ยนค่า → รูปเก่าไม่ถ�
   it("เปลี่ยนแบบ + ไซซ์ แล้วรอนิ่ง → รูปที่ share ตรงค่าใหม่ (ชื่อไฟล์/ราคาใน alt มาจาก input ใหม่ ไม่ใช่รูปเก่า)", async () => {
     const share = enableShare();
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle(); // รูป A
     await pick(u, second.id);
@@ -195,10 +195,10 @@ describe("เปลี่ยนค่า → รูปเก่าไม่ถ�
   it("เปลี่ยนค่าถี่ๆ ภายในช่วง debounce → สร้างครั้งเดียวจากค่าสุดท้าย (ไม่สร้างทุกครั้งที่กด)", async () => {
     enableShare();
     const u = userEvent.setup();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
-    await pick(u, DESIGNS.filter((d) => d.id !== "bypass2")[1].id);
-    await pick(u, DESIGNS.filter((d) => d.id !== "bypass2")[2].id);
+    await pick(u, SEED_DESIGNS.filter((d) => d.id !== "bypass2")[1].id);
+    await pick(u, SEED_DESIGNS.filter((d) => d.id !== "bypass2")[2].id);
     await pick(u, second.id);
     await settle();
     expect(h.makeSaveImage).toHaveBeenCalledTimes(1);
@@ -209,7 +209,7 @@ describe("เปลี่ยนค่า → รูปเก่าไม่ถ�
 describe("ไม่กระตุกตอนลาก · ไม่ซ้อนงาน", () => {
   it("กำลังลากแหวน (pointerdown บน canvas) → ไม่ pre-compose · ปล่อยแล้วค่อยสร้าง", async () => {
     enableShare();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     const canvas = document.querySelector("canvas")!;
     expect(canvas).toBeTruthy();
@@ -223,7 +223,7 @@ describe("ไม่กระตุกตอนลาก · ไม่ซ้อน
 
   it("pointerdown นอก canvas (เช่นกดปุ่มอื่น) ไม่นับเป็นลาก", async () => {
     enableShare();
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     fireEvent.pointerDown(document.body);
     await settle();
@@ -234,7 +234,7 @@ describe("ไม่กระตุกตอนลาก · ไม่ซ้อน
     const share = enableShare();
     let release!: (v: unknown) => void;
     h.makeSaveImage.mockReturnValue(new Promise((r) => (release = r)));
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle(); // job เริ่มแล้วแต่ยังไม่จบ
     expect(h.makeSaveImage).toHaveBeenCalledTimes(1);
@@ -252,10 +252,10 @@ describe("ไม่กระตุกตอนลาก · ไม่ซ้อน
     const u = userEvent.setup();
     const releases: ((v: unknown) => void)[] = [];
     h.makeSaveImage.mockImplementation((a: { input: { designId: string; size: number | null } }) => new Promise((r) => releases.push(() => r(imageFor(a.input)))));
-    render(<RingShowcaseClient params={OWN} />);
+    render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle(); // job A วิ่งค้าง
-    await u.click(screen.getByRole("radio", { name: `${second.name} ${formatPriceThb(second.id)}` }));
+    await u.click(screen.getByRole("radio", { name: `${second.name} ${formatPriceThb(SEED_CATALOG, second.id)!}` }));
     await settle(); // ครบ debounce ของค่า B แต่ A ยังวิ่ง
     expect(h.makeSaveImage).toHaveBeenCalledTimes(1);
     await act(async () => releases[0](undefined)); // A จบ (ผลถูกทิ้ง)
@@ -271,7 +271,7 @@ describe("ไม่กระตุกตอนลาก · ไม่ซ้อน
     enableShare();
     let release!: (v: unknown) => void;
     h.makeSaveImage.mockReturnValue(new Promise((r) => (release = r)));
-    const a = render(<RingShowcaseClient params={OWN} />);
+    const a = render(<RingShowcaseClient catalog={SEED_CATALOG} params={OWN} />);
     await readyStage();
     await settle();
     a.unmount();
@@ -284,13 +284,13 @@ describe("ไม่กระตุกตอนลาก · ไม่ซ้อน
 describe("designFailed: ข้อความตรงสาเหตุ", () => {
   const input = { designId: "bypass2", choice: { kind: "direct" }, size: null } as const;
   it("designFailed → 'บันทึกรูปไม่ได้ เพราะภาพ 3 มิติของแบบนี้โหลดไม่ได้' ไม่ใช่ 'รอโหลด' · ปุ่ม disabled", () => {
-    render(<SaveImageButton input={input} ready={false} capture={null} designFailed />);
+    render(<SaveImageButton catalog={SEED_CATALOG} input={input} ready={false} capture={null} designFailed />);
     expect(screen.getByText(SHOWCASE_COPY.saveDesignFailed)).toBeInTheDocument();
     expect(screen.queryByText(SHOWCASE_COPY.saveWaitStage)).toBeNull();
     expect(screen.getByRole("button", { name: SHOWCASE_COPY.saveButton })).toBeDisabled();
   });
   it("ยังโหลดอยู่ (ไม่ใช่ designFailed) → ข้อความรอเดิม", () => {
-    render(<SaveImageButton input={input} ready={false} capture={null} />);
+    render(<SaveImageButton catalog={SEED_CATALOG} input={input} ready={false} capture={null} />);
     expect(screen.getByText(SHOWCASE_COPY.saveWaitStage)).toBeInTheDocument();
     expect(screen.queryByText(SHOWCASE_COPY.saveDesignFailed)).toBeNull();
   });
