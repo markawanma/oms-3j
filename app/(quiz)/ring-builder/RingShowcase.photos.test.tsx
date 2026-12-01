@@ -9,9 +9,8 @@ import "@testing-library/jest-dom/vitest";
 import { type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { SHOWCASE_PHOTOS } from "./_assets";
 import { photoAlt } from "./_components/PhotoGallery";
-import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
-import { getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
 import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };

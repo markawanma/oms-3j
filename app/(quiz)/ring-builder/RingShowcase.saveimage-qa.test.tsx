@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
-import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
+import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { buildShowcaseDetailRows } from "@/lib/ring-builder/showcase/detail-rows";
 import { ownSlotCount } from "@/lib/ring-builder/showcase/designs";
 import { buildShowcaseLineHref, type ShowcaseChoice } from "@/lib/ring-builder/showcase/line-message";
@@ -14,6 +14,7 @@ import { composeSaveImage, saveImageTexts, type ComposeEnv, type SaveTheme } fro
 import { STAGE_H, STAGE_W } from "@/lib/ring-builder/save-image/layout";
 import { OrderSummary } from "./_components/OrderSummary";
 import { SEED_CATALOG, SEED_DESIGNS } from "@/lib/ring-builder/testing/catalog.fixture";
+import { formatPriceThb } from "@/lib/ring-builder/showcase/catalog";
 
 afterEach(cleanup);
 

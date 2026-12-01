@@ -9,9 +9,8 @@ import { isSingleStone, type ShowcaseDesignId } from "@/lib/ring-builder/showcas
 import { parseTableParam, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import type { LastMeasuredSize } from "@/lib/ring-builder/last-size";
 import { SHOWCASE_PHOTOS } from "./_assets";
-import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
-import { getCatalogDesign, catalogPriceThb } from "@/lib/ring-builder/showcase/catalog";
+import { catalogPriceThb, formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
 import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 
 // ทดสอบกลไก "แบบที่ยังไม่มีรูป" (empty state / ไม่ข้ามแบบ Z6) — ตอนนี้ทุกแบบมีรูปจริงแล้ว จึงจำลองให้ 6 แบบแถวไม่มีรูป

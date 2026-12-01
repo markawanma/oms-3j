@@ -6,12 +6,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import type { LastMeasuredSize } from "@/lib/ring-builder/last-size";
-import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
+import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { readShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
-import { getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
 import { SEED_CATALOG } from "@/lib/ring-builder/testing/catalog.fixture";
 
 // D2 P2: page.tsx อ่าน catalog จาก DB — เทสต์ UI ใช้ SEED_CATALOG (ค่าเท่า seed 0197) แทนการยิง DB · เคส DB ล่ม/ปิดแบบ อยู่ RingShowcase.d2-catalog.test.tsx

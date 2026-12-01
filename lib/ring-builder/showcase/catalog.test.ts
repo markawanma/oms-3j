@@ -3,9 +3,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { catalogDesigns, catalogLeadDays, catalogPriceThb, findCatalogDesign, getCatalogDesign, isCatalogDesignId, mapShowcaseCatalog, safeCatalog } from "./catalog";
+import { catalogDesigns, catalogLeadDays, catalogPriceThb, findCatalogDesign, formatPriceThb, getCatalogDesign, isCatalogDesignId, leadTimeLabel, mapShowcaseCatalog, safeCatalog } from "./catalog";
 import { SEED_CATALOG, SEED_DESIGNS, SEED_RAW, liveCatalog } from "../testing/catalog.fixture";
-import { SHOWCASE_COPY, formatPriceThb, leadTimeLabel } from "./config";
+import { SHOWCASE_COPY } from "./config";
 import { SAFE_DESIGN_DEFAULTS, SHOWCASE_DESIGN_IDS } from "./designs";
 import { buildShowcaseDetailRows } from "./detail-rows";
 import { buildShowcaseLineHref, buildShowcaseLineMessage, isShowcaseSize, type ShowcaseChoice } from "./line-message";

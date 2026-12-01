@@ -1,13 +1,14 @@
 // detail-rows — แถวสรุปแหล่งเดียว (จอสรุป · ภาพบันทึกรูป · ต่อไปหน้า preview LINE) · N8 โครงเดิม · S6 ไม่มีค่าว่าง/undefined · P1d editTarget แถวเดียวต่อกลุ่ม
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
-import { SHOWCASE_COPY, formatPriceThb } from "./config";
+import { SHOWCASE_COPY } from "./config";
 import { ownSlotCount, roleMainLabel, roleSubLabel, type ShowcaseDesign } from "./designs";
 import { buildShowcaseDetailRows } from "./detail-rows";
 import { fillAll } from "./own-slots";
 import type { ShowcaseChoice } from "./line-message";
 import { CZ_SLOT } from "./quiz-link";
 import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
+import { formatPriceThb } from "./catalog";
 
 const STONE_A = GEM_QUIZ_STONES[0].code;
 const STONE_B = GEM_QUIZ_STONES[1].code;

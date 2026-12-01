@@ -8,9 +8,8 @@ import "@testing-library/jest-dom/vitest";
 import { mainIndexes, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import type { GemTint } from "@/lib/ring-builder/viewer/gem-colors";
 import { SHOWCASE_PHOTOS } from "./_assets";
-import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
-import { getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
+import { formatPriceThb, getCatalogDesign } from "@/lib/ring-builder/showcase/catalog";
 import { SEED_CATALOG, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
 
 // ทดสอบกลไก "แบบที่ยังไม่มีรูป" (empty state / ไม่ข้ามแบบ Z6) — ตอนนี้ทุกแบบมีรูปจริงแล้ว จึงจำลองให้ 6 แบบแถวไม่มีรูป

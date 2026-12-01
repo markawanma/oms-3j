@@ -8,12 +8,13 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
 import { type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
-import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
+import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { buildShowcaseLineHref } from "@/lib/ring-builder/showcase/line-message";
 import { buildShowcaseDetailRows } from "@/lib/ring-builder/showcase/detail-rows";
 import { OrderSummary } from "./_components/OrderSummary";
 import { RingShowcaseClient } from "./RingShowcaseClient";
 import { SEED_CATALOG, SEED_DESIGNS, EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/testing/catalog.fixture";
+import { formatPriceThb } from "@/lib/ring-builder/showcase/catalog";
 // มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
 const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 

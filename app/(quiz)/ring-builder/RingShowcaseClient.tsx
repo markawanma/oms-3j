@@ -14,8 +14,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GEM_QUIZ_DISCLAIMER, type GemQuizIntention, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { getLastMeasuredSize, type LastMeasuredSize } from "@/lib/ring-builder/last-size";
-import { getCatalogDesign, type ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
-import { GEM_QUIZ_PATH, SHOWCASE_COPY, SHOWCASE_PHOTO_VIEWS, formatPriceThb, leadTimeLabel } from "@/lib/ring-builder/showcase/config";
+import { formatPriceThb, getCatalogDesign, leadTimeLabel, type ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
+import { GEM_QUIZ_PATH, SHOWCASE_COPY, SHOWCASE_PHOTO_VIEWS } from "@/lib/ring-builder/showcase/config";
 import type { ShowcaseEditTarget } from "@/lib/ring-builder/showcase/detail-rows";
 import type { CaptureFrontFn } from "@/lib/ring-builder/viewer/gl-renderer";
 import { isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, seedFromPair, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";

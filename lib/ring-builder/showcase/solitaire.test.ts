@@ -2,12 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_STONE_CODES } from "@/lib/gem-quiz/config";
 import { slotTints } from "../viewer/gem-colors";
-import { SHOWCASE_COPY, formatPriceThb } from "./config";
+import { SHOWCASE_COPY } from "./config";
 import { SHOWCASE_DESIGN_IDS, type ShowcaseDesignId } from "./designs";
 import { buildShowcaseLineHref, buildShowcaseLineMessage, resolveChoice, type ShowcaseChoice } from "./line-message";
 import { fitOwnToCount, formatOwnSlots, ownSlotLines } from "./own-slots";
 import { CZ_SLOT, buildShowcaseUrl, parseOwnSlotsParam, readShowcaseParams, type SlotCode } from "./quiz-link";
-import { getCatalogDesign, catalogPriceThb } from "./catalog";
+import { catalogPriceThb, formatPriceThb, getCatalogDesign } from "./catalog";
 import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const SOL: ShowcaseDesignId = "solitaire";

@@ -137,3 +137,15 @@ export function catalogSizeRange(catalog: ShowcaseCatalog, id: ShowcaseDesignId)
   if (!c) throw new Error(`catalog: ไม่มีแบบ "${String(id)}" ใน catalog`);
   return { min: c.sizeMin, max: c.sizeMax };
 }
+
+/** "790 บาท" — ทุกที่ที่แสดงราคาต้องผ่านฟังก์ชันนี้ (ห้ามพิมพ์ตัวเลขราคาในคอมโพเนนต์) · โหมด safe / id ไม่อยู่ใน catalog = null (ผู้เรียกต้อง branch ไม่ใช่เดาราคา) */
+export function formatPriceThb(catalog: ShowcaseCatalog, id: unknown): string | null {
+  const price = catalogPriceThb(catalog, id);
+  return price === null ? null : `${price.toLocaleString("en-US")} บาท`;
+}
+
+/** "พรีออเดอร์ ทำภายใน 21 วัน" — ต่อแบบ (lead ตั้งแยกได้) · safe / id ไม่อยู่ = null */
+export function leadTimeLabel(catalog: ShowcaseCatalog, id: unknown): string | null {
+  const days = catalogLeadDays(catalog, id);
+  return days === null ? null : `พรีออเดอร์ ทำภายใน ${days} วัน`;
+}

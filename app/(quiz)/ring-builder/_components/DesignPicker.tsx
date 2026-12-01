@@ -4,9 +4,9 @@
 // chip = pictogram (ตำแหน่งเม็ด · ทึบ=หลัก กลวง=เสริม) + ชื่อสั้น + ราคาของแบบ (D1.3 · ราคาไม่เท่ากันทุกแบบ ลูกค้าต้องเห็นก่อนกด) · ห้ามใช้รูปถ่าย/ภาพ 3D เป็น thumbnail (มีรูปจริงแค่ไขว้ · Z6) · ชื่อมาจาก designs.ts เท่านั้น
 // a11y: roving tabindex (tab stop = ใบที่เลือก) · ←→↑↓ Home End ผ่าน handleRadioKeyDown + scrollIntoView · เลือกแล้ว = ขอบ 2px + เครื่องหมายถูก (ไม่พึ่งสี)
 import { useId, useRef } from "react";
-import { catalogDesigns, type ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
+import { catalogDesigns, formatPriceThb, type ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import type { ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { SHOWCASE_COPY, formatPriceThb } from "@/lib/ring-builder/showcase/config";
+import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { DesignPictogram } from "./DesignPictogram";
 import { handleRadioKeyDown } from "./radio-keys";
 

@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_STONE_CODES } from "@/lib/gem-quiz/config";
 import { HUB_TOOLS } from "@/lib/tools-hub/config";
-import { SHOWCASE_COPY, formatPriceThb } from "./config";
+import { SHOWCASE_COPY } from "./config";
 import { SHOWCASE_DESIGN_IDS, isSingleStone, ownSlotCount, type ShowcaseDesignId } from "./designs";
 import { buildShowcaseLineMessage, type ShowcaseChoice } from "./line-message";
 import { CZ_SLOT, parseOwnSlotsParam, readShowcaseParams, type SlotCode } from "./quiz-link";
-import { getCatalogDesign, catalogPriceThb } from "./catalog";
+import { catalogPriceThb, formatPriceThb, getCatalogDesign } from "./catalog";
 import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const PRICE_RE = /\d[\d,]*\s*บาท/g;

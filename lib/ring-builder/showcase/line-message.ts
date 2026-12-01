@@ -9,8 +9,8 @@
 import { GEM_QUIZ_STONE_BY_CODE, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { lineOaMessageUrl } from "@/lib/shop/line";
 import { CZ_WHITE, LINE_COPY } from "../config";
-import { SHOWCASE_COPY, formatPriceThb, leadTimeLabel } from "./config";
-import { findCatalogDesign, type ShowcaseCatalog } from "./catalog";
+import { SHOWCASE_COPY } from "./config";
+import { findCatalogDesign, formatPriceThb, leadTimeLabel, type ShowcaseCatalog } from "./catalog";
 import { isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, type ShowcaseDesignId, type ShowcaseDesignSpec } from "./designs";
 import { formatOwnSlots, isOwnSlots, ownSlotLines, slotLabel, type OwnSlotRow } from "./own-slots";
 import { isSlotCode, isStoneCode, type SlotCode } from "./quiz-link";

@@ -4,9 +4,9 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_PAIRS } from "@/lib/gem-quiz/config";
 import { RING_BUILDER_SIZES } from "../config";
-import { SHOWCASE_COPY, formatPriceThb, leadTimeLabel } from "./config";
+import { SHOWCASE_COPY } from "./config";
 import { SHOWCASE_DESIGN_IDS } from "./designs";
-import { catalogPriceThb, catalogSizeRange, getCatalogDesign } from "./catalog";
+import { catalogPriceThb, catalogSizeRange, formatPriceThb, getCatalogDesign, leadTimeLabel } from "./catalog";
 import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
 const ROOT = process.cwd();

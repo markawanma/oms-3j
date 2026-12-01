@@ -2,8 +2,8 @@
 // ใช้ร่วมกัน: การ์ดสรุปบนจอ (OrderSummary) · ภาพ "บันทึกรูป" (save-image) · (ต่อไป) หน้า preview แนบรูป LINE — ไม่มีทางไม่ตรงกัน (ux-ring-save-image S6)
 // ยกมาจากโค้ดที่เคยประกอบ rows อยู่ใน OrderSummary ตรงๆ — ลำดับ/ข้อความ/ราคาเท่าเดิมทุกตัว (N8) · ราคามาจาก formatPriceThb เท่านั้น
 // editTarget = แถวแรกของกลุ่มที่ปุ่ม "แก้" (P1d) พาไป — ไม่ใส่ในแถวย่อย (หลัก/เสริม · ช่วงสีรายเม็ด · CZ เล็ก) และแถวราคา
-import { SHOWCASE_COPY, formatPriceThb } from "./config";
-import { findCatalogDesign, type ShowcaseCatalog } from "./catalog";
+import { SHOWCASE_COPY } from "./config";
+import { findCatalogDesign, formatPriceThb, type ShowcaseCatalog } from "./catalog";
 import { isSingleStone, roleMainLabel, roleSubLabel } from "./designs";
 import { resolveChoice, type ShowcaseLineInput } from "./line-message";
 

@@ -1,11 +1,9 @@
 // lib/ring-builder/showcase/config.ts — ค่าคงที่ของหน้า "แบบของ 3J Jewelry" (D1 demo · D1.2 หลายแบบ · pure · import ได้แค่ catalog.ts/designs.ts ที่ pure เหมือนกัน)
-// แหล่งเดียวของ: ข้อความหน้าจอ · ชื่อ query key · ตัวจัดรูปราคา/วัน — ตำแหน่งพลอยอยู่ designs.ts · ราคา/ชื่อ/ไซซ์/lead อยู่ DB (catalog.ts)
+// แหล่งเดียวของ: ข้อความหน้าจอ · ชื่อ query key — ตำแหน่งพลอยอยู่ designs.ts · ราคา/ชื่อ/ไซซ์/lead + ตัวจัดรูปราคา อยู่ catalog.ts (DB)
 // 🔴 D2 P2 (1 ธ.ค. 69): ราคา · ระยะ pre-order · ชื่อ · ไซซ์ · ลำดับ · แบบเริ่มต้น ไม่อยู่ในโค้ดแล้ว — มาจาก DB ผ่าน ShowcaseCatalog (catalog.ts) · เจ้าของตั้งเองในหลังบ้าน (P3)
-//    ที่นี่เหลือ: ข้อความหน้าจอ · ชื่อ query key · ฟังก์ชันจัดรูปราคา/วัน (รับ catalog — โหมด safe คืน null → ผู้เรียกต้อง branch)
+//    ที่นี่เหลือ: ข้อความหน้าจอ · ชื่อ query key (ไม่ import อะไรเลย — กราฟหน้า ring-size ลาก config.ts เข้าไปเพื่อ SHOWCASE_PATH · no-camera-code.test บังคับรายชื่อแคบ) · ตัวจัดรูปราคา/วันอยู่ catalog.ts
 // 🔴 D1.2 (18 พ.ย. 69): builder แบบแถว (viewer/row-ring.ts) อยู่ใน chunk lazy ของ RingViewer เท่านั้น ไม่เข้า first-load (Z9)
 // 🔴 ข้อความในโหมด safe / แจ้งแบบปิด (priceViaLine · linePricePending · ringClosedNotice · designAnnounceNoPrice) = ถ้อยคำตาม design D2 §4.3/§4.5 ชั่วคราว รอ ux-ui (Padmé) ยืนยัน
-import { catalogLeadDays, catalogPriceThb, type ShowcaseCatalog } from "./catalog";
-
 /** จำนวนชุดพลอยที่ให้เลือก (ชุด 1/2/3 = พลอยอันดับ 1–3 จาก quiz) */
 export const SHOWCASE_SET_COUNT = 3;
 
@@ -23,18 +21,6 @@ export const SHOWCASE_PARAM_MAX_LEN = 64;
 export const SHOWCASE_PATH = "/ring-builder";
 export const GEM_QUIZ_PATH = "/gem-quiz";
 export const RING_SIZE_PATH = "/ring-size";
-
-/** "790 บาท" — ทุกที่ที่แสดงราคาต้องผ่านฟังก์ชันนี้ (ห้ามพิมพ์ตัวเลขราคาในคอมโพเนนต์) · โหมด safe / id ไม่อยู่ใน catalog = null (ผู้เรียกต้อง branch ไม่ใช่เดาราคา) */
-export function formatPriceThb(catalog: ShowcaseCatalog, id: unknown): string | null {
-  const price = catalogPriceThb(catalog, id);
-  return price === null ? null : `${price.toLocaleString("en-US")} บาท`;
-}
-
-/** "พรีออเดอร์ ทำภายใน 21 วัน" — ต่อแบบ (lead ตั้งแยกได้) · safe / id ไม่อยู่ = null */
-export function leadTimeLabel(catalog: ShowcaseCatalog, id: unknown): string | null {
-  const days = catalogLeadDays(catalog, id);
-  return days === null ? null : `พรีออเดอร์ ทำภายใน ${days} วัน`;
-}
 
 /** ชื่อที่ขึ้นต้นด้วยอักษรละติน (CZ ขาว) ต้องเว้นวรรคหน้าชื่อเมื่อต่อท้ายคำไทย — ชื่อพลอยไทยไม่ต้อง */
 function thaiGap(name: string): string {
