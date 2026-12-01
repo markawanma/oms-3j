@@ -38,9 +38,10 @@ describe("designs.ts — ข้อมูลฝั่งลูกค้า", () =
     expect([...SHOWCASE_DESIGN_IDS].sort()).toEqual([...SHOWCASE_RING_IDS].sort());
     expect(DESIGNS.map((d) => d.shortName)).toEqual(["เม็ดเดี่ยว (1 เม็ด)", "ไขว้ 2 เม็ด", "TRINITY 3 เม็ด", "ฝังล็อค 4 เม็ด", "ก้นหอย 6 เม็ด", "ฝังล็อค 6 เม็ด", "เตย 7 เม็ด", "แถวเล็ก 7 เม็ด"]);
   });
-  it("แบบเริ่มต้นไม่ผูกกับลำดับการ์ด: DEFAULT_DESIGN_ID = ไขว้ แม้การ์ดใบแรกเป็นเม็ดเดี่ยว", () => {
+  it("แบบเริ่มต้น (มติ 1 ธ.ค. 69) = เม็ดเดี่ยว ผ่าน DEFAULT_DESIGN_ID ไม่ใช่ DESIGNS[0] — ไขว้ไม่ใช่ค่าเริ่มต้นอีกแล้ว", () => {
     expect(DESIGNS[0].id).toBe("solitaire");
-    expect(DEFAULT_DESIGN_ID).toBe("bypass2");
+    expect(DEFAULT_DESIGN_ID).toBe("solitaire");
+    expect(DEFAULT_DESIGN_ID).not.toBe("bypass2");
   });
   it("จำนวนเม็ด/เม็ดหลักตรงกับพารามิเตอร์ 3D และเรขาคณิตจริง (ไขว้ 4 เม็ดในโมเดล = พลอยไข่ 2 + CZ 2)", () => {
     for (const d of DESIGNS) {
@@ -150,38 +151,60 @@ describe("Z1 — param `r`", () => {
     ];
     for (const raw of bad) expect(parseDesignIdParam(raw)).toBeNull();
   });
-  it("readShowcaseParams: r ผิด/ไม่มี = ไขว้ · r ถูก = แบบนั้น · ไม่กระทบ key อื่น", () => {
-    expect(readShowcaseParams({}).ring).toBe("bypass2");
-    expect(readShowcaseParams({ r: "nope" }).ring).toBe("bypass2");
-    expect(readShowcaseParams({ r: ["small7", "bar7"] }).ring).toBe("bypass2");
+  it("readShowcaseParams: r ผิด/ไม่มี = เม็ดเดี่ยว · r ถูก (รวม bypass2) = แบบนั้น · ไม่กระทบ key อื่น", () => {
+    expect(readShowcaseParams({}).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: "nope" }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: "__proto__" }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: "constructor" }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: "BYPASS2" }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: "" }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: ["small7", "bar7"] }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: "bypass2" }).ring).toBe("bypass2");
     expect(readShowcaseParams({ r: "small7" }).ring).toBe("small7");
     const p = readShowcaseParams({ t: GOOD_T, i: "love", q: "love", c: "garnet.citrine", d: "own", r: "scroll6" });
     expect(p).toMatchObject({ intention: "love", answered: "love", own: { top: "garnet", bottom: "citrine" }, design: "own", ring: "scroll6" });
   });
   it("?price= ?size= ?design= ไม่มีผล", () => {
     const p = readShowcaseParams({ price: "1", size: "50", design: "trinity" });
-    expect(p.ring).toBe("bypass2");
+    expect(p.ring).toBe("solitaire");
   });
 });
 
-describe("URL — ไขว้ byte เดิม · r ต่อท้ายสุดเฉพาะที่ไม่ใช่ไขว้", () => {
+describe("URL — เขียน r ทุกแบบเมื่อมี ring (รวมเม็ดเดี่ยว/ไขว้) · r ต่อท้ายสุด · ไม่ส่ง ring = ไม่มี r", () => {
   const owns: (OwnGems | null)[] = [null, { top: "garnet", bottom: "citrine" }];
-  it("ทุกสถานะของไขว้: ไม่ส่ง ring / ส่ง ring=bypass2 → URL เท่ากันเป๊ะและไม่มี r=", () => {
+  const states = () => {
+    const out: Parameters<typeof buildShowcaseUrl>[0][] = [];
     for (const withTable of [false, true])
       for (const own of owns)
         for (const active of ["rec", "own"] as const)
-          for (const recIndex of [1, 2, 3] as const) {
-            const s = { table: withTable ? table() : null, intention: withTable ? ("love" as const) : null, legacyTop3: null, own, active, recIndex };
-            const a = buildShowcaseUrl(s);
-            expect(buildShowcaseUrl({ ...s, ring: "bypass2" })).toBe(a);
-            expect(a).not.toMatch(/[?&]r=/);
-          }
+          for (const recIndex of [1, 2, 3] as const) out.push({ table: withTable ? table() : null, intention: withTable ? ("love" as const) : null, legacyTop3: null, own, active, recIndex });
+    return out;
+  };
+  it("ไม่ส่ง ring → ไม่มี r= (CTA quiz / ลิงก์ที่ไม่ระบุแบบ = แบบเริ่มต้น)", () => {
+    for (const s of states()) expect(buildShowcaseUrl(s)).not.toMatch(/[?&]r=/);
   });
-  it("CTA ของ quiz ไม่เปลี่ยน (ลงไขว้ · ไม่มี r)", () => {
+  it("ทุกแบบ (รวม bypass2 และ solitaire) × ทุกสถานะ: มี r=<id> ต่อท้ายสุด · ส่วนอื่นเหมือนไม่ส่ง ring เป๊ะ (ไม่เพิ่ม key อื่น) · parse กลับได้แบบเดิม", () => {
+    for (const id of SHOWCASE_DESIGN_IDS)
+      for (const s of states()) {
+        const base = buildShowcaseUrl(s);
+        const url = buildShowcaseUrl({ ...s, ring: id });
+        expect(url).toBe(`${base}${base.includes("?") ? "&" : "?"}r=${id}`);
+        const back = readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams));
+        expect(back.ring).toBe(id);
+        expect(back.own).toEqual(s.own);
+        expect(Array.from(new URL(url, "https://x.test").searchParams.keys()).filter((k) => !["t", "i", "q", "g", "c", "d", "r"].includes(k))).toEqual([]);
+      }
+  });
+  it("เลือกไขว้ → URL มี r=bypass2 (ไม่งั้นรีโหลดแล้วเปิดเม็ดเดี่ยว)", () => {
+    expect(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, active: "rec", recIndex: 1, ring: "bypass2" })).toBe("/ring-builder?r=bypass2");
+    expect(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, active: "rec", recIndex: 1, ring: "solitaire" })).toBe("/ring-builder?r=solitaire");
+  });
+  it("CTA ของ quiz ไม่ใส่ r → ลงแบบเริ่มต้น (เม็ดเดี่ยว) · URL เท่าเดิม", () => {
     expect(buildShowcaseHref({ intention: "career", table: table() })).toBe(`/ring-builder?t=${GOOD_T}&i=career&q=career`);
+    expect(readShowcaseParams({ t: GOOD_T, i: "career", q: "career" }).ring).toBe("solitaire");
   });
   it("แบบอื่น: r วาง 'ท้ายสุด' ต่อจาก d และ parse กลับได้ครบทุกแบบ × สถานะ", () => {
-    for (const id of SHOWCASE_DESIGN_IDS.filter((x) => x !== "bypass2"))
+    for (const id of SHOWCASE_DESIGN_IDS.filter((x) => x !== DEFAULT_DESIGN_ID))
       for (const own of owns)
         for (const active of ["rec", "own"] as const)
           for (const recIndex of [1, 2, 3] as const) {
@@ -193,16 +216,20 @@ describe("URL — ไขว้ byte เดิม · r ต่อท้ายส�
             expect(back.own).toEqual(own);
           }
     expect(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, active: "rec", recIndex: 1, ring: "trinity" })).toBe("/ring-builder?r=trinity");
+    expect(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, active: "rec", recIndex: 1, ring: "bypass2" })).toBe("/ring-builder?r=bypass2");
   });
   it("ring ที่ไม่ผ่าน whitelist ไม่ถูกเขียนลง URL", () => {
     for (const bad of ["__proto__", "<b>", "BYPASS2", "x".repeat(500), 1, null, {}]) {
       expect(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, active: "rec", recIndex: 1, ring: bad as never })).toBe("/ring-builder");
     }
   });
-  it("ลิงก์เก่า (g / t,i,q,c,d โดยไม่มี r) เปิดแบบไขว้เหมือนเดิม", () => {
+  it("ลิงก์เก่า (g / t,i,q,c,d โดยไม่มี r) เปิดแบบเริ่มต้น = เม็ดเดี่ยว · ค่าอื่นยังอ่านได้ ไม่ throw (c ของไขว้ถูกทิ้งเฉพาะ ownSlots)", () => {
     for (const sp of [{ g: "garnet.citrine.peridot" }, { t: GOOD_T, i: "love", q: "love" }, { t: GOOD_T, i: "calm", q: "love", c: "garnet.citrine", d: "own" }, {}]) {
-      expect(readShowcaseParams(sp).ring).toBe("bypass2");
+      expect(readShowcaseParams(sp).ring).toBe("solitaire");
     }
+    const old = readShowcaseParams({ t: GOOD_T, i: "calm", q: "love", c: "garnet.citrine", d: "own" });
+    expect(old.ownSlots).toBeNull(); // c ไขว้ (รหัสเต็ม 2 ตัว) ไม่แปลเป็นสีเม็ดเดี่ยว
+    expect(old).toMatchObject({ intention: "calm", answered: "love", design: "own" });
   });
 });
 

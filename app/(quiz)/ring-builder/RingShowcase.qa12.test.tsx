@@ -6,7 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { DESIGNS, getShowcaseDesign } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable } from "@/lib/ring-builder/showcase/quiz-link";
 import { SHOWCASE_PHOTOS } from "./_assets";
 
 // ทดสอบกลไก "แบบที่ยังไม่มีรูป" (empty state / ไม่ข้ามแบบ Z6) — ตอนนี้ทุกแบบมีรูปจริงแล้ว จึงจำลองให้ 6 แบบแถวไม่มีรูป
@@ -17,6 +17,8 @@ vi.mock("./_assets", async (orig) => {
 });
 import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -37,7 +39,7 @@ describe("Case 5: photoless designs never render a bypass2 <img> - first paint (
     });
   }
   it("SSR first paint r=bypass2 does contain bypass2 photo (sanity: detector works)", () => {
-    const html = renderToString(<RingShowcaseClient params={readShowcaseParams({})} />);
+    const html = renderToString(<RingShowcaseClient params={readShowcaseParams({ r: "bypass2" })} />);
     expect(bypassSrcs.some((s) => html.includes(s))).toBe(true);
   });
   it("hostile r on SSR = bypass2 page, no throw", () => {

@@ -8,22 +8,22 @@ import { designTints } from "../viewer/gem-colors";
 
 const TABLE = parseTableParam("gac.acp.cpb.bgc.pab.gpa") as IntentionTable;
 
-describe("Case 1: r param hostile inputs never crash, always fall back to bypass2", () => {
+describe("Case 1: r param hostile inputs never crash, always fall back to solitaire", () => {
   const hostile: unknown[] = [
     "", " ", "TRINITY", "Trinity", "bypass2 ", " bypass2", "trinity\n", "trinity\0", "trinity%00", "trınity", "ｔrinity",
     "__proto__", "constructor", "toString", "hasOwnProperty", "length", "0", "-1", "<script>alert(1)</script>", "../../etc/passwd",
     "\u{1F600}", "แหวน", "a".repeat(64), "a".repeat(65), "trinity".padEnd(65, " "), "trinity,scroll6", "trinity&r=scroll6",
     ["trinity", "scroll6"], ["trinity"], [], null, undefined, 1, true, {}, { toString: () => "trinity" },
   ];
-  it.each(hostile.map((h, i) => [i, h]))("hostile #%i -> null / bypass2", (_i, raw) => {
+  it.each(hostile.map((h, i) => [i, h]))("hostile #%i -> null / solitaire", (_i, raw) => {
     expect(() => parseDesignIdParam(raw)).not.toThrow();
     expect(parseDesignIdParam(raw)).toBeNull();
-    expect(readShowcaseParams({ r: raw }).ring).toBe("bypass2");
+    expect(readShowcaseParams({ r: raw }).ring).toBe("solitaire");
   });
   it("valid ids parse; unrelated keys do not set ring", () => {
     for (const id of SHOWCASE_DESIGN_IDS) expect(readShowcaseParams({ r: id }).ring).toBe(id);
-    expect(readShowcaseParams({ design: "trinity", d: "trinity", price: "1", size: "50" }).ring).toBe("bypass2");
-    expect(readShowcaseParams(Object.create(null)).ring).toBe("bypass2");
+    expect(readShowcaseParams({ design: "trinity", d: "trinity", price: "1", size: "50" }).ring).toBe("solitaire");
+    expect(readShowcaseParams(Object.create(null)).ring).toBe("solitaire");
   });
   it("buildShowcaseUrl never writes an invalid ring", () => {
     const base = { table: null, intention: null, legacyTop3: null, own: null, active: "rec" as const, recIndex: 1 as const };
@@ -33,23 +33,30 @@ describe("Case 1: r param hostile inputs never crash, always fall back to bypass
   });
 });
 
-describe("must not break: legacy links + byte-identical bypass2 URLs", () => {
-  it("D1 ?g= and D1.1 links (no r) -> bypass2 with same gem state", () => {
+describe("must not break: legacy links (no r -> default solitaire, 1 Dec 69) + bypass2 URLs carry r=bypass2", () => {
+  it("D1 ?g= and D1.1 links (no r) -> solitaire (default) with same gem state; never throws", () => {
     const g = readShowcaseParams({ g: "garnet.amethyst.citrine" });
-    expect(g.ring).toBe("bypass2");
+    expect(g.ring).toBe("solitaire");
     expect(g.top3).toEqual(["garnet", "amethyst", "citrine"]);
     const p = readShowcaseParams({ t: "gac.acp.cpb.bgc.pab.gpa", i: "love", q: "love", c: "garnet.citrine", d: "own" });
-    expect(p.ring).toBe("bypass2");
+    expect(p.ring).toBe("solitaire");
     expect(p.intention).toBe("love");
     expect(p.answered).toBe("love");
-    expect(p.own).toEqual({ top: "garnet", bottom: "citrine" });
+    expect(p.own).toEqual({ top: "garnet", bottom: "citrine" }); // parse ระดับ param ยังเหมือนเดิม
+    expect(p.ownSlots).toBeNull(); // แต่ไม่แปลเป็นสีเม็ดเดี่ยว
     expect(p.design).toBe("own");
   });
-  it("bypass2 URL identical with ring omitted / bypass2; r is last when present", () => {
-    const base = { table: TABLE, intention: "love" as const, answered: "love" as const, legacyTop3: null, own: { top: "garnet" as const, bottom: "citrine" as const }, active: "own" as const, recIndex: 3 as const };
+  it("explicit r=bypass2 still opens bypass2 with same gem state", () => {
+    const p = readShowcaseParams({ t: "gac.acp.cpb.bgc.pab.gpa", i: "love", q: "love", c: "garnet.citrine", d: "own", r: "bypass2" });
+    expect(p.ring).toBe("bypass2");
+    expect(p.own).toEqual({ top: "garnet", bottom: "citrine" });
+  });
+  it("ring omitted = no r; every design (solitaire, bypass2, others) writes r=<id> last", () => {
+    const base = { table: TABLE, intention: "love" as const, answered: "love" as const, legacyTop3: null, own: { top: "garnet" as const, bottom: "citrine" as const }, active: "own" as const, recIndex: 1 as const };
     const a = buildShowcaseUrl(base);
-    expect(buildShowcaseUrl({ ...base, ring: "bypass2" })).toBe(a);
+    expect(buildShowcaseUrl({ ...base, ring: "solitaire" })).toBe(`${a}&r=solitaire`);
     expect(a).not.toMatch(/[?&]r=/);
+    expect(buildShowcaseUrl({ ...base, ring: "bypass2" })).toBe(`${a}&r=bypass2`);
     expect(buildShowcaseUrl({ ...base, ring: "small7" })).toBe(`${a}&r=small7`);
     expect(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, active: "rec", recIndex: 1, ring: "bar7" })).toBe("/ring-builder?r=bar7");
   });

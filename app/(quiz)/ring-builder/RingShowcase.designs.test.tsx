@@ -6,7 +6,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { DESIGNS, getShowcaseDesign, isSingleStone, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS, parseTableParam, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import type { LastMeasuredSize } from "@/lib/ring-builder/last-size";
 import { SHOWCASE_PHOTOS } from "./_assets";
 
@@ -18,6 +18,8 @@ vi.mock("./_assets", async (orig) => {
 });
 import { showcasePriceThb, formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 const lastSizeMock = vi.hoisted(() => ({ read: vi.fn<() => LastMeasuredSize | null>(() => null) }));
 vi.mock("@/lib/ring-builder/last-size", async (importOriginal) => {
@@ -135,20 +137,23 @@ describe("เปลี่ยนแบบ — ข้อความตามแ�
     expect(lineMessage()).toContain("แบบแหวน: แหวนก้นหอย 6 เม็ด");
     expect(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[1]).toHaveAttribute("aria-checked", "true");
   });
-  it("URL: r เขียนเฉพาะที่ไม่ใช่ไขว้ ต่อท้ายสุด · กลับไขว้ = URL เดิม byte-for-byte", async () => {
+  it("URL: เขียน r ทุกแบบ (รวมเม็ดเดี่ยว/ไขว้) ต่อท้ายสุด · สลับไปมาแล้ว URL เดิม byte-for-byte · ไม่มี key อื่นเพิ่ม", async () => {
     const u = user();
-    render(<RingShowcaseClient params={QUIZ} />);
-    const original = window.location.search;
-    expect(original).not.toContain("r=");
+    render(<RingShowcaseClient params={{ ...QUIZ, ring: "solitaire" }} />);
+    const stem = window.location.search.replace(/&r=solitaire$/, "");
+    expect(window.location.search).toBe(`${stem}&r=solitaire`);
+    expect(stem).not.toContain("r=");
     await u.click(designRadio("channel4"));
-    expect(window.location.search).toBe(`${original}&r=channel4`);
+    expect(window.location.search).toBe(`${stem}&r=channel4`);
     await u.click(designRadio("bypass2"));
-    expect(window.location.search).toBe(original); // กลับไขว้ = byte เดิม
+    expect(window.location.search).toBe(`${stem}&r=bypass2`); // ไขว้ต้องมี r — ไม่งั้นรีโหลดแล้วเปิดเม็ดเดี่ยว
+    await u.click(designRadio("solitaire"));
+    expect(window.location.search).toBe(`${stem}&r=solitaire`);
     await u.click(designRadio("channel4"));
     await u.click(modeRadio("เลือกพลอยเอง"));
     expect(window.location.search.endsWith("&d=own&r=channel4")).toBe(true); // r ต่อท้ายสุดต่อจาก c/d
-    await u.click(designRadio("bypass2"));
-    expect(window.location.search).not.toContain("r=");
+    await u.click(designRadio("solitaire"));
+    expect(window.location.search.endsWith("&r=solitaire")).toBe(true);
   });
 });
 

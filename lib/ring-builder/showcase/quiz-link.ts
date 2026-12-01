@@ -1,6 +1,7 @@
 // lib/ring-builder/showcase/quiz-link.ts — สัญญา URL ของหน้าแหวน (§9.1 D1.1 · §4 D1.2) + ตัว parse/สร้างลิงก์ (pure)
 // 🔴 หน้าอ่านแค่ 7 key: g (D1 เดิม) · t · i · q · c · d · r (แบบแหวน) — ?price= ?size= ?design= ไม่มีผล (X2)
-// r = id แบบแหวน (whitelist ใน designs.ts) · ไม่มี/ผิด = ไขว้ · เขียนลง URL เฉพาะเมื่อไม่ใช่ไขว้ และต่อท้ายสุด (URL ไขว้ byte เดิม)
+// r = id แบบแหวน (whitelist ใน designs.ts) · ไม่มี/ผิด = เม็ดเดี่ยว (มติ 1 ธ.ค. 69) · เขียนลง URL ทุกแบบเมื่อมี ring (รวมเม็ดเดี่ยว) และต่อท้ายสุด · CTA quiz ไม่ส่ง ring จึงไม่มี r
+// ⚠️ ลิงก์ไขว้เก่าที่ไม่มี r (รวม c=<รหัสเต็ม>.<รหัสเต็ม>) จะเปิดเม็ดเดี่ยว: c ของไขว้ parse เป็น ownSlots ของเม็ดเดี่ยวไม่ได้ (ต้องมี 1 รหัสอักษรเดียว) → ถูกทิ้ง ได้ชุดพลอยตามเรื่อง/ชุด 1 · ไม่ throw · ราคา/พลอยเป็นของที่ valid เสมอ
 // 🔴 ทุก key ตรวจแยกกัน ผิดรูป = ถือว่าไม่มี key นั้น ไม่ throw (X1/Y1) · ไม่มีค่าดิบจาก URL ไปถึง DOM/LINE — ค่าที่ผ่านคือรหัสใน whitelist เท่านั้น
 // 🔴 t = ตารางอันดับ 6 เรื่อง — ไม่มีคำตอบดิบ แต่ย้อนอนุมานได้: วันเกิด 38% · feeling 44% · liked[0] 62% · ครบทั้งชุด 12.6% (security D1.1 17 พ.ย. 69: รับได้เพราะไม่ผูกตัวตน · เจ้าของต้องรับทราบก่อน production · ทางลดใน D2 = เก็บตารางใน sessionStorage)
 // q = เรื่องที่ตอบใน quiz (BUG-1) — t เก็บใน URL เสมอเมื่อมีตาราง · ป้าย "จากแบบทดสอบ" = มี t และ i === q
@@ -186,7 +187,7 @@ export interface ShowcaseParams {
   /** `c` ของแบบแถว (D1.2a) — N รหัสซ้าย→ขวา · แบบไขว้ = null เสมอ (ไขว้ใช้ `own`) */
   ownSlots: SlotCode[] | null;
   design: DesignParam | null;
-  /** `r` — แบบแหวน · ไม่มี/ผิด = ไขว้ (ลิงก์ D1/D1.1 เดิมเปิดแบบไขว้เหมือนเดิม) */
+  /** `r` — แบบแหวน · ไม่มี/ผิด = เม็ดเดี่ยว (มติ 1 ธ.ค. 69 · ลิงก์ไขว้เดิมที่ไม่มี r เปิดเม็ดเดี่ยว) */
   ring: ShowcaseDesignId;
 }
 
@@ -237,7 +238,7 @@ export interface ShowcaseUrlState {
   ownSlots?: readonly SlotCode[] | null;
   active: "rec" | "own";
   recIndex: 1 | 2 | 3;
-  /** แบบแหวน (`r`) — ไม่ใส่/ไขว้ = ไม่เขียน key (URL ของไขว้ = byte เดิมทุกสถานะ) */
+  /** แบบแหวน (`r`) — ไม่ใส่ = ไม่เขียน key (แบบเริ่มต้น) · ใส่แบบไหนก็เขียน r เสมอ */
   ring?: ShowcaseDesignId;
 }
 
@@ -262,8 +263,8 @@ export function buildShowcaseUrl(state: ShowcaseUrlState): string {
   }
   if (state.active === "own") parts.push(`${SHOWCASE_PARAM_DESIGN}=own`);
   else if (state.recIndex === 2 || state.recIndex === 3) parts.push(`${SHOWCASE_PARAM_DESIGN}=${state.recIndex}`);
-  // r ต่อท้ายสุดเสมอ + เขียนเฉพาะที่ไม่ใช่ไขว้ → URL ไขว้ทุกสถานะ byte เดิม (ลิงก์ที่แชร์ไปแล้ว/CTA quiz ไม่เปลี่ยน)
-  if (isShowcaseDesignId(state.ring) && state.ring !== DEFAULT_DESIGN_ID) parts.push(`${SHOWCASE_PARAM_RING}=${state.ring}`);
+  // r ต่อท้ายสุดเสมอ + เขียนทุกแบบที่ผ่าน whitelist (รวมเม็ดเดี่ยว · คำสั่ง TL 1 ธ.ค. 69) → ลิงก์ที่แชร์/reload เปิดแบบเดิมแม้ default เปลี่ยนอีก · ไม่ส่ง ring (เช่น CTA quiz) = ไม่เขียน r = แบบเริ่มต้น
+  if (isShowcaseDesignId(state.ring)) parts.push(`${SHOWCASE_PARAM_RING}=${state.ring}`);
   return parts.length === 0 ? SHOWCASE_PATH : `${SHOWCASE_PATH}?${parts.join("&")}`;
 }
 
