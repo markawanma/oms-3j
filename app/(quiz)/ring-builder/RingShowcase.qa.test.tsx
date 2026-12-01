@@ -18,9 +18,11 @@ import {
   type GemQuizStoneCode,
 } from "@/lib/gem-quiz/config";
 import { buildResultView } from "@/lib/gem-quiz/result";
-import { EMPTY_SHOWCASE_PARAMS, buildShowcaseHref, parseTableParam, type GemTop3, type IntentionTable } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, buildShowcaseHref, parseTableParam, type GemTop3, type IntentionTable } from "@/lib/ring-builder/showcase/quiz-link";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {

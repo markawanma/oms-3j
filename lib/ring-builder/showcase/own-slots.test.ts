@@ -119,9 +119,9 @@ describe("param c ของแบบแถว (A8)", () => {
     const url = buildShowcaseUrl({ ...base, ownSlots: codes, ring: "bar7" });
     expect(url).toBe("/ring-builder?c=g.a.c.p.b.g.a&d=own&r=bar7");
     expect(readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams)).ownSlots).toEqual(codes);
-    expect(buildShowcaseUrl({ ...base, own: { top: "garnet", bottom: "citrine" }, ring: "bypass2" })).toBe("/ring-builder?c=garnet.citrine&d=own");
+    expect(buildShowcaseUrl({ ...base, own: { top: "garnet", bottom: "citrine" }, ring: "bypass2" })).toBe("/ring-builder?c=garnet.citrine&d=own&r=bypass2");
     expect(buildShowcaseUrl({ ...base, ownSlots: codes.slice(0, 5), ring: "bar7" })).toBe("/ring-builder?d=own&r=bar7");
-    expect(buildShowcaseUrl({ ...base, ownSlots: codes, ring: "bypass2" })).toBe("/ring-builder?d=own"); // ไขว้ไม่เขียนรายเม็ด
+    expect(buildShowcaseUrl({ ...base, ownSlots: codes, ring: "bypass2" })).toBe("/ring-builder?d=own&r=bypass2"); // ไขว้ไม่เขียนรายเม็ด
     expect(buildShowcaseUrl({ ...base, ownSlots: ["garnet", "nope"] as never, ring: "trinity" })).toBe("/ring-builder?d=own&r=trinity");
   });
 });

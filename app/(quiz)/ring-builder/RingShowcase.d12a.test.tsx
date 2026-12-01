@@ -6,9 +6,11 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { getShowcaseDesign, ownSlotCount, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -184,7 +186,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     await u.click(designRadio("bypass2"));
     expect(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "โกเมน" })).toHaveAttribute("aria-checked", "true");
     expect(within(screen.getByRole("radiogroup", { name: "พลอยเสริม (เม็ดล่าง)" })).getByRole("radio", { name: "ซิทริน" })).toHaveAttribute("aria-checked", "true");
-    expect(url()).toBe("/ring-builder?c=garnet.citrine&d=own");
+    expect(url()).toBe("/ring-builder?c=garnet.citrine&d=own&r=bypass2");
   });
   it("แถว → ไขว้ ครั้งแรก: บน = เม็ดกลาง · ล่าง = เม็ดที่ 1", async () => {
     const u = user();
@@ -192,7 +194,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     await u.click(designRadio("bypass2"));
     expect(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "บลูโทพาส" })).toHaveAttribute("aria-checked", "true");
     expect(within(screen.getByRole("radiogroup", { name: "พลอยเสริม (เม็ดล่าง)" })).getByRole("radio", { name: "อเมทิสต์" })).toHaveAttribute("aria-checked", "true");
-    expect(url()).toBe("/ring-builder?c=blue_topaz.amethyst&d=own");
+    expect(url()).toBe("/ring-builder?c=blue_topaz.amethyst&d=own&r=bypass2");
   });
   it("ไขว้ own: ไม่มีแถบเม็ด (2 แถวเดิม) · URL byte เดิม", async () => {
     const u = user();
@@ -201,7 +203,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     expect(screen.queryByRole("radiogroup", { name: "เลือกพลอยทีละเม็ด" })).toBeNull();
     expect(screen.getByText("เม็ดบน = พลอยหลัก · เม็ดล่าง = พลอยเสริม · CZ เล็ก 2 เม็ดมาพร้อมแหวน")).toBeInTheDocument();
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "โกเมน" }));
-    expect(url()).toBe("/ring-builder?c=garnet.garnet&d=own");
+    expect(url()).toBe("/ring-builder?c=garnet.garnet&d=own&r=bypass2");
   });
 });
 

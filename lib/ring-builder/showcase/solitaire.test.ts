@@ -102,7 +102,7 @@ describe("Z14 — c ของ solitaire", () => {
   });
   it("buildShowcaseUrl: solitaire เขียน c=<อักษรเดียว> · r ต่อท้าย · ยาวผิดไม่ถูกเขียน", () => {
     const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: ["garnet"], active: "own", recIndex: 1, ring: SOL });
-    expect(url).toBe("/ring-builder?c=g&d=own&r=solitaire");
+    expect(url).toBe("/ring-builder?c=g&d=own&r=solitaire"); // เขียน r ทุกแบบ (คำสั่ง TL 1 ธ.ค. 69)
     expect(readShowcaseParams(Object.fromEntries(new URL(url, "https://x.test").searchParams))).toMatchObject({ ownSlots: ["garnet"], ring: SOL });
     const bad = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: ["garnet", "amethyst"], active: "own", recIndex: 1, ring: SOL });
     expect(bad).not.toContain("c=");

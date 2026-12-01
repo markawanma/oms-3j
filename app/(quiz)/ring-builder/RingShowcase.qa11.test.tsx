@@ -5,10 +5,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
-import { EMPTY_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -51,16 +53,16 @@ describe("page: param ผสมกัน → ไม่ throw · ไม่มี�
     expect(html).not.toContain("<b>x</b>");
     expect(container.textContent).not.toMatch(/undefined|NaN|\[object|เพชร/);
     const msg = lineMessage();
-    expect(msg).toContain(`ราคา ${formatPriceThb("bypass2")}`);
+    expect(msg).toContain(`ราคา ${formatPriceThb("solitaire")}`); // ไม่มี r = เม็ดเดี่ยว (มติ 1 ธ.ค. 69)
     expect(msg).not.toContain("xxxxxxxx");
     expect(window.location.search).not.toContain("xxxxxxxx");
     expect(window.location.search).not.toMatch(/price|size|src|%3C|<|😀|คำไทย/);
   });
   it("t+i ดี + c ดี + d=own → เริ่มโหมดเลือกเอง และ URL ยังมี c อยู่ครบ", async () => {
-    const el = await RingShowcasePage({ searchParams: Promise.resolve({ t: "gac.acp.cpb.bgc.pab.gpa", i: "love", c: "peridot.amethyst", d: "own" }) });
+    const el = await RingShowcasePage({ searchParams: Promise.resolve({ t: "gac.acp.cpb.bgc.pab.gpa", i: "love", c: "peridot.amethyst", d: "own", r: "bypass2" }) });
     render(el);
     expect(modeRadio("เลือกพลอยเอง")).toHaveAttribute("aria-checked", "true");
-    expect(window.location.search).toBe("?t=gac.acp.cpb.bgc.pab.gpa&i=love&q=love&c=peridot.amethyst&d=own");
+    expect(window.location.search).toBe("?t=gac.acp.cpb.bgc.pab.gpa&i=love&q=love&c=peridot.amethyst&d=own&r=bypass2");
   });
 });
 
@@ -108,7 +110,7 @@ describe("state ข้ามโหมด", () => {
         for (const r of ["พลอยหลัก (เม็ดบน)", "พลอยเสริม (เม็ดล่าง)"]) {
           expect(gemRow(r).getByRole("radio", { name: stone.labelTh }), `${row}/${stone.code}`).toHaveAttribute("aria-checked", "true");
         }
-        expect(window.location.search).toBe(`?c=${stone.code}.${stone.code}&d=own`);
+        expect(window.location.search).toBe(`?c=${stone.code}.${stone.code}&d=own&r=bypass2`);
         unmount();
         window.history.replaceState(null, "", "/ring-builder");
       }

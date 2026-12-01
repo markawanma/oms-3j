@@ -5,10 +5,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_PAIRS, GEM_QUIZ_STONES } from "@/lib/gem-quiz/config";
-import { EMPTY_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
 import RingShowcasePage from "./page";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -46,7 +48,7 @@ describe("Y6: ป้ายตามที่มา", () => {
     await u.click(screen.getByRole("button", { name: "เปลี่ยน" }));
     await u.click(screen.getByRole("radio", { name: "การเงิน & โอกาส" }));
     expect(container.textContent).not.toContain("จากแบบทดสอบ");
-    expect(window.location.search).toBe("?t=gac.acp.cpb.bgc.pab.gpa&i=wealth&q=love"); // เก็บ t + q → reload ได้ชุดเดิม ป้ายตัดสินจาก i === q
+    expect(window.location.search).toBe("?t=gac.acp.cpb.bgc.pab.gpa&i=wealth&q=love&r=bypass2"); // เก็บ t + q → reload ได้ชุดเดิม ป้ายตัดสินจาก i === q
     await u.click(screen.getByRole("button", { name: "เปลี่ยน" }));
     await u.click(screen.getByRole("radio", { name: "ความรัก & เสน่ห์" }));
     expect(screen.getByText("จากผลแบบทดสอบของคุณ")).toBeInTheDocument();
@@ -76,10 +78,10 @@ describe("Y6: ป้ายตามที่มา", () => {
     const u = user();
     render(<RingShowcaseClient params={{ ...EMPTY_SHOWCASE_PARAMS, top3: ["garnet", "citrine", "peridot"] }} />);
     expect(screen.getAllByText(/จากแบบทดสอบ/).length).toBe(3);
-    expect(window.location.search).toBe("?g=garnet.citrine.peridot");
+    expect(window.location.search).toBe("?g=garnet.citrine.peridot&r=bypass2");
     await u.click(screen.getByRole("radio", { name: "ความสงบ & การปกป้อง" }));
     expect(screen.queryAllByText(/จากแบบทดสอบ/).length).toBe(0);
-    expect(window.location.search).toBe("?i=calm");
+    expect(window.location.search).toBe("?i=calm&r=bypass2");
   });
   it("เข้าตรง: ไม่มีการ์ดแบบ · มีข้อความเลือกเรื่อง · เลือกเรื่อง → ได้แบบ 1/2/3 ป้าย 'ในเรื่องนี้'", async () => {
     const u = user();
@@ -121,7 +123,7 @@ describe("โหมดเลือกพลอยเอง", () => {
     expect(screen.getByText("โกเมน ทุกเม็ด")).toBeInTheDocument();
     await u.click(gemRow("พลอยเสริม (เม็ดล่าง)").getByRole("radio", { name: "ซิทริน" }));
     expect(screen.getByText("Power + Abundance")).toBeInTheDocument();
-    expect(window.location.search).toBe("?c=garnet.citrine&d=own");
+    expect(window.location.search).toBe("?c=garnet.citrine&d=own&r=bypass2");
   });
   it("Y4: ทั้ง 25 แบบ — ข้อความคู่โผล่เฉพาะคู่ใน GEM_QUIZ_PAIRS · คู่อื่นแสดงรายเม็ดจาก config + หมายเหตุ", async () => {
     const u = user();
@@ -178,7 +180,7 @@ describe("page: key ใหม่ผ่าน page จริง · ราคา�
   it("?price=1&c=...&d=own ไม่เปลี่ยนราคา · c ผิดรูปถูกทิ้ง", async () => {
     const el = await RingShowcasePage({ searchParams: Promise.resolve({ price: "1", c: "garnet.citrine", d: "own" }) });
     render(el);
-    expect(lineMessage()).toContain(`ราคา ${formatPriceThb("bypass2")}`);
+    expect(lineMessage()).toContain(`ราคา ${formatPriceThb("solitaire")}`); // ไม่มี r = แบบเริ่มต้น (มติ 1 ธ.ค. 69)
     cleanup();
     const bad = await RingShowcasePage({ searchParams: Promise.resolve({ c: "cz_white.garnet", d: "own", t: "x", i: "<b>" }) });
     const { container } = render(bad);

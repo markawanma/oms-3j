@@ -84,7 +84,9 @@ describe("QA parser c — Z14 fuzz", () => {
       expect(p.ownSlots, JSON.stringify(c)).toBeNull();
       expect(p.ring).toBe("solitaire");
     }
-    expect(readShowcaseParams({ r: ["solitaire", "bar7"], c: "g" }).ring).not.toBe("solitaire");
+    // r ซ้ำ (array) = ผิด → แบบเริ่มต้น (มติ 1 ธ.ค. 69 = เม็ดเดี่ยว) · ไม่ใช่ bar7 ตัวใดตัวหนึ่ง
+    expect(readShowcaseParams({ r: ["solitaire", "bar7"], c: "g" }).ring).toBe("solitaire");
+    expect(readShowcaseParams({ r: ["bar7", "trinity"], c: "g.a.c" }).ring).not.toBe("bar7");
     expect(readShowcaseParams({ r: "solitaire", price: "1", p: "1", cost: "1" })).toEqual(readShowcaseParams({ r: "solitaire" }));
   });
 });

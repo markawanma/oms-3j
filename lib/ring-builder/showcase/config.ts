@@ -26,7 +26,7 @@ export function showcasePriceThb(id: ShowcaseDesignId): number {
   return SHOWCASE_PRICE_THB_BY_DESIGN[id];
 }
 
-/** pre-order: ทำภายในกี่วัน (TODO_OWNER_LEAD_DAYS: 21 วันใช้กับแบบแถวใหม่เหมือนกันไหม — ตั้งไว้เท่ากันทุกแบบก่อน) */
+/** pre-order: ทำภายในกี่วัน (เม็ดเดี่ยว: เจ้าของยืนยัน 21 วันแล้ว 1 ธ.ค. 69 · TODO_OWNER_LEAD_DAYS: แบบแถวใหม่อื่นยังไม่ยืนยัน — ตั้งไว้เท่ากันทุกแบบก่อน) */
 export const SHOWCASE_LEAD_DAYS = 21;
 
 /** จำนวนชุดพลอยที่ให้เลือก (ชุด 1/2/3 = พลอยอันดับ 1–3 จาก quiz) */
@@ -39,7 +39,7 @@ export const SHOWCASE_PARAM_INTENTION = "i"; // D1.1: เรื่องที�
 export const SHOWCASE_PARAM_OWN = "c"; // D1.1: พลอยที่เลือกเอง <หลัก>.<เสริม>
 export const SHOWCASE_PARAM_DESIGN = "d"; // D1.1: ชุดพลอย 1/2/3/own
 export const SHOWCASE_PARAM_ANSWERED = "q"; // D1.1 BUG-1: เรื่องที่ตอบใน quiz (ใช้ตัดสินป้าย "จากแบบทดสอบ" เมื่อ i ถูกเปลี่ยนแล้ว)
-export const SHOWCASE_PARAM_RING = "r"; // D1.2: แบบแหวน (ไม่ใช้ d ซ้ำ — d = ชุดพลอย) · ไม่มี/ผิด = ไขว้
+export const SHOWCASE_PARAM_RING = "r"; // D1.2: แบบแหวน (ไม่ใช้ d ซ้ำ — d = ชุดพลอย) · ไม่มี/ผิด = เม็ดเดี่ยว (มติ 1 ธ.ค. 69)
 /** ความยาวสูงสุดของค่า param ใดๆ (X1) — t ยาว 23 · g ยาวสุด 3 รหัสเต็ม < 64 */
 export const SHOWCASE_PARAM_MAX_LEN = 64;
 

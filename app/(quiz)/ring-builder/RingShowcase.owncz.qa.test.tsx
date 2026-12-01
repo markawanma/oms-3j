@@ -5,9 +5,11 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { getShowcaseDesign, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS, readShowcaseParams, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, readShowcaseParams, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { formatPriceThb, showcasePriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -181,11 +183,11 @@ describe("QA own-cz - reload + ลิงก์เสีย", () => {
     }
   });
   it("ลิงก์ไขว้: รหัสเต็มเดิมยังใช้ได้ · cz โหลดกลับถูก · ตัวอักษร z / CZ ตัวใหญ่ = ไม่เลือก ไม่ crash", () => {
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "garnet.amethyst", d: "own" })} />);
+    render(<RingShowcaseClient params={readShowcaseParams({ c: "garnet.amethyst", d: "own", r: "bypass2" })} />);
     expect(screen.getAllByRole("radio", { name: "โกเมน", checked: true })).toHaveLength(1);
     cleanup();
     window.history.replaceState(null, "", "/ring-builder");
-    render(<RingShowcaseClient params={readShowcaseParams({ c: "cz.amethyst", d: "own" })} />);
+    render(<RingShowcaseClient params={readShowcaseParams({ c: "cz.amethyst", d: "own", r: "bypass2" })} />);
     expect(screen.getAllByRole("radio", { name: "CZ ขาว", checked: true })).toHaveLength(1);
     expect(url()).toContain("c=cz.amethyst");
     for (const c of ["z.amethyst", "CZ.amethyst", "cz.cz.cz"]) {

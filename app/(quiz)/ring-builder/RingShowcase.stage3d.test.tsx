@@ -6,7 +6,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { getShowcaseDesign, mainIndexes, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS } from "@/lib/ring-builder/showcase/quiz-link";
 import type { GemTint } from "@/lib/ring-builder/viewer/gem-colors";
 import { SHOWCASE_PHOTOS } from "./_assets";
 
@@ -18,6 +18,8 @@ vi.mock("./_assets", async (orig) => {
 });
 import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 const h = vi.hoisted(() => {
   const state = { opts: null as null | { onReady?: () => void; onUnsupported?: (r: string) => void }, failIds: new Set<string>() };

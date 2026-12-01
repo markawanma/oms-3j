@@ -6,11 +6,12 @@
 //    TODO_OWNER_DESIGN_NAME   — ชื่อแบบอีก 7 แบบเป็นชื่อชั่วคราว (เม็ดเดี่ยว = เจ้าของตั้งแล้ว "เม็ดเดี่ยว (1 เม็ด)") (ตาม Yoda/เจ้าของพูดปากเปล่า) · UI ต้องรับชื่อจริงที่ยาวขึ้นได้
 //    TODO_OWNER_SCROLL6_CENTER — ก้นหอย 6 เม็ด: ใช้กฎ 2 เม็ดกลางเหมือนฝังล็อค (TL ตั้งไว้ก่อน)
 //    TODO_OWNER_EXTRA_CZ       — แบบแถวใหม่ไม่มี CZ เล็ก (มติ 9 พ.ย.: พลอยทุกเม็ดในวงขนาดเท่ากัน) · CZ เล็ก 2 เม็ดมีเฉพาะแบบไขว้
-//    TODO_OWNER_SIZES          — ไซซ์แบบแถวใหม่ 50–60 (ไขว้ 55–58 ตามเดิม)
+//    TODO_OWNER_SIZES          — ไซซ์แบบแถวใหม่ 50–60 (ไขว้ 55–58 ตามเดิม) · ยกเว้นเม็ดเดี่ยว: เจ้าของยืนยัน 50–60 แล้ว (1 ธ.ค. 69)
 
 export const SHOWCASE_DESIGN_IDS = ["bypass2", "trinity", "scroll6", "channel4", "channel6", "bar7", "small7", "solitaire"] as const;
 export type ShowcaseDesignId = (typeof SHOWCASE_DESIGN_IDS)[number];
-export const DEFAULT_DESIGN_ID: ShowcaseDesignId = "bypass2";
+// มติเจ้าของ 1 ธ.ค. 69: "เปิดหน้ามาเลือกเม็ดเดี่ยวไว้เลย" — ลิงก์ที่ไม่มี r / r ผิด = เม็ดเดี่ยว (เดิม = ไขว้) · ลิงก์ที่ระบุ r ถูกต้อง (รวม r=bypass2) เปิดแบบนั้นเหมือนเดิม
+export const DEFAULT_DESIGN_ID: ShowcaseDesignId = "solitaire";
 
 export type ShowcaseLayout = { kind: "bypass" } | { kind: "row"; stoneCount: 1 | 3 | 4 | 6 | 7 };
 
@@ -71,14 +72,14 @@ const DESIGN_LIST: readonly ShowcaseDesign[] = [
   rowDesign("channel6", "แหวนฝังล็อค 6 เม็ด", "ฝังล็อค 6 เม็ด", 6), // TODO_OWNER_DESIGN_NAME
   rowDesign("bar7", "แหวนเตย 7 เม็ด", "เตย 7 เม็ด", 7), // TODO_OWNER_DESIGN_NAME
   rowDesign("small7", "แหวนแถวเล็ก 7 เม็ด", "แถวเล็ก 7 เม็ด", 7), // TODO_OWNER_DESIGN_NAME
-  // ชื่อเจ้าของตั้งแล้ว (24 พ.ย. 69 · UAT) — ไม่ใช่ TODO_OWNER_DESIGN_NAME · ราคา/ไซซ์ 50–60/21 วัน ยังเป็นค่าตั้งต้น
+  // ชื่อเจ้าของตั้งแล้ว (24 พ.ย. 69 · UAT) — ไม่ใช่ TODO_OWNER_DESIGN_NAME · ราคา 790 (24 พ.ย.) · ไซซ์ 50–60 + พรีออเดอร์ 21 วัน เจ้าของยืนยันแล้ว (1 ธ.ค. 69)
   rowDesign("solitaire", "เม็ดเดี่ยว (1 เม็ด)", "เม็ดเดี่ยว (1 เม็ด)", 1),
 ];
 
 /**
  * ลำดับการ์ดเลือกแบบ (เจ้าของสั่ง 24 พ.ย. 69): จำนวนเม็ดน้อย→มาก · เท่ากันคงลำดับเดิมใน DESIGN_LIST (Array.sort เสถียรตั้งแต่ ES2019)
  * นับตามที่ลูกค้าเห็นในชื่อ (ownSlotCount: ไขว้ = 2 · แถว = stoneCount) ไม่ใช่ gemSlotCount ที่นับ CZ เล็กของไขว้เป็น 4
- * ⚠️ ลำดับนี้ไม่เกี่ยวกับ "แบบเริ่มต้น" — เริ่มต้นเมื่อไม่มี r = DEFAULT_DESIGN_ID (ไขว้) เสมอ · ห้ามใช้ DESIGNS[0] เป็นค่าเริ่มต้น
+ * ⚠️ ลำดับนี้ไม่เกี่ยวกับ "แบบเริ่มต้น" — เริ่มต้นเมื่อไม่มี r = DEFAULT_DESIGN_ID (เม็ดเดี่ยว · มติ 1 ธ.ค. 69) เสมอ · ห้ามใช้ DESIGNS[0] เป็นค่าเริ่มต้น
  */
 export const DESIGNS: readonly ShowcaseDesign[] = [...DESIGN_LIST].sort((a, b) => ownSlotCount(a) - ownSlotCount(b));
 

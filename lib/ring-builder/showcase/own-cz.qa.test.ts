@@ -47,9 +47,8 @@ describe("QA: c fuzz — ไม่ throw, ไม่ผ่านค่าเพ�
   });
   it("URL ไขว้ byte เดิม (golden)", () => {
     const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: { top: G, bottom: A }, active: "own", recIndex: 1, ring: cross.id });
-    expect(url).toBe(buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: { top: G, bottom: A }, ownSlots: null, active: "own", recIndex: 1 }));
-    expect(url).toContain("c=garnet.amethyst");
-    expect(url).not.toContain("r=");
+    // มติ 1 ธ.ค. 69: ไขว้ไม่ใช่แบบเริ่มต้นแล้ว → เขียน r=bypass2 ต่อท้าย (ส่วนที่เหลือ byte เดิม)
+    expect(url).toBe("/ring-builder?c=garnet.amethyst&d=own&r=bypass2");
   });
 });
 

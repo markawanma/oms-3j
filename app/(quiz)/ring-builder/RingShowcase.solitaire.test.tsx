@@ -8,8 +8,10 @@ import "@testing-library/jest-dom/vitest";
 import { GEM_QUIZ_PAIRS } from "@/lib/gem-quiz/config";
 import { formatPriceThb } from "@/lib/ring-builder/showcase/config";
 import { DESIGNS, getShowcaseDesign, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
-import { EMPTY_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { EMPTY_SHOWCASE_PARAMS as DEFAULT_SHOWCASE_PARAMS, parseTableParam, readShowcaseParams, type IntentionTable, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
 import { RingShowcaseClient } from "./RingShowcaseClient";
+// มติ 1 ธ.ค. 69: แบบเริ่มต้น = เม็ดเดี่ยว — test ชุดนี้ออกแบบมาบนไขว้ จึงระบุ ring=bypass2 ชัดเจน (ไม่ผ่อน assertion)
+const EMPTY_SHOWCASE_PARAMS: import("@/lib/ring-builder/showcase/quiz-link").ShowcaseParams = { ...DEFAULT_SHOWCASE_PARAMS, ring: "bypass2" };
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -172,7 +174,7 @@ describe("ต้องไม่พัง — สลับแบบ/ลิงก�
     await u.click(designRadio(SOL));
     await u.click(designRadio("bypass2"));
     expect(url()).toContain("c=citrine.citrine");
-    expect(url()).not.toContain("r=");
+    expect(url()).toContain("r=bypass2"); // ไขว้ต้องมี r (คำสั่ง TL 1 ธ.ค. 69)
   });
   it("ลิงก์เดิมของ 7 แบบเปิดผลเดิม · ลิงก์ solitaire ?r=solitaire และ ?c=g&d=own&r=solitaire เปิดได้", () => {
     render(<RingShowcaseClient params={readShowcaseParams({ r: SOL })} />);
