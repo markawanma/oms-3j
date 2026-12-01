@@ -47,6 +47,7 @@
 --  migration-traps: ข้อ 1 overload T01a · ข้อ 2/18 grant สี่ชื่อ T01c-T01f · ข้อ 4 NaN T04a/T04c-d (jsonb ไม่มี NaN literal — สตริง "NaN" ตกที่ชนิด) ·
 --    ข้อ 17 (ยิงใส่ข้อมูลจริงทุกแบบ) T06c · ข้อ 19 (updated_at) T06a-c · ข้อ 22 (now คงที่) ใช้ clock_timestamp/pg_sleep ไม่เทียบ now() ·
 --    ข้อ 13 (ด่านว่าง) ราคา null/ขาด key ทดสอบแยกกัน T04a/T04b
+--  isolation (Low-1 security: save ต้อง read committed) : ไฟล์แยก verify-0197-isolation.sql (เปลี่ยน isolation กลางทรานแซกชันของ do-block หลักไม่ได้)
 --  ข้อที่ **ไม่มีเทสต์ครอบใน SQL**: H5 (ชั้นหน้าเว็บ) H9 H16 H17 H18 H19 N1 N3-N6 (ฝั่ง TS) ·
 --    race 2 connection พร้อมกัน (สองคนกดบันทึก/ล็อกแถวรอกัน) — do-block ทรานแซกชันเดียวมีสอง connection ไม่ได้ · T04f พิสูจน์แค่ "เวอร์ชันไม่ตรง = ตก" ไม่พิสูจน์ว่า for update ทำให้คนที่สองเห็นเวอร์ชันใหม่ ·
 --    RSC payload/DOM ไม่มีชื่อแบบที่ปิด (H10 ส่วน client) · mutant (ตัดด่านชั่วคราวแล้วเทสต์ต้องล้ม) ไม่ได้ทำ — ใช้เทสต์เชิงพฤติกรรมตรงๆ แทน

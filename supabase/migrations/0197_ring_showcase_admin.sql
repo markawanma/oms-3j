@@ -304,7 +304,7 @@ create function analytics.rb_showcase_admin(p_shop_id uuid, p_actor uuid)
   returns jsonb
   language plpgsql
   security definer
-  set search_path to 'pg_catalog', 'public', 'analytics', 'pg_temp'
+  set search_path to 'pg_catalog', 'analytics', 'pg_temp'
 as $f$
 begin
   perform analytics.rb_require_office(p_shop_id, p_actor);
@@ -319,7 +319,7 @@ create function analytics.rb_showcase_save(p_shop_id uuid, p_actor uuid, p_expec
   returns jsonb
   language plpgsql
   security definer
-  set search_path to 'pg_catalog', 'public', 'analytics', 'pg_temp'
+  set search_path to 'pg_catalog', 'analytics', 'pg_temp'
 as $f$
 declare
   v_rng        int4range := analytics.rb_size_range();
@@ -353,6 +353,11 @@ declare
   v_after      jsonb := '{}'::jsonb;
 begin
   perform analytics.rb_require_office(p_shop_id, p_actor);
+
+  -- REPEATABLE READ/SERIALIZABLE: snapshot เก่าอาจทำให้เทียบ version/ราคาปัจจุบันผิดแล้วบันทึกทับของใหม่ — ต้อง read committed เท่านั้น
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'บันทึกได้เฉพาะ transaction isolation แบบ read committed' using errcode = '22023', hint = 'isolation';
+  end if;
 
   -- ล็อกทุกแถวของร้านก่อน (เรียงตาม key กัน deadlock) แล้วค่อยอ่าน version — สองคนกดพร้อมกัน คนที่สองรอแล้วเห็น version ใหม่ → stale_version
   perform 1 from analytics.rb_showcase_design d where d.shop_id = p_shop_id order by d.design_key for update;
