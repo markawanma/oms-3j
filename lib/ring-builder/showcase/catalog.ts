@@ -9,7 +9,6 @@ import {
   SAFE_DEFAULT_ID,
   SAFE_DESIGN_DEFAULTS,
   SAFE_DESIGN_ORDER,
-  findShowcaseSpec,
   getShowcaseSpec,
   isShowcaseDesignId,
   type ShowcaseDesign,
@@ -96,7 +95,7 @@ function resolve(c: CatalogDesign): ShowcaseDesign {
 
 /** แบบที่ประกอบแล้วจาก id — id ไม่อยู่ใน catalog (ปิด/นอก whitelist) = undefined (ไม่ throw · ไม่ fallback) */
 export function findCatalogDesign(catalog: ShowcaseCatalog, id: unknown): ShowcaseDesign | undefined {
-  if (!isShowcaseDesignId(id) || findShowcaseSpec(id) === undefined) return undefined;
+  if (!isShowcaseDesignId(id)) return undefined;
   const c = catalog.designs.find((d) => d.id === id);
   return c ? resolve(c) : undefined;
 }

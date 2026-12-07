@@ -4,7 +4,6 @@
 // ล้มทุกทาง (capture null · พิกเซลว่าง · ไม่มี token · toBlob null · เกินเวลา) = { ok:false } ไม่ throw · เกินเวลา = resolve ล้มเลย แต่ compose อาจยังวิ่งอยู่ → onTimeout ส่ง promise "งานจบจริง" ให้ผู้เรียกถือ busy ไว้ (กันซ้อนงาน) · ไม่มี network/storage
 import type { ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import { catalogPriceThb } from "@/lib/ring-builder/showcase/catalog";
-import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import type { ShowcaseLineInput } from "@/lib/ring-builder/showcase/line-message";
 import { buildShowcaseLineMessage } from "@/lib/ring-builder/showcase/line-message";
 import { buildShowcaseDetailRows } from "@/lib/ring-builder/showcase/detail-rows";
@@ -56,7 +55,7 @@ export function makeSaveImage(args: MakeImageArgs): Promise<MakeImageResult> {
   const pixels = rgba;
   // ไม่มีราคา (safe): ตัดแถวราคา + ไม่วาดบรรทัด "ราคา ณ วันที่" — ภาพที่เก็บไว้ต้องไม่มีทั้งตัวเลขและข้อความที่อ้างว่ามีราคา
   const hasPrice = catalogPriceThb(args.catalog, args.input.designId) !== null;
-  const detail = hasPrice ? rows : rows.filter((r) => r.label !== SHOWCASE_COPY.summaryPrice);
+  const detail = hasPrice ? rows : rows.filter((r) => r.kind !== "price");
 
   let theme: SaveTheme;
   try {
