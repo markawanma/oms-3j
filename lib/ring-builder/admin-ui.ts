@@ -2,15 +2,16 @@
 // ห้ามคำนวณเงินที่นี่: ฟังก์ชันที่แตะตัวเลขเงินมีแค่ "จัดรูปแสดงผล" · ตัวเลขทุกตัวมาจาก action/DB
 import type { CoverageReason, HiddenReason } from "./admin-types";
 
-export type RingAdminTab = "gems" | "designs" | "verify";
+export type RingAdminTab = "gems" | "designs" | "verify" | "showcase";
 export const RING_ADMIN_TABS: readonly { key: RingAdminTab; label: string }[] = [
   { key: "gems", label: "พลอย (ราคาขาย)" },
   { key: "designs", label: "แบบแหวน" },
   { key: "verify", label: "ตรวจรหัสสั่งทำ" },
+  { key: "showcase", label: "หน้าแบบของ 3J" },
 ];
 
 export function parseRingTab(v: string | undefined): RingAdminTab {
-  return v === "designs" || v === "verify" ? v : "gems";
+  return v === "designs" || v === "verify" || v === "showcase" ? v : "gems";
 }
 
 /** รหัสผิดพลาดของ DB (hint) → ข้อความไทย · ครอบทั้งรหัสที่ server แปลแล้วและรหัสที่ server ยังไม่แปล (ไม่รู้จัก = ใช้ข้อความที่ action ส่งมา) */
@@ -95,4 +96,45 @@ export function parseWholeThb(input: string, max: number): number | null {
 /** ประกอบสตริงขนาด "กว้าง×ยาว" จาก 2 ช่อง — server แปลงเป็น mm100 เอง */
 export function composeSize(w: string, h: string): string {
   return `${w.trim()}×${h.trim()}`;
+}
+
+// ---------------------------------------------------------------------------
+// หน้าแบบของ 3J (rb_showcase_save · 0197) — hint ใช้ชื่อซ้ำกับ 0196 แต่ความหมายต่าง (เช่น size_invalid = ไซซ์แหวน ไม่ใช่มม.พลอย) จึงแยกตารางของตัวเอง
+// ครบทุก hint ที่ 0197 ยกได้ (showcase.admin-messages.test.ts อ่านไฟล์ migration แล้วเทียบ) · ไม่รู้จัก = null (ผู้เรียกใช้ข้อความกลาง)
+// ---------------------------------------------------------------------------
+const SHOWCASE_RELOAD = "ข้อมูลที่ส่งไปไม่ครบ/ผิดรูป (ไม่ใช่ความผิดของคุณ) — โหลดหน้าใหม่แล้วลองอีกครั้ง ถ้ายังเป็น แจ้งทีมพัฒนา";
+export const SHOWCASE_ERROR_MESSAGES: Record<string, string> = {
+  stale_version: "มีคนบันทึกหน้านี้ไปก่อนแล้ว — ยังไม่มีอะไรถูกบันทึกจากคุณ",
+  version_required: "หน้านี้โหลดไม่สมบูรณ์ กรุณาโหลดหน้าใหม่",
+  big_change_unconfirmed: "ราคาเปลี่ยนมากผิดปกติ ต้องติ๊กยืนยันก่อนบันทึก",
+  price_invalid: "ราคาไม่ถูกต้อง — ต้องเป็นเลขจำนวนเต็ม ฿100–฿100,000",
+  size_invalid: "ไซซ์ต้องอยู่ระหว่าง 45–68",
+  size_order_invalid: "ไซซ์ต่ำสุดต้องไม่เกินไซซ์สูงสุด",
+  lead_invalid: "ระยะทำต้องเป็นจำนวนวัน 1–120",
+  name_invalid: "ชื่อไม่ถูกต้อง (ยาวเกิน/สั้นเกิน/มีอักขระซ่อน) — ลบแล้วพิมพ์ใหม่ ไม่วางจากที่อื่น",
+  short_name_invalid: "ชื่อสั้นไม่ถูกต้อง (1–20 ตัวอักษร / มีอักขระซ่อน)",
+  none_enabled: "ต้องเปิดอย่างน้อย 1 แบบ",
+  default_invalid: "ต้องมีแบบเริ่มต้นพอดี 1 แบบ",
+  default_disabled: "แบบเริ่มต้นต้องเป็นแบบที่เปิดอยู่",
+  rb_showcase_set_invalid: "ชุดแบบไม่ถูกต้อง (ต้องเปิดอย่างน้อย 1 แบบ และมีแบบเริ่มต้น 1 แบบที่เปิดอยู่)",
+  sort_invalid: SHOWCASE_RELOAD,
+  flag_invalid: SHOWCASE_RELOAD,
+  item_invalid: SHOWCASE_RELOAD,
+  items_invalid: SHOWCASE_RELOAD,
+  unknown_key: SHOWCASE_RELOAD,
+  duplicate_key: SHOWCASE_RELOAD,
+  missing_key: SHOWCASE_RELOAD,
+  isolation: SHOWCASE_RELOAD,
+  invalid: SHOWCASE_RELOAD,
+  immutable: SHOWCASE_RELOAD,
+  not_found: "ยังไม่พบข้อมูลหน้าแบบของร้านนี้ — แจ้งทีมพัฒนา",
+  rb_actor_forbidden: "สิทธิ์ไม่พอ — เฉพาะเจ้าของร้าน/แอดมินแก้ได้",
+  actor_required: "ต้องเข้าสู่ระบบก่อนทำรายการ",
+};
+/** บันทึกแล้วแต่ไม่รู้ผล (timeout/เน็ตหลุด/error ไม่มี hint) — ห้ามบอกว่าไม่สำเร็จ และห้ามให้กดซ้ำเงียบๆ */
+export const SHOWCASE_UNKNOWN_OUTCOME = "ไม่แน่ใจว่าบันทึกแล้วหรือไม่ — กดโหลดค่าล่าสุดมาตรวจก่อน อย่าบันทึกซ้ำ";
+
+export function showcaseErrorText(code: string | undefined | null, fallback?: string): string {
+  if (code && Object.hasOwn(SHOWCASE_ERROR_MESSAGES, code)) return SHOWCASE_ERROR_MESSAGES[code];
+  return fallback && fallback.trim() !== "" ? fallback : GENERIC_ERROR;
 }

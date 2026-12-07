@@ -59,6 +59,7 @@ describe("ตัวจัดรูป/pre-check", () => {
   it("parseRingTab ไม่รู้จัก → gems", () => {
     expect(parseRingTab("designs")).toBe("designs");
     expect(parseRingTab("verify")).toBe("verify");
+    expect(parseRingTab("showcase")).toBe("showcase");
     expect(parseRingTab("nope")).toBe("gems");
     expect(parseRingTab(undefined)).toBe("gems");
   });

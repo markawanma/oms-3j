@@ -18,6 +18,10 @@ import { readErrorCode } from "@/lib/supabase/postgrest-error";
 import { MAX_BYTES, MD_MAX_PX, JOB_PHOTO_DIM_SLACK_PX } from "@/lib/images/constants";
 import { cleanJpegForStorage, extractJpegDimensions, looksLikeJpeg } from "@/lib/images/server";
 import { adminRpc, checkCodeText, mapAdminCatalog } from "@/lib/ring-builder/admin-server";
+import { SHOWCASE_UNKNOWN_OUTCOME, showcaseErrorText } from "@/lib/ring-builder/admin-ui";
+import { revalidateShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog-server";
+import { checkSaveInput, toRpcItems, toShowcasePayload } from "@/lib/ring-builder/showcase/admin-server";
+import type { ShowcaseAdminPayload, ShowcaseSaveInput, ShowcaseSaveResult } from "@/lib/ring-builder/showcase/admin-types";
 import type { AdminCatalog, CodeCheckResult } from "@/lib/ring-builder/admin-types";
 import { MAX_BODY_PRICE_THB, MAX_DESIGN_NO, MAX_OFFER_PRICE_THB, RING_BUILDER_BUCKET, SORT_MAX, SORT_MIN } from "@/lib/ring-builder/config";
 import { parseStoneSize } from "@/lib/ring-builder/mm";
@@ -295,3 +299,49 @@ export async function checkRingCode(text: string): Promise<RingActionResult<Code
   return { ok: true, data: await checkCodeText(text) };
 }
 
+
+// ---------------------------------------------------------------------------
+// หน้าแบบของ 3J (D2 P3 · 0197) — แท็บ ?tab=showcase · ราคา/ไซซ์/lead/เปิดปิด/ลำดับ/แบบเริ่มต้น ของ 8 แบบสำเร็จรูปที่ลูกค้าเห็นที่ /ring-builder
+// 🔴 revalidateShowcaseCatalog() เรียกที่นี่ที่เดียว "หลัง rb_showcase_save สำเร็จและมีการเปลี่ยนจริง" — ห้ามย้าย/re-export ไปไฟล์ "use server" อื่น
+// ผลล้มเหลว: code = hint ของ DB (ข้อความไทยจาก SHOWCASE_ERROR_MESSAGES) · ไม่มี hint (timeout/เน็ตหลุด) = code "unknown_outcome" (ไม่แน่ใจว่าบันทึกแล้วหรือไม่)
+// ---------------------------------------------------------------------------
+export async function getShowcaseAdmin(): Promise<RingActionResult<ShowcaseAdminPayload>> {
+  if (!isOwnerOrAdmin(await getEffectiveRole())) {
+    return { ok: false, error: NOT_ALLOWED };
+  }
+  if (!(await sessionOk())) return { ok: false, error: LOGIN_FIRST };
+  const r = await adminRpc<unknown>("rb_showcase_admin", {});
+  if (!r.ok) return r.code ? { ok: false, error: showcaseErrorText(r.code), code: r.code } : r;
+  const m = await toShowcasePayload(r.data);
+  return m ? { ok: true, data: m } : { ok: false, error: "โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง" };
+}
+
+export async function saveShowcaseSet(input: ShowcaseSaveInput): Promise<RingActionResult<ShowcaseSaveResult>> {
+  if (!isOwnerOrAdmin(await getEffectiveRole())) {
+    return { ok: false, error: NOT_ALLOWED };
+  }
+  if (!(await sessionOk())) return { ok: false, error: LOGIN_FIRST };
+  const shape = checkSaveInput(input);
+  if (shape === "unknown_key") return { ok: false, error: showcaseErrorText("unknown_key"), code: "unknown_key" };
+  if (shape !== null) return bad();
+  const r = await adminRpc<unknown>("rb_showcase_save", { p_expected_version: input.expectedVersion, p_items: toRpcItems(input), p_confirm_big_change: input.confirmBigChange === true });
+  if (!r.ok) {
+    if (r.code) return { ok: false, error: showcaseErrorText(r.code), code: r.code };
+    return { ok: false, error: SHOWCASE_UNKNOWN_OUTCOME, code: "unknown_outcome" };
+  }
+  const payload = await toShowcasePayload(r.data);
+  const changed = typeof r.data === "object" && r.data !== null && (r.data as Raw).changed === true;
+  // DB บันทึกแล้ว แต่ผลตอบกลับอ่านไม่ได้ = ไม่แน่ใจว่าหน้าตรงกับ DB → ให้โหลดใหม่ (ไม่รายงานว่าล้มเหลว)
+  if (!payload) return { ok: false, error: SHOWCASE_UNKNOWN_OUTCOME, code: "unknown_outcome" };
+  let revalidated = true;
+  if (changed) {
+    try {
+      revalidateShowcaseCatalog();
+      revalidatePath("/ring-builder");
+      revalidatePath("/catalog/ring-builder");
+    } catch {
+      revalidated = false; // DB สำเร็จแล้ว — หน้าลูกค้าตามทันภายใน ≤ 60 วิ (เพดาน cache)
+    }
+  }
+  return { ok: true, data: { payload, changed, revalidated } };
+}

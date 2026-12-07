@@ -1,9 +1,9 @@
 "use client";
 
-// หลังบ้านออกแบบแหวน (/catalog/ring-builder) — 3 แท็บ: พลอย (ราคาขาย) · แบบแหวน · ตรวจรหัสสั่งทำ · แท็บเก็บใน ?tab=
+// หลังบ้านออกแบบแหวน (/catalog/ring-builder) — 4 แท็บ: พลอย (ราคาขาย) · แบบแหวน · ตรวจรหัสสั่งทำ · หน้าแบบของ 3J · แท็บเก็บใน ?tab=
 // ข้อมูลแคตตาล็อกโหลดจาก server ครั้งแรก · หลังแก้ทุกครั้งเรียก getRingBuilderAdmin ใหม่ (ไม่มีสูตรเงินฝั่ง client)
 // แท็บ "ตรวจรหัส" ไม่พึ่งแคตตาล็อก — ใช้ได้แม้โหลดแคตตาล็อกไม่สำเร็จ
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { ErrorBanner, ErrorState } from "@/components/ui/ErrorState";
 import { getRingBuilderAdmin } from "@/lib/actions/ring-builder";
@@ -13,6 +13,7 @@ import type { RingAdminTab } from "@/lib/ring-builder/admin-ui";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DesignsTab } from "./DesignsTab";
 import { GemsTab } from "./GemsTab";
+import { ShowcaseTab } from "./ShowcaseTab";
 import { VerifyTab } from "./VerifyTab";
 
 export function RingBuilderAdminClient({ initial, initialError, initialTab }: { initial: AdminCatalog | null; initialError: string | null; initialTab: RingAdminTab }) {
@@ -20,6 +21,11 @@ export function RingBuilderAdminClient({ initial, initialError, initialTab }: { 
   const [catalog, setCatalog] = useState<AdminCatalog | null>(initial);
   const [error, setError] = useState<string | null>(initialError);
   const [loading, setLoading] = useState(false);
+  // แท็บ "หน้าแบบของ 3J" มีค่าที่ยังไม่บันทึก — สลับแท็บแล้ว unmount ค่าจะหาย (ux §3.8)
+  const showcaseDirty = useRef(false);
+  const onShowcaseDirty = useCallback((d: boolean) => {
+    showcaseDirty.current = d;
+  }, []);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -37,6 +43,7 @@ export function RingBuilderAdminClient({ initial, initialError, initialTab }: { 
   }, []);
 
   function select(t: RingAdminTab) {
+    if (t !== tab && tab === "showcase" && showcaseDirty.current && !window.confirm("ยังไม่ได้บันทึก — ออกแล้วค่าที่แก้จะหาย")) return;
     setTab(t);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
@@ -83,6 +90,8 @@ export function RingBuilderAdminClient({ initial, initialError, initialTab }: { 
         <div role="tabpanel" id={`rb-panel-${tab}`} aria-labelledby={`rb-tab-${tab}`} aria-busy={loading}>
           {tab === "verify" ? (
             <VerifyTab />
+          ) : tab === "showcase" ? (
+            <ShowcaseTab onDirtyChange={onShowcaseDirty} />
           ) : catalog === null ? (
             error === null || loading ? (
               <div role="status" aria-label="กำลังโหลด" className="space-y-2">

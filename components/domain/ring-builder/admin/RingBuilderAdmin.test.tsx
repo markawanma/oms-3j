@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// หลังบ้านออกแบบแหวน: 3 แท็บ · ฟอร์มขนาด 2 ช่อง · ป้ายล็อก · error code → ไทย · ค่าที่กรอกไม่หายเมื่อ error · ปิดทรง/แก้ราคาต้องยืนยัน
+// หลังบ้านออกแบบแหวน: 4 แท็บ · ฟอร์มขนาด 2 ช่อง · ป้ายล็อก · error code → ไทย · ค่าที่กรอกไม่หายเมื่อ error · ปิดทรง/แก้ราคาต้องยืนยัน
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -48,11 +48,11 @@ beforeEach(() => {
 });
 
 describe("โครงหน้า + แท็บ", () => {
-  it("มี 3 แท็บ ตามจอ · สลับด้วยการกด · ?tab= อัปเดต", async () => {
+  it("มี 4 แท็บ ตามจอ · สลับด้วยการกด · ?tab= อัปเดต", async () => {
     const u = userEvent.setup();
     mount();
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs).toEqual(["พลอย (ราคาขาย)", "แบบแหวน", "ตรวจรหัสสั่งทำ"]);
+    expect(tabs).toEqual(["พลอย (ราคาขาย)", "แบบแหวน", "ตรวจรหัสสั่งทำ", "หน้าแบบของ 3J"]);
     expect(screen.getByRole("tab", { name: "พลอย (ราคาขาย)" })).toHaveAttribute("aria-selected", "true");
     await u.click(screen.getByRole("tab", { name: "แบบแหวน" }));
     expect(screen.getByRole("heading", { name: "แบบแหวน", level: 2 })).toBeInTheDocument();
