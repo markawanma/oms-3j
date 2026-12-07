@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SHOWCASE_ERROR_MESSAGES, SHOWCASE_UNKNOWN_OUTCOME, showcaseErrorText } from "../admin-ui";
+import { SHOWCASE_ERROR_MESSAGES, SHOWCASE_RELOAD, SHOWCASE_RELOAD_CODES, SHOWCASE_UNKNOWN_OUTCOME, showcaseErrorText } from "../admin-ui";
 import { SHOWCASE_UNCONFIRMED_SEED, hasTemporaryName } from "./admin-unconfirmed";
 import { SHOWCASE_DESIGN_IDS } from "./designs";
 
@@ -28,6 +28,16 @@ describe("hint ทุกตัวใน 0197 มีข้อความไท�
     expect(showcaseErrorText(null)).toMatch(THAI);
   });
   it("ไม่แน่ใจผล: บอกให้โหลดมาตรวจและห้ามบันทึกซ้ำ", () => expect(SHOWCASE_UNKNOWN_OUTCOME).toMatch(/โหลดค่าล่าสุด.*อย่าบันทึกซ้ำ/));
+});
+
+describe("รายการ hint ที่ต้องโหลดใหม่ (แหล่งเดียว)", () => {
+  it("ทุก hint ที่ map เป็นข้อความ reload อยู่ในรายการ · ทุกรหัสในรายการมีข้อความ", () => {
+    for (const [k, v] of Object.entries(SHOWCASE_ERROR_MESSAGES)) if (v === SHOWCASE_RELOAD) expect(SHOWCASE_RELOAD_CODES.has(k), k).toBe(true);
+    for (const k of SHOWCASE_RELOAD_CODES) expect(Object.hasOwn(SHOWCASE_ERROR_MESSAGES, k), k).toBe(true);
+  });
+  it("hint ที่ผู้ใช้แก้เองได้ ไม่อยู่ในรายการ", () => {
+    for (const k of ["price_invalid", "name_invalid", "stale_version", "big_change_unconfirmed", "none_enabled"]) expect(SHOWCASE_RELOAD_CODES.has(k), k).toBe(false);
+  });
 });
 
 describe("ชื่อชั่วคราวจาก seed (ไม่เดา)", () => {

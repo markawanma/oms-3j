@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getShowcaseAdmin, saveShowcaseSet } from "@/lib/actions/ring-builder";
-import { SHOWCASE_UNKNOWN_OUTCOME, showcaseErrorText } from "@/lib/ring-builder/admin-ui";
+import { SHOWCASE_RELOAD_CODES, SHOWCASE_UNKNOWN_OUTCOME, showcaseErrorText } from "@/lib/ring-builder/admin-ui";
 import {
   SET_ISSUE_MSG, diffSet, hasRowErrors, mergeAfterStale, sortedRows, swapSort, toDraft, toSaveItem, validateRow, validateSet,
   type DraftRow, type MergeConflict, type RowErrors,
@@ -30,8 +30,6 @@ type Banner =
   | { kind: "error"; text: string; reload: boolean }
   | { kind: "unknown"; text: string };
 
-/** hint ที่ต้องโหลดใหม่ถึงจะแก้ได้ (ไม่ใช่ความผิดของผู้ใช้) */
-const RELOAD_CODES = new Set(["version_required", "sort_invalid", "flag_invalid", "item_invalid", "items_invalid", "unknown_key", "duplicate_key", "missing_key", "isolation", "invalid", "immutable", "not_found"]);
 
 const FIELD_LABEL: Record<string, string> = { name: "ชื่อ", shortName: "ชื่อสั้น", price: "ราคา", size: "ไซซ์", lead: "ระยะทำ", enabled: "เปิด/ปิด", isDefault: "แบบเริ่มต้น", sort: "ลำดับ" };
 
@@ -175,7 +173,6 @@ export function ShowcaseTab({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
   };
   const jumpToError = () => {
     if (!firstError) return;
-    const r = draft.find((x) => x.key === firstError.key);
     const e = errorsByKey.get(firstError.key) ?? {};
     setTouched((t) => {
       const n = new Set(t);
@@ -187,7 +184,6 @@ export function ShowcaseTab({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
       el?.focus();
       el?.scrollIntoView?.({ block: "center" });
     });
-    void r;
   };
 
   /** โหลดค่าล่าสุดแล้วคงที่ผู้ใช้แก้ไว้ (stale_version · ไม่แน่ใจว่าบันทึกแล้วหรือไม่) */
@@ -252,8 +248,8 @@ export function ShowcaseTab({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
       } else {
         setConfirmOpen(false);
         if (res.code === "rb_actor_forbidden") setForbidden(true);
-        setBanner({ kind: "error", text: showcaseErrorText(res.code, res.error), reload: res.code !== undefined && RELOAD_CODES.has(res.code) });
-        if (res.code && !RELOAD_CODES.has(res.code)) requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.scrollIntoView?.({ block: "center" }));
+        setBanner({ kind: "error", text: showcaseErrorText(res.code, res.error), reload: res.code !== undefined && SHOWCASE_RELOAD_CODES.has(res.code) });
+        if (res.code && !SHOWCASE_RELOAD_CODES.has(res.code)) requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.scrollIntoView?.({ block: "center" }));
       }
     } catch {
       // เรียก action ไม่ถึง/โยน — ไม่รู้ผล

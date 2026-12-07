@@ -102,7 +102,7 @@ export function composeSize(w: string, h: string): string {
 // หน้าแบบของ 3J (rb_showcase_save · 0197) — hint ใช้ชื่อซ้ำกับ 0196 แต่ความหมายต่าง (เช่น size_invalid = ไซซ์แหวน ไม่ใช่มม.พลอย) จึงแยกตารางของตัวเอง
 // ครบทุก hint ที่ 0197 ยกได้ (showcase.admin-messages.test.ts อ่านไฟล์ migration แล้วเทียบ) · ไม่รู้จัก = null (ผู้เรียกใช้ข้อความกลาง)
 // ---------------------------------------------------------------------------
-const SHOWCASE_RELOAD = "ข้อมูลที่ส่งไปไม่ครบ/ผิดรูป (ไม่ใช่ความผิดของคุณ) — โหลดหน้าใหม่แล้วลองอีกครั้ง ถ้ายังเป็น แจ้งทีมพัฒนา";
+export const SHOWCASE_RELOAD = "ข้อมูลที่ส่งไปไม่ครบ/ผิดรูป (ไม่ใช่ความผิดของคุณ) — โหลดหน้าใหม่แล้วลองอีกครั้ง ถ้ายังเป็น แจ้งทีมพัฒนา";
 export const SHOWCASE_ERROR_MESSAGES: Record<string, string> = {
   stale_version: "มีคนบันทึกหน้านี้ไปก่อนแล้ว — ยังไม่มีอะไรถูกบันทึกจากคุณ",
   version_required: "หน้านี้โหลดไม่สมบูรณ์ กรุณาโหลดหน้าใหม่",
@@ -131,6 +131,8 @@ export const SHOWCASE_ERROR_MESSAGES: Record<string, string> = {
   rb_actor_forbidden: "สิทธิ์ไม่พอ — เฉพาะเจ้าของร้าน/แอดมินแก้ได้",
   actor_required: "ต้องเข้าสู่ระบบก่อนทำรายการ",
 };
+/** hint ที่แก้ได้ด้วยการโหลดหน้าใหม่ (ไม่ใช่ความผิดของผู้ใช้) — แหล่งเดียว: ครอบทุกรหัสที่ map เป็น SHOWCASE_RELOAD + version_required/not_found (test ล็อก) */
+export const SHOWCASE_RELOAD_CODES: ReadonlySet<string> = new Set(["version_required", "sort_invalid", "flag_invalid", "item_invalid", "items_invalid", "unknown_key", "duplicate_key", "missing_key", "isolation", "invalid", "immutable", "not_found"]);
 /** บันทึกแล้วแต่ไม่รู้ผล (timeout/เน็ตหลุด/error ไม่มี hint) — ห้ามบอกว่าไม่สำเร็จ และห้ามให้กดซ้ำเงียบๆ */
 export const SHOWCASE_UNKNOWN_OUTCOME = "ไม่แน่ใจว่าบันทึกแล้วหรือไม่ — กดโหลดค่าล่าสุดมาตรวจก่อน อย่าบันทึกซ้ำ";
 
