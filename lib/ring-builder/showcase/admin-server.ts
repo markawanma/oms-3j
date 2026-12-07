@@ -1,7 +1,7 @@
 // lib/ring-builder/showcase/admin-server.ts — ฝั่ง server ของแท็บ "หน้าแบบของ 3J" (D2 P3) · ไม่ใช่ "use server" (ไม่เป็น endpoint)
 //  - toShowcasePayload(): payload ดิบจาก RPC → ShowcaseAdminPayload · แปลง actor uuid → ป้ายผู้บันทึก (ไม่ส่ง uuid ไป client)
 //  - checkSaveInput(): รูปร่าง input ก่อนถึง DB (ชนิด/จำนวน/key) · ค่าในช่วงไหนเป็นหน้าที่ DB
-// 🔴 ห้าม log ค่า/ข้อผิดพลาดทั้งก้อน (PII) · ห้าม re-export revalidateShowcaseCatalog ไปไฟล์ "use server"
+// 🔴 ห้าม log ค่า/ข้อผิดพลาดทั้งก้อน (PII) · ห้าม re-export ฟังก์ชัน revalidate ของ catalog ไปไฟล์ "use server"
 import "server-only";
 import { getServiceClient } from "@/lib/supabase/server";
 import { cpLength, isInt, isObj } from "../util";
