@@ -331,8 +331,7 @@ export async function saveShowcaseSet(input: ShowcaseSaveInput): Promise<RingAct
   }
   const payload = await toShowcasePayload(r.data);
   const changed = typeof r.data === "object" && r.data !== null && (r.data as Raw).changed === true;
-  // DB บันทึกแล้ว แต่ผลตอบกลับอ่านไม่ได้ = ไม่แน่ใจว่าหน้าตรงกับ DB → ให้โหลดใหม่ (ไม่รายงานว่าล้มเหลว)
-  if (!payload) return { ok: false, error: SHOWCASE_UNKNOWN_OUTCOME, code: "unknown_outcome" };
+  // DB เปลี่ยนแล้ว (changed) ต้อง revalidate เสมอ แม้ผลตอบกลับอ่านไม่ได้ — หน้าลูกค้าต้องตามทัน
   let revalidated = true;
   if (changed) {
     try {
@@ -343,5 +342,7 @@ export async function saveShowcaseSet(input: ShowcaseSaveInput): Promise<RingAct
       revalidated = false; // DB สำเร็จแล้ว — หน้าลูกค้าตามทันภายใน ≤ 60 วิ (เพดาน cache)
     }
   }
+  // ผลตอบกลับอ่านไม่ได้ = ไม่แน่ใจว่าหน้าตรงกับ DB → ให้โหลดใหม่ (ไม่รายงานว่าล้มเหลว)
+  if (!payload) return { ok: false, error: SHOWCASE_UNKNOWN_OUTCOME, code: "unknown_outcome" };
   return { ok: true, data: { payload, changed, revalidated } };
 }

@@ -120,6 +120,19 @@ describe("saveShowcaseSet", () => {
     const res = await saveShowcaseSet(input());
     expect(!res.ok && res.code).toBe("unknown_outcome");
   });
+  it("changed=true แต่ payload อ่านไม่ได้ → ยัง revalidate แล้วคืน unknown_outcome", async () => {
+    rpc.mockResolvedValue({ data: { ok: true, changed: true }, error: null });
+    const res = await saveShowcaseSet(input());
+    expect(!res.ok && res.code).toBe("unknown_outcome");
+    expect(revalidateTag).toHaveBeenCalledTimes(1);
+  });
+  it("changed=false + payload อ่านไม่ได้ / RPC error → ไม่ revalidate", async () => {
+    rpc.mockResolvedValue({ data: { ok: true, changed: false }, error: null });
+    expect((await saveShowcaseSet(input())).ok).toBe(false);
+    rpc.mockResolvedValue({ data: null, error: { code: "57014", message: "t" } });
+    expect((await saveShowcaseSet(input())).ok).toBe(false);
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
   it("ส่ง confirmBigChange=true → ส่ง p_confirm_big_change=true", async () => {
     rpc.mockResolvedValue({ data: rawPayload(), error: null });
     await saveShowcaseSet(input({ confirmBigChange: true }));

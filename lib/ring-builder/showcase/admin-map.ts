@@ -32,13 +32,18 @@ function mapDesign(r: unknown): ShowcaseAdminDesign | null {
   };
 }
 
+/** ฟิลด์ที่ประวัติแสดงได้ (ตรง FIELD_LABEL ใน admin-audit) — ฟิลด์อื่นใน before/after ไม่ส่งไป client */
+export const AUDIT_FIELDS: readonly string[] = ["name", "short_name", "price_thb", "size_min", "size_max", "lead_days", "is_enabled", "is_default", "sort"];
+
 function mapChangeSet(v: unknown): Record<string, Record<string, unknown>> | null | undefined {
   if (v === null) return null;
   if (!isObj(v)) return undefined;
   const out: Record<string, Record<string, unknown>> = {};
   for (const [k, val] of Object.entries(v)) {
     if (!isObj(val)) return undefined;
-    out[k] = val;
+    const kept: Record<string, unknown> = {};
+    for (const f of AUDIT_FIELDS) if (Object.hasOwn(val, f)) kept[f] = val[f];
+    out[k] = kept;
   }
   return out;
 }

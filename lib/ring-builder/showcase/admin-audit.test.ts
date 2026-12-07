@@ -48,6 +48,12 @@ describe("mapShowcaseAdmin fail closed", () => {
     ["audit ผิดรูป", { ...ok, audit: [{ id: "x" }] }],
     ["null", null],
   ])("%s → null ทั้งก้อน", (_n, raw) => expect(mapShowcaseAdmin(raw)).toBeNull());
+  it("audit before/after: ฟิลด์แปลกถูกตัด เหลือเฉพาะ allowlist", () => {
+    const m = mapShowcaseAdmin({ ...ok, audit: [{ id: 1, actor: null, action: "save", created_at: "t", before: { a: { price_thb: 1, secret: "x", updated_by: "u" } }, after: { a: { price_thb: 2, cost: 9 } } }] });
+    expect(m?.audit[0].before).toEqual({ a: { price_thb: 1 } });
+    expect(m?.audit[0].after).toEqual({ a: { price_thb: 2 } });
+    expect(JSON.stringify(m)).not.toMatch(/secret|updated_by|cost/);
+  });
   it("ไม่ spread — field แปลกจาก DB ไม่หลุดออกไป", () => {
     const m = mapShowcaseAdmin({ ...ok, designs: [{ ...d, secret: "x" }] });
     expect(JSON.stringify(m)).not.toContain("secret");
