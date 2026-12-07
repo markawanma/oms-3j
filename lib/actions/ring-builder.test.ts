@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({ getServiceClient: () => ({ schema: () 
 vi.mock("@/lib/dev/context", () => ({ getDevShopId: () => "00000000-0000-0000-0000-000000000001" }));
 vi.mock("@/lib/auth/role", () => ({ getEffectiveRole: () => role() }));
 vi.mock("@/lib/auth/session", () => ({ getSessionUser: () => sessionUser(), requireSessionIfGateOn: () => requireSession() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 
 import { revalidatePath } from "next/cache";
 import * as actions from "./ring-builder";
@@ -54,6 +54,8 @@ const CALLS: [string, () => Promise<unknown>][] = [
   ["uploadRingCardImage", () => actions.uploadRingCardImage(fd())],
   ["clearRingCardImage", () => actions.clearRingCardImage(UUID)],
   ["checkRingCode", () => actions.checkRingCode("3JR-AAAAA")],
+  ["getShowcaseAdmin", () => actions.getShowcaseAdmin()],
+  ["saveShowcaseSet", () => actions.saveShowcaseSet({ expectedVersion: 1, confirmBigChange: false, items: [] })],
 ];
 
 describe("ปฏิเสธผู้ที่ไม่ใช่ owner/admin ทุก action (ไม่แตะ DB)", () => {

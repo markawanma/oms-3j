@@ -38,6 +38,7 @@ export function formatAuditEntry(e: ShowcaseAuditEntry): string[] {
     for (const f of Object.keys(a)) {
       const label = FIELD_LABEL[f];
       if (label === undefined) out.push(`มีการแก้ฟิลด์ ${f} ของ ${nameOf(k)}`);
+      else if (f === "name") out.push(`ชื่อ ${show(f, b[f])} → ${show(f, a[f])}`);
       else if (f === "is_enabled") out.push(`${a[f] === true ? "เปิด" : "ปิด"}แบบ ${nameOf(k)}`);
       else if (f === "is_default") out.push(a[f] === true ? `ตั้ง ${nameOf(k)} เป็นแบบเริ่มต้น` : `เลิกเป็นแบบเริ่มต้น: ${nameOf(k)}`);
       else out.push(`${label} ${nameOf(k)} ${show(f, b[f])} → ${show(f, a[f])}`);
