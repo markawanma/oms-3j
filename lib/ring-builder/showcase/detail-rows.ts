@@ -14,6 +14,8 @@ export interface ShowcaseDetailRow {
   value: string;
   /** มี = แถวนี้ได้ปุ่ม "แก้" ที่พาไปหัวข้อนั้น (แถวเดียวต่อกลุ่ม) */
   editTarget: ShowcaseEditTarget | null;
+  /** "price" = แถวราคา (ภาพบันทึกรูปตัดทิ้งเมื่อไม่มีราคา — กรองด้วย kind ไม่เทียบข้อความ label) */
+  kind: "price" | "info";
 }
 
 /**
@@ -40,7 +42,7 @@ export function buildShowcaseDetailRows(input: ShowcaseLineInput, catalog: Showc
             [roleSubLabel(design), resolved?.subLabel ?? "—"],
           ];
 
-  const row = (label: string, value: string, editTarget: ShowcaseEditTarget | null = null): ShowcaseDetailRow => ({ label, value, editTarget });
+  const row = (label: string, value: string, editTarget: ShowcaseEditTarget | null = null, kind: ShowcaseDetailRow["kind"] = "info"): ShowcaseDetailRow => ({ label, value, editTarget, kind });
   return [
     row(SHOWCASE_COPY.summaryDesign, design.name, "design"),
     row(SHOWCASE_COPY.summaryGems, resolved?.gemsLine ?? "—", "gems"),
@@ -48,6 +50,6 @@ export function buildShowcaseDetailRows(input: ShowcaseLineInput, catalog: Showc
     ...(design.extraCz > 0 ? [row(SHOWCASE_COPY.summaryExtraCz, SHOWCASE_COPY.extraCzCount(design.extraCz))] : []),
     row(SHOWCASE_COPY.summarySize, size === null ? SHOWCASE_COPY.sizePending : SHOWCASE_COPY.sizeUnit(size), "size"),
     // safe (ไม่มีราคา): "แอดมินแจ้งราคาทาง LINE" — ไม่มีตัวเลข · ภาพบันทึกรูปตัดแถวนี้ออก (make-image)
-    row(SHOWCASE_COPY.summaryPrice, formatPriceThb(catalog, design.id) ?? SHOWCASE_COPY.priceViaLine),
+    row(SHOWCASE_COPY.summaryPrice, formatPriceThb(catalog, design.id) ?? SHOWCASE_COPY.priceViaLine, null, "price"),
   ];
 }

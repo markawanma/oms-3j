@@ -223,7 +223,7 @@ describe("importers ของไฟล์หลังบ้าน (resolve path 
     expect(offenders).toEqual([]);
   });
   it("admin-ui.ts (ตารางข้อความ + ตัวช่วยหลังบ้าน): ไม่อยู่ในกราฟสาธารณะ — importer เป็นหลังบ้าน/server admin เท่านั้น", () => {
-    const allowed = (p: string) => p.startsWith("components/domain/ring-builder/admin/") || p.startsWith("app/(dashboard)/catalog/ring-builder/") || /^lib\/ring-builder\/admin-[a-z]+\.ts$/.test(p);
+    const allowed = (p: string) => p === "lib/actions/ring-builder.ts" /* server action หลังบ้าน (owner/admin) */ || p.startsWith("components/domain/ring-builder/admin/") || p.startsWith("app/(dashboard)/catalog/ring-builder/") || /^lib\/ring-builder\/admin-[a-z]+\.ts$/.test(p);
     expect(importersOf("lib/ring-builder/admin-ui.ts").map((i) => i.file).filter((f) => !allowed(f))).toEqual([]);
   });
   it("ตัวจับจริง (กันเทสต์หลวม): scanner เห็น importer ที่เขียนแบบ ./ และ dynamic import", () => {

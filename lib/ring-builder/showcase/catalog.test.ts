@@ -57,7 +57,11 @@ describe("N2 — ค่าจาก catalog (seed) เท่ากับที�
       };
       const input = { designId: d.id, choice: choices[ch], size: sz === "null" ? null : Number(sz) };
       expect(buildShowcaseLineMessage(input, SEED_CATALOG), k).toBe(g.msg);
-      expect(buildShowcaseDetailRows(input, SEED_CATALOG), k).toEqual(g.rows);
+      const got = buildShowcaseDetailRows(input, SEED_CATALOG)!;
+      // golden เป็นของก่อนมี kind — เทียบ label/value/editTarget เท่าเดิม แล้วตรวจ kind แยก (มีแถว price แถวเดียวและเป็นแถวสุดท้าย)
+      expect(got.map(({ label, value, editTarget }) => ({ label, value, editTarget })), k).toEqual(g.rows);
+      expect(got.filter((r) => r.kind === "price").map((r) => r.label), k).toEqual([SHOWCASE_COPY.summaryPrice]);
+      expect(got[got.length - 1].kind, k).toBe("price");
       n++;
     }
     expect(n).toBe(120);
