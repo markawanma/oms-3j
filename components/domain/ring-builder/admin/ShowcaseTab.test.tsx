@@ -20,7 +20,8 @@ const D = (key: string, name: string, sort: number, over: Partial<ShowcaseAdminD
   key, known: ["solitaire", "bypass2", "trinity"].includes(key), name, shortName: name.slice(0, 8), priceThb: 890, priceSince: "2026-12-01T00:00:00.000000Z", sizeMin: 50, sizeMax: 60, leadDays: 21,
   isEnabled: true, isDefault: key === "solitaire", sort, priceHistory: [{ priceThb: 890, effectiveFrom: "2026-12-01T00:00:00.000000Z" }], ...over,
 });
-const payload = (version = 5, over: Partial<ShowcaseAdminPayload> = {}): ShowcaseAdminPayload => ({
+type MutPayload = Omit<ShowcaseAdminPayload, "designs" | "audit"> & { designs: ShowcaseAdminDesign[]; audit: ShowcaseAdminPayload["audit"] };
+const payload = (version = 5, over: Partial<MutPayload> = {}): MutPayload => ({
   configVersion: version, asOf: "2026-12-02T00:00:00.000000Z",
   designs: [D("solitaire", "เม็ดเดี่ยว (1 เม็ด)", 10, { priceThb: 790 }), D("bypass2", "แหวนไขว้พลอยไข่ 2 เม็ด", 20), D("trinity", "แหวน TRINITY 3 เม็ด", 30)],
   audit: [{ id: 5, action: "save", actorLabel: "owner@example.test", createdAt: "2026-12-01T07:05:00.000000Z", before: { bypass2: { price_thb: 790 } }, after: { bypass2: { price_thb: 890 } } }],
