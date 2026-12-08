@@ -217,6 +217,17 @@ describe("ราคาแหล่งเดียว (H17) — ทุกทา�
   });
 });
 
+const MUSIC_NAMES: Record<string, [string, string]> = {
+  solitaire: ["Solo · แหวนเม็ดเดี่ยว (1 เม็ด)", "Solo · 1 เม็ด"],
+  bypass2: ["Duet · แหวนไขว้ 2 เม็ด", "Duet · ไขว้ 2 เม็ด"],
+  trinity: ["Chord · แหวนเรียง 3 เม็ด", "Chord · 3 เม็ด"],
+  channel4: ["Beat · แหวนฝังราง 4 เม็ด", "Beat · ราง 4 เม็ด"],
+  scroll6: ["Lyric · แหวนลายก้นหอย 6 เม็ด", "Lyric · ก้นหอย 6"],
+  channel6: ["Tempo · แหวนฝังราง 6 เม็ด", "Tempo · ราง 6 เม็ด"],
+  bar7: ["Scale · แหวนจับเตย 7 เม็ด", "Scale · เตย 7 เม็ด"],
+  small7: ["Trill · แหวนแถวเล็ก 7 เม็ด", "Trill · เล็ก 7 เม็ด"],
+};
+
 describe("โหมด safe (DB ช้า/ล่ม) — ไม่มีตัวเลขบาท/จำนวนวันที่ใดเลย (H16)", () => {
   const safe = safeCatalog();
   it("ทุกแบบของโค้ด · ชื่อ/ไซซ์/ลำดับ/default เดิม · ไม่มีราคา/lead", () => {
@@ -227,8 +238,10 @@ describe("โหมด safe (DB ช้า/ล่ม) — ไม่มีตั�
     expect([...safe.designs.map((d) => d.id)].sort()).toEqual([...SHOWCASE_DESIGN_IDS].sort());
     for (const g of golden.designs) {
       const d = getCatalogDesign(safe, g.id as never);
-      expect({ name: d.name, shortName: d.shortName, sizes: [...d.sizes] }, g.id).toEqual({ name: g.name, shortName: g.shortName, sizes: g.sizes });
-      expect(SAFE_DESIGN_DEFAULTS[g.id as keyof typeof SAFE_DESIGN_DEFAULTS].name).toBe(g.name);
+      // ชื่อ: เปลี่ยนตามมติ 8 ธ.ค. 69 (0200) — golden before-d2 เก็บชื่อเก่าไว้เป็นประวัติ · ไซซ์ยังต้องเท่า golden
+      const nm = MUSIC_NAMES[g.id];
+      expect({ name: d.name, shortName: d.shortName, sizes: [...d.sizes] }, g.id).toEqual({ name: nm[0], shortName: nm[1], sizes: g.sizes });
+      expect(SAFE_DESIGN_DEFAULTS[g.id as keyof typeof SAFE_DESIGN_DEFAULTS].name).toBe(nm[0]);
     }
     for (const d of safe.designs) {
       expect(d.priceThb).toBeNull();

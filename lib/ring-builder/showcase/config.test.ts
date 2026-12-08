@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { GEM_QUIZ_PAIRS } from "@/lib/gem-quiz/config";
 import { RING_BUILDER_SIZES } from "../config";
 import { SHOWCASE_COPY } from "./config";
-import { SHOWCASE_DESIGN_IDS } from "./designs";
+import { SAFE_DESIGN_DEFAULTS, SHOWCASE_DESIGN_IDS } from "./designs";
 import { catalogPriceThb, catalogSizeRange, formatPriceThb, getCatalogDesign, leadTimeLabel } from "./catalog";
 import { SEED_CATALOG, SEED_DESIGNS } from "../testing/catalog.fixture";
 
@@ -65,10 +65,12 @@ describe("ค่าจากเจ้าของ (12–18 พ.ย. 69)", () => 
       }
     }
   });
-  it("ชื่อแบบชั่วคราว + มี TODO_OWNER_* กำกับ (ค่าเจ้าของที่ยังไม่ยืนยัน)", () => {
+  it("ชื่อแบบ: fixture คงค่า seed 0197 (ประวัติ) · โค้ดโหมดปลอดภัยเป็นชื่อจริงแล้ว ไม่มี TODO_OWNER_DESIGN_NAME · ค่าอื่นที่ยังไม่ยืนยันยังมี TODO_OWNER_* กำกับ", () => {
     expect(getCatalogDesign(SEED_CATALOG, "bypass2").name).toBe("แหวนไขว้พลอยไข่ 2 เม็ด");
+    expect(SAFE_DESIGN_DEFAULTS.bypass2.name).toBe("Duet · แหวนไขว้ 2 เม็ด");
     const src = readFileSync(join(ROOT, "lib/ring-builder/showcase/designs.ts"), "utf8");
-    for (const k of ["TODO_OWNER_DESIGN_NAME", "TODO_OWNER_SCROLL6_CENTER", "TODO_OWNER_EXTRA_CZ", "TODO_OWNER_SIZES"]) expect(src).toContain(k);
+    expect(src).not.toContain("TODO_OWNER_DESIGN_NAME");
+    for (const k of ["TODO_OWNER_SCROLL6_CENTER", "TODO_OWNER_EXTRA_CZ", "TODO_OWNER_SIZES"]) expect(src).toContain(k);
   });
 });
 

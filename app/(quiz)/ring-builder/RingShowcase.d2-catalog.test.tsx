@@ -127,7 +127,7 @@ describe("H16/N3 — โหมด safe (DB ช้า/ล่ม): หน้าใ
   it("render ครบ 8 แบบ · default เม็ดเดี่ยว · ไม่มีราคา/วันในข้อความ · aria · ปุ่ม LINE · สรุป", async () => {
     const { container } = await open({}, safeCatalog());
     expect(radios()).toHaveLength(8);
-    expect(checked()[0].getAttribute("aria-label")).toBe("เม็ดเดี่ยว (1 เม็ด)");
+    expect(checked()[0].getAttribute("aria-label")).toBe("Solo · แหวนเม็ดเดี่ยว (1 เม็ด)");
     expect(screen.getByRole("heading", { level: 1 }).parentElement!.textContent).toContain(SHOWCASE_COPY.priceViaLine);
     const text = container.textContent ?? "";
     expect(text).not.toMatch(PRICE_RE);
@@ -157,10 +157,10 @@ describe("H16/N3 — โหมด safe (DB ช้า/ล่ม): หน้าใ
   });
   it("r ที่ใช้ได้ในโค้ดเปิดแบบนั้น (ไม่รู้ว่าปิดหรือไม่) · r ไม่รู้จัก = default + แจ้งบรรทัดเดียว", async () => {
     await open({ r: "bar7" }, safeCatalog());
-    expect(checked()[0].getAttribute("aria-label")).toBe("แหวนเตย 7 เม็ด");
+    expect(checked()[0].getAttribute("aria-label")).toBe("Scale · แหวนจับเตย 7 เม็ด");
     cleanup();
     await open({ r: "ninja" }, safeCatalog());
-    expect(checked()[0].getAttribute("aria-label")).toBe("เม็ดเดี่ยว (1 เม็ด)");
+    expect(checked()[0].getAttribute("aria-label")).toBe("Solo · แหวนเม็ดเดี่ยว (1 เม็ด)");
     expect(screen.getByText(SHOWCASE_COPY.ringClosedNotice)).toBeInTheDocument();
   });
 });
