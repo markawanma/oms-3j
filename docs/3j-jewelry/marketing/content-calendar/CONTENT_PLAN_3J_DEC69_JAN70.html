@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>แผนคอนเทนต์ 3J Jewelry · 8 ธ.ค. 69 – 31 ม.ค. 70</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a plan the 3J team reads, follows and copies hooks from
+   IDEA the wall planner for the next 8 weeks; each piece a booked slot
+   PICTURE month grid, each piece a coloured chip by pillar
+   COLOUR cream / night, ink, 3J red #a2191d dominant, gold accent, six pillar hues + one silver lane
+   TYPE Kanit for headings + IBM Plex Sans Thai
+   LAYOUT red band with figures; month tabs; grid full width; phone: grid shrinks to dots, agenda below
+   Source of truth: docs/3j-jewelry/marketing/content-strategy-2027q1.md (sections 1, 3.2, 4.1, 5, 6, 8) */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffdf9,#171212);--ink:light-dark(#231a1a,#f1e8e4);--mut:light-dark(#6a5d5a,#b9aaa5);
+--line:light-dark(#e6dcd3,#3a2d2c);--panel:light-dark(#f8f2ea,#221a1a);
+--red:light-dark(#a2191d,#8a1519);--gold:#c9962e;
+--p1:#a8305f;--p2:#b45309;--p3:#1e6a86;--p4:#7a5a14;--p5:#2f7a4d;--p6:#6d4aa3;--pb:#475569}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.2;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(28px,4.4vw,46px);text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:14px}
+h3{font-size:18px}
+button{font-family:inherit}
+mark{background:color-mix(in srgb,var(--gold) 30%,transparent);color:inherit;border-radius:3px;padding:0 3px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.note{font-size:14px;color:var(--mut)}
+.top{background:var(--red);color:#fff}
+.top .bar{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.top .kick{font:500 14px Kanit,sans-serif;color:#f6d9da;letter-spacing:.04em}
+.top p{max-width:64ch;margin:12px 0 0;color:#fbe9e9}
+.top b{color:#ffd98a}
+.tt{background:#ffffff26;color:#fff;border:1px solid #ffffff55;border-radius:6px;min-height:44px;padding:0 14px;font:500 14px Kanit,sans-serif;cursor:pointer}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:22px}
+.figs div{border-top:1px solid #ffffff55;padding-top:8px}
+.figs strong{display:block;font:600 clamp(26px,3vw,34px)/1 Kanit,sans-serif;color:#ffd98a}
+.figs span{font-size:14px;color:#fbe1e1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.mt{font:500 16px Kanit,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.mt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+.legend .cond::before{background:none;border:2px dashed var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font:500 14px Kanit,sans-serif;color:var(--mut);padding:0 4px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:112px;padding:6px;display:flex;flex-direction:column;gap:5px}
+.day.empty{background:none;border:0}
+.day.past{opacity:.45}
+.day.today{outline:2px solid var(--gold);outline-offset:1px}
+.day.sun{background:repeating-linear-gradient(135deg,var(--panel) 0 8px,transparent 8px 14px)}
+.day.pay{box-shadow:inset 0 -4px 0 var(--gold)}
+.day .n{font:600 15px Kanit,sans-serif}
+.lbl{display:flex;flex-wrap:wrap;gap:3px;font:400 12px "IBM Plex Sans Thai",sans-serif;color:var(--mut);line-height:1.3}
+.lbl .pt{background:var(--gold);color:#1a1206;border-radius:3px;padding:0 4px;font-weight:600}
+.chip{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:5px 6px;color:#fff;font:400 13px/1.35 "IBM Plex Sans Thai",sans-serif;cursor:pointer;background:var(--c)}
+.chip b{display:block;font-weight:600}
+.chip small{display:block;opacity:.9;font-size:12px}
+.chip.cond{outline:2px dashed #ffffffcc;outline-offset:-4px}
+.chip:hover{filter:brightness(1.1)}
+.chip:focus-visible,.sb:focus-visible,.ag:focus-visible,.dlg button:focus-visible,.mt:focus-visible,.tt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.P1{--c:var(--p1)}.P2{--c:var(--p2)}.P3{--c:var(--p3)}.P4{--c:var(--p4)}.P5{--c:var(--p5)}.P6{--c:var(--p6)}.LB{--c:var(--pb)}
+.agenda{display:none;margin-top:16px}
+.agenda h3{margin:14px 0 6px;font-size:16px;color:var(--mut)}
+.ag{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
+.ag small{display:block;color:var(--mut);font-size:13px}
+.stories{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.story{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg);border-top:6px solid var(--c)}
+.story p{margin:6px 0 0;font-size:15px;color:var(--mut)}
+.story .meta{margin-top:10px;font-size:14px}
+.barx{height:8px;border-radius:4px;background:var(--line);margin-top:6px}
+.barx i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.goal{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.goal h3{font-size:16px}
+.goal p{margin:6px 0 0;font-size:15px}
+.goal .note{margin-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font:500 14px Kanit,sans-serif;color:var(--mut);border-bottom:2px solid var(--ink);padding:8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+td.d{white-space:nowrap;font:600 16px Kanit,sans-serif}
+td.d small{display:block;font:400 13px "IBM Plex Sans Thai",sans-serif;color:var(--mut)}
+td.wk{font:600 18px Kanit,sans-serif;padding:22px 8px 6px;border:0;color:var(--red)}
+:root[data-theme=dark] td.wk{color:#ef8a8e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) td.wk{color:#ef8a8e}}
+.tag{display:inline-block;color:#fff;background:var(--c);border-radius:4px;padding:1px 7px;font-size:13px;white-space:nowrap}
+.bd{display:inline-block;border-radius:4px;padding:1px 7px;font-size:13px;white-space:nowrap;border:1px solid transparent}
+.bd.have{background:light-dark(#e3f3e8,#173a25);color:light-dark(#14532d,#b7e8c7)}
+.bd.rev{background:light-dark(#fdf1d6,#40310f);color:light-dark(#6b4a00,#f3d58a)}
+.bd.wr{background:light-dark(#fbe4e4,#431a1a);color:light-dark(#8c1d1d,#f2b4b4)}
+.bd.lv{background:light-dark(#e6edf5,#1c2a3a);color:light-dark(#24425f,#b9d2ea)}
+.bd.cd{border:1px dashed var(--mut);color:var(--ink);background:none}
+.bd.line{background:var(--ink);color:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24em),1fr));gap:28px}
+ul.clean{margin:0;padding-left:1.2em}
+ul.clean li{margin:6px 0}
+.house{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.house+.house{margin-top:16px}
+.house .roof{background:var(--red);color:#fff;padding:14px 16px;font:600 19px Kanit,sans-serif}
+.house .roof small{display:block;font:400 13px "IBM Plex Sans Thai",sans-serif;color:#f6d9da}
+.house .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr))}
+.house .cols div{padding:12px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:15px}
+.house .proof{padding:12px 16px;font-size:15px;background:var(--panel)}
+.house.lb .roof{background:var(--pb)}
+.wait{border:2px dashed var(--gold);border-radius:10px;padding:16px;background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.wait ol{margin:8px 0 0;padding-left:1.4em}
+.wait li{margin:8px 0}
+.wait li span{display:block;font-size:13px;color:var(--mut)}
+.sb{font:500 14px Kanit,sans-serif;background:var(--red);color:#fff;border:0;border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer;white-space:nowrap}
+.dlg{border:0;border-radius:12px;padding:0;width:min(900px,calc(100% - 20px));max-height:90vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+.dlg::backdrop{background:#120505cc}
+.dh{position:sticky;top:0;z-index:1;background:var(--red);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.dh h3{font-size:20px;flex:1}
+.dh small{display:block;font:400 14px "IBM Plex Sans Thai",sans-serif;color:#f6d9da;margin-top:4px}
+.dh button{background:#ffffff26;color:#fff;border:0;border-radius:6px;min-width:44px;min-height:44px;font:500 15px Kanit,sans-serif;cursor:pointer;padding:0 12px}
+.db{padding:16px}
+.db h4{font:600 17px Kanit,sans-serif;margin:18px 0 8px}
+.db p{margin:8px 0}
+.db dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:12px 0}
+.db dt{color:var(--mut);font-size:14px}
+.db dd{margin:0;padding:4px 6px;border-radius:4px}
+.db dd.v{background:color-mix(in srgb,var(--gold) 16%,transparent);font-size:17px}
+.db td.v{background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.db .box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel);margin:12px 0}
+.db .box.cd{border:2px dashed var(--gold)}
+.db .foot{font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin-top:16px}
+pre.cap{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}
+.df{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:0 16px 16px}
+.df .mid{display:flex;gap:8px;flex-wrap:wrap}
+.df button{font:500 15px Kanit,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.df button:disabled{opacity:.45;cursor:default}
+.df .cp{background:var(--gold);border-color:var(--gold);color:#1a1206}
+@media(max-width:600px){.db dl{grid-template-columns:1fr}.dh h3{font-size:17px}}
+@media(max-width:700px){
+.day{min-height:58px;padding:4px}
+.day .lbl{display:none}
+.chip{padding:0;height:10px;font-size:0}
+.chip *{display:none}
+.chip.cond{outline-offset:-3px}
+.agenda{display:block}
+}
+@media(max-width:600px){
+table{font-size:13px}
+.stack thead{display:none}
+.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}
+.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:12px}
+.stack td:empty{display:none}
+.stack td.wk{padding-inline-start:0}
+.stack td.wk::before{content:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<div class="bar"><span class="kick">3J JEWELRY · แผนคอนเทนต์ 8 สัปดาห์</span><button type="button" class="tt" id="tt">สลับโหมดมืด/สว่าง</button></div>
+<h1>แผนลงคอนเทนต์ 8 ธันวาคม 2569 – 31 มกราคม 2570</h1>
+<p>ลายที่คุณจำชื่อได้ จากโรงงานที่หล่อเงินมา 30 ปี บอกตรงๆ ว่าอะไรคืออะไร ทุกชิ้นฝั่งเครื่องประดับต้องตอบอย่างน้อยหนึ่งข้อ: <b>พาคนเข้าไลฟ์ · ทำให้จำและขอลายได้ · สร้างความไว้ใจ</b> ลงก่อนไลฟ์ 20:00 ทุกคืน อาทิตย์ไม่ลง ใช้เป็นวันถ่าย batch</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>ปฏิทินรายเดือน</h2>
+<div class="tabs" id="tabs"></div>
+<p class="note" style="margin-top:-4px">แตะชิ้นงานเพื่อเปิดรายละเอียด hook, CTA, สถานะบท และปุ่มคัดลอก</p>
+<div class="legend" id="legend"></div>
+<div class="cal" id="cal"></div>
+<div class="agenda" id="agenda" aria-label="รายการชิ้นงานของเดือนนี้"></div>
+<p class="note">ลายขีดคือวันอาทิตย์ ไม่ลงคอนเทนต์ ใช้ถ่าย batch · แถบทองที่ขอบล่างคือคืนเงินเดือนออก (15–18) ลง F2 ได้ทุกคืน · ขอบประคือชิ้นที่มีเงื่อนไข ไม่เข้าเงื่อนไขให้ข้ามได้ไม่เสียหาย · วันที่ก่อน 8 ธ.ค. จางลงเพราะแผนเริ่มวันที่ 8</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>6 เสา + เงินแท่งอีก 1 lane</h2>
+<div class="stories" id="stories"></div>
+<p class="note">แถบคือสัดส่วนชิ้นงานจริงในแผนนี้ · ตัวเลขเปอร์เซ็นต์ในการ์ดคือสัดส่วนตั้งต้นที่ตั้งไว้ ปรับจากผลทุกสิ้นเดือน</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>เป้า 90 วัน (ถึง 8 มี.ค. 70)</h2>
+<div class="goals">
+<div class="goal"><h3>G1 ขายลาย</h3><p>สัดส่วนยอดเครื่องประดับที่มีชื่อลาย: ค่าฐานจริง <b>5.6%</b> ของยอดเงิน (7.8% ของออเดอร์) ช่วง 1–28 พ.ย. 69</p><p class="note">เป้า 90 วันรอเจ้าของเคาะ · ทีมเสนอ 12% (ราว 2 เท่า)</p></div>
+<div class="goal"><h3>G2 เติมไลฟ์</h3><p>ออเดอร์ต่อชั่วโมงไลฟ์เพิ่ม 10% จากค่าเฉลี่ย 4 สัปดาห์แรก</p><p class="note">ค่าฐานตัวแทน: ออเดอร์ live-SKU เฉลี่ย 40 ต่อคืน (1–28 พ.ย. 69) · log ชั่วโมงไลฟ์ยังไม่มีข้อมูล</p></div>
+<div class="goal"><h3>G3 อยากได้ลาย</h3><p>คอมเมนต์ที่ระบุชื่อลาย/พลอยต่อคลิปโชว์ลาย: EP.4 ขึ้นไปไม่ต่ำกว่าค่าเฉลี่ย EP.1–3</p><p class="note">ตัดสินวันที่ 3 ม.ค. · นับมือโดยแอดมิน/โฮสต์</p></div>
+<div class="goal"><h3>G4 คนกด/ทัก</h3><p>แชต/คอมเมนต์ถามไซซ์ ลาย ไลฟ์ · ทัก/แอด LINE จากช่อง IG/FB/LINE</p><p class="note">ตั้งเป้าหลังรู้ว่านับที่มาของ LINE ได้หรือไม่</p></div>
+</div>
+<p class="note">ไม่ยิงแอด ไม่มีลิงก์บน TikTok จึงวัดด้วยคอมเมนต์ชื่อลายเป็นตัวแทน · ออเดอร์คืนนั้นเป็นบริบท ไม่ใช่ตัวชี้ว่าคลิปไหนทำยอด · ห้ามสรุปว่ารูปแบบไหนชนะจากน้อยกว่า 2 โพสต์ต่อรูปแบบ</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>รายละเอียดทีละชิ้น <span class="note" id="tmonth"></span></h2>
+<div class="scroll"><table class="stack" id="plan">
+<thead><tr><th>วัน</th><th>ช่องทาง</th><th>เสา</th><th>ชิ้นงาน และ hook 3 วินาทีแรก</th><th>ขั้นลูกค้า</th><th>สถานะบท</th><th>รายละเอียด</th></tr></thead>
+<tbody></tbody></table></div>
+<p class="note">ขั้นลูกค้า: J1 รู้จัก · J2 สนใจ · J3 พิจารณา/ไว้ใจ · J4 ตัดสินใจ · J5 กลับมา/บอกต่อ · ข้อความในกรอบเหลืองคือค่าที่ยังรอยืนยัน ห้ามเติมเอง</p>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>ถ่าย batch วันอาทิตย์</h2>
+<div class="scroll"><table class="stack" id="batch"><thead><tr><th>อาทิตย์</th><th>ถ่ายอะไร (นาที)</th><th>สำหรับ</th></tr></thead><tbody></tbody></table></div>
+<p class="note">เพดาน 60–75 นาทีต่ออาทิตย์ · เวลาทุกตัวเป็นสมมติฐาน ยังไม่เคยจับเวลาจริง · ถ้ารอบไหนเจ้าของไม่ว่าง F2 สดยังลงได้ทุกวัน ชิ้นไหนไม่มีภาพขึ้นว่าต้องถ่าย ไม่ดันลง</p>
+</div>
+<div>
+<h2>สารหลักของแบรนด์</h2>
+<div class="house">
+<div class="roof">ลายที่คุณจำชื่อได้ จากโรงงานที่หล่อเงินมา 30 ปี<small>บอกตรงๆ ว่าอะไรคืออะไร · ทุกชิ้นต้องพากลับมาที่ประโยคนี้</small></div>
+<div class="cols">
+<div><b>S1 ลาย/การใส่</b><br>เห็นของใส่จริง รู้ชื่อลาย ขอลายที่ชอบได้</div>
+<div><b>S2 ฝีมือโรงงาน</b><br>งานหล่อจากโรงงานเราเอง ประสบการณ์หล่อกว่า 30 ปี ลายเล็กๆ คมชัด</div>
+<div><b>S3 บอกตรง</b><br>บอกชัดทุกครั้งว่าชิ้นไหน CZ ชิ้นไหนพลอยแท้ · เงินแท้ก็ดำได้ ดูแลแบบนี้</div>
+<div><b>S4 ถามสดได้</b><br>ไลฟ์ทุกคืน 20:00 ถามได้ ดูของจริงได้</div>
+</div>
+<div class="proof">หลักฐานที่ใช้ได้: โรงงานทำมา 30 ปี · ขายปลีกเองมา 2 ปี · ไลฟ์ทุกคืน</div>
+</div>
+<div class="house lb">
+<div class="roof">เงินแท่ง (lane แยก): เราไม่ทายราคา<small>บอกได้ว่าอะไรไม่เปลี่ยนตามราคา · ไม่เกิน 2 ชิ้นในช่วงนี้</small></div>
+<div class="cols">
+<div><b>S1</b><br>ใบรับรองความบริสุทธิ์ + โลโก้ประทับทุกแท่ง · เฉพาะแท่ง 1 กก. มี NFC เพิ่ม</div>
+<div><b>S2</b><br>รับซื้อคืนแบรนด์ 3J อิงราคาเนื้อเงิน ณ วันที่ลูกค้าจัดส่ง</div>
+<div><b>S3</b><br>โรงงานใช้เนื้อเงินผลิตทุกวัน แท่งที่รับคืนกลับเข้าสายการผลิต</div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band alt"><div class="wrap two">
+<div>
+<h2>เช็กก่อนโพสต์ทุกชิ้น</h2>
+<ul class="clean">
+<li>ผ่าน 3 ด่านของทีม: ข้อเท็จจริง · กฎแบรนด์ · ความเสี่ยง ก่อนโพสต์จริงทุกชิ้น</li>
+<li>TikTok/Shopee: ไม่มีลิงก์ ชื่อเว็บ LINE หรือชื่อเครื่องมือ ทั้งเสียง ตัวหนังสือ แคปชัน และภาพ (รวมแถบ URL ในภาพหน้าจอ)</li>
+<li>เรียก CZ ว่า CZ ทุกครั้ง · ไม่เทียบราคากับเพชรหรือราคาเนื้อเงิน</li>
+<li>ห้ามคำว่า ไม่ดำแน่นอน · ไม่แพ้ผิว · ทัน (ปีใหม่/วาเลนไทน์) · แกะมือ/ฉลุมือ เว้นเจ้าของยืนยันรายชิ้น</li>
+<li>ไม่พูดจำนวนคงเหลือหรือราคาที่ไม่ได้อ่านจากระบบ · ไม่ลดราคา ไม่เร่งปลอม</li>
+<li>ชิ้นที่มีป้าย ช่าง ต้องให้ช่างเซ็นเนื้อหาก่อนถ่าย · ป้าย ลงทุน ผ่านด่านความเสี่ยงก่อนอัดเสียง · ป้าย ยินยอม ต้องมีความยินยอมจากลูกค้า</li>
+</ul>
+</div>
+<div>
+<h2>วัดผล</h2>
+<ul class="clean">
+<li><b>K1</b> ออเดอร์ต่อชั่วโมงไลฟ์ คืนที่ลงคลิป</li>
+<li><b>K2</b> คอมเมนต์ที่ระบุชื่อลาย/พลอย (นับมือ)</li>
+<li><b>K3</b> คำถาม/ทัก (ไซซ์ ลาย ไลฟ์)</li>
+<li><b>K4</b> ดูจนจบ · save · share</li>
+<li><b>K5</b> กลับมา (LINE/ซื้อซ้ำ)</li>
+<li>ทบทวนทุกสัปดาห์ · จุดตัดสินใจ 3 ม.ค. (อ่าน EP.1–3) และ 31 ม.ค. (จัดสัดส่วนเดือนถัดไป)</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="wait">
+<h2>รอเจ้าของตอบ</h2>
+<p class="note" style="margin-top:-6px">ค่าเหล่านี้ห้ามทีมเดา ตอบแล้วบอกให้อัปเดตแผน</p>
+<ol id="wait"></ol>
+</div>
+</div></section>
+
+<dialog class="dlg" id="dlg" aria-labelledby="dt">
+<div class="dh"><div style="flex:1"><h3 id="dt"></h3><small id="dm"></small></div><button type="button" id="dx" aria-label="ปิด">ปิด</button></div>
+<div class="db" id="dbody"></div>
+<div class="df"><button type="button" id="dp">‹ ก่อนหน้า</button><div class="mid"><button type="button" class="cp" id="dh">คัดลอก hook</button><button type="button" id="dcap">คัดลอกแคปชัน</button><button type="button" id="dsc">คัดลอกบทพูด</button></div><button type="button" id="dn">ถัดไป ›</button></div>
+</dialog>
+
+<script>
+{
+/* ---------- data: content-strategy-2027q1.md section 6.1/6.2 (38 rows) ---------- */
+const R=[
+["D01","2026-12-08","TikTok","17:00","F1","ใส่จริง EP.1","ลายนี้ใส่จริงเป็นแบบนี้ EP.1","เม็ดเดี่ยว 6 เตย เลือกพลอยได้ 6 แบบ","P1","J2","A","อยากได้แหวนเรียบๆ ใส่ได้ทุกวัน แต่ไม่รู้จะเลือกพลอยไหนดีครับ","พิมพ์ชื่อพลอยที่ชอบ · เจอกันไลฟ์คืนนี้","show","มีบทแล้ว (v12)","ข้อเท็จจริง+แบรนด์+ความเสี่ยง · ยืนยันราคา/พรีออเดอร์ 21 วัน ตาม [ต้องยืนยัน] ท้าย v12","K2 K1","ถ่าย/ตัดจากรอบ 6 ธ.ค. [ต้องยืนยัน: ถ่ายแล้วหรือยัง] · ไม่ใช้ภาคผนวกโปร",""],
+["D02","2026-12-09","TikTok","17:00","F3","รู้ก่อนซื้อ #1","รู้ก่อนซื้อ #1","เงินแท้ก็ดำได้ — ดำเพราะอะไร ดูแลยังไง","P3","J3","A","เงินแท้ก็ดำได้ครับ — แต่ดำเพราะอะไร และดูแลยังไง","save ไว้ · ถามเพิ่มในไลฟ์","knowledge","มีบท (ปฏิทิน ต.ค. srt 04/V8) — re-verify","ช่าง + 3 ด่าน (ห้าม 'ไม่ดำแน่นอน' 'ไม่แพ้ผิว')","K4 K3","ถ่ายโต๊ะเดียว 30–40 นาที [ต้องยืนยัน: เคยถ่ายไว้แล้วไหม — ถ้ามีใช้ซ้ำ]",""],
+["D03","2026-12-10","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","3 ชิ้นบนโต๊ะ 20 วิ (วันรัฐธรรมนูญ คนอยู่บ้านเย็น [สมมติฐาน])","P2","J4","A","คืนนี้ขึ้นไลฟ์ 3 ชิ้นนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง (ไม่มีราคา/เคลม)","K1","โฮสต์/เจ้าของถ่าย 5 นาที ก่อนไลฟ์",""],
+["D04","2026-12-11","TikTok","17:00","F4","เบ้าถึงนิ้ว #1","จากเบ้าถึงนิ้ว #1","ลายเล็กๆ หล่อออกมาคมแค่ไหน (โรงงาน 30 ปี)","P4","J3","A","ลายเล็กขนาดนี้ หล่อออกมาแล้วดีเทลไม่หายครับ","ลายนี้ไลฟ์คืนนี้ · ชอบลายไหนพิมพ์ชื่อ","craft","ต้องเขียน","ช่าง (ยืนยันเคลมงานหล่อ) + 3 ด่าน","K4 K2","macro ชิ้นหล่อดิบ→ขัดเสร็จ ลายเดียวกับ D01/D08 · ต้องถ่ายรอบ 6 ธ.ค. [ต้องยืนยัน: ถ่ายแล้วไหม — ไม่มี = เลื่อน D04 ไปแทน D06 (ส 12) หรือ D13]",""],
+["D05","2026-12-12","IG + FB","12:00","F7","วัดไซซ์ #1","วัดไซซ์ก่อนสั่ง #1","screen-record วิธีวัดไซซ์แหวน","P3","J3","A","ก่อนสั่งแหวน วัดไซซ์ก่อนนะครับ — วัดแบบนี้","บันทึกไว้ · ทักข้อความถามไซซ์","knowledge","ต้องเขียน","3 ด่าน (ช่องนี้ใส่ชื่อเครื่องมือได้ — TikTok/Shopee ห้าม)","K3 K4","อัดหน้าจอมือถือ 10 นาที [ต้องยืนยัน: กฎปัดไซซ์ที่ร้านใช้]",""],
+["D06","2026-12-12","TikTok","17:00","F5","ตอบคอมเมนต์ #1","ตอบคอมเมนต์ #1","ตอบคำถามที่ถามบ่อยจากคลิปทับทิมอาม่า (v11)","P5","J3","A","คอมเมนต์ที่ถามบ่อยสุดจากคลิปกล่องอาม่า ตอบรวมให้ครับ","ถามเพิ่มได้ในไลฟ์","customer","เงื่อนไข — ต้องเขียน","3 ด่าน (ห้ามรับปากล็อตใหม่/ตอบใบเซอร์เกินที่ยืนยัน)","K3 K1","ใช้ภาพเดิม ไม่ถ่ายใหม่","ลงเมื่อ v11 มีคอมเมนต์ถามซ้ำ ≥3 ข้อ และตะกร้ายังมีของ · ไม่เข้า = ข้าม"],
+["D07","2026-12-15","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","เงินเดือนออกคืนแรก — 3 ชิ้นบนโต๊ะ (โทนนิ่ง)","P2","J4","A","คืนนี้ขึ้นไลฟ์ 3 ชิ้นนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง · โทนนิ่งช่วง 15–19 ธ.ค. [ต้องยืนยัน: พระราชพิธี 15–19 ธ.ค.]","K1","ถ่ายหน้างาน 5 นาที",""],
+["D08","2026-12-16","TikTok","17:00","F1","ใส่จริง EP.2","ลายนี้ใส่จริงเป็นแบบนี้ EP.2","[ลาย#2] — ใส่จริง 3 มุม","P1","J2","A","[ลาย#2] ใส่แล้วเป็นแบบนี้ครับ — ชอบลายไหนพิมพ์ชื่อลายมา","พิมพ์ชื่อลาย · ไลฟ์คืนนี้","show","ต้องเขียน (Maz — เฟรมเดียวกับ v12)","3 ด่าน","K2 K1","ลายที่ 2 = [ต้องยืนยัน: ชื่อ/รหัสลาย] · ถ่ายรอบ 13 ธ.ค.",""],
+["D09","2026-12-16","LINE","12:00","LINE","LINE 1/4","LINE 1/4","ข้อความเงินเดือนออก: ลายที่ขึ้นไลฟ์สัปดาห์นี้ + ไลฟ์ทุกคืน 20:00","P2","J4","A+B","(copy ทั่วไป อ่านเข้าใจได้ทั้งลูกค้าใหม่/เก่า/สาย 925/เงินแท่ง)","ไลฟ์คืนนี้ 20:00","announce","ต้องเขียน","3 ด่าน · ส่งทุกคน (ไม่ใช่ส่วนลด/exclusive) · [ต้องยืนยัน: ตัวนับ LINE 28 วันล่าสุดก่อน 8 ธ.ค. + โควตาข้อความของแพ็กเกจ]","K5 K1","ภาพ 1:1 จากเฟรมคลิป D08",""],
+["D10","2026-12-17","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","เงินเดือนคืน 3 — 3 ชิ้น","P2","J4","A","คืนนี้ขึ้นไลฟ์ 3 ชิ้นนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง","K1","ถ่ายหน้างาน 5 นาที",""],
+["D11","2026-12-18","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","เงินเดือนคืนสุดท้าย — ชิ้นที่ถูกถามมากสุดสัปดาห์นี้","P2","J4","A","ชิ้นที่ถูกถามมากสุดสัปดาห์นี้ ขึ้นไลฟ์คืนนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง · ห้ามพูดจำนวนเหลือ/ราคาถ้าไม่ได้อ่านจากระบบ","K1 K2","ถ่ายหน้างาน 5 นาที",""],
+["D12","2026-12-19","TikTok + IG + FB","17:00","F9","ใส่คู่กัน #1","ใส่คู่กันยังไง #1","ลุคผู้ชายใส่เงิน 925 (ชั้น B — ห้ามคำวันพ่อ)","P1","J2","A","ผู้ชายใส่เงินให้ดูเรียบ ใส่แบบนี้ครับ","save · บอกชื่อลายที่ชอบ","show","เงื่อนไข — ต้องเขียน","3 ด่าน","K4 K2","ไม่ซื้อของเพิ่มเพื่อคลิป","ลงเมื่อมีชิ้นผู้ชาย + คนใส่ · ไม่มี = เปลี่ยนเป็นแหวนเรียบซ้อน 2 วง (ผู้หญิง)"],
+["D13","2026-12-21","TikTok","17:00","F4","เบ้าถึงนิ้ว #2","จากเบ้าถึงนิ้ว #2","ขั้นตอนขัด/ฝังพลอย มือช่าง","P4","J1","A","กว่าจะได้แหวนหนึ่งวง ต้องผ่านมือช่างแบบนี้ครับ","ลายนี้ไลฟ์คืนนี้","craft","ต้องเขียน","ช่าง + 3 ด่าน","K4","ถ่ายโรงงานอา 20 ธ.ค. · [ต้องยืนยัน: ช่างยินยอมถ่ายมือ]",""],
+["D14","2026-12-23","TikTok","17:00","F12","ขอบคุณ","ขอบคุณ","ขอบคุณลูกค้าปีนี้","P5","J5","A","ปีนี้ขอบคุณทุกคนที่อยู่ในห้องไลฟ์ด้วยกันครับ","ลายที่อยากให้ทำเพิ่ม บอกในคอมเมนต์","customer","ต้องเขียน (สั้น)","3 ด่าน · ยินยอม ถ้าใช้ข้อความ/ภาพลูกค้า","K2 K5","โต๊ะไลฟ์ + เสียงขอบคุณ 15 วิ · ไม่มีรีวิวที่ขอแล้ว = ใช้ข้อความขอบคุณล้วน",""],
+["D15","2026-12-25","TikTok + IG + FB","17:00","F1","ใส่จริง EP.3","ลายนี้ใส่จริงเป็นแบบนี้ EP.3","[ลาย#3] — ใส่จริง 3 มุม","P1","J2","A","[ลาย#3] ใส่แล้วเป็นแบบนี้ครับ — ชอบลายไหนพิมพ์ชื่อลายมา","พิมพ์ชื่อลาย · ไลฟ์คืนนี้","show","ต้องเขียน","3 ด่าน","K2 K1","ถ่ายรอบ 20 ธ.ค. [ต้องยืนยัน: ลาย#3] · IG/FB = cross-post",""],
+["D16","2026-12-28","TikTok","17:00","F10","บอกตรงๆ #1","บอกตรงๆ #1","CZ ไม่ใช่เพชร — ร้านระบุชัดทุกครั้ง","P3","J3","A","บอกตรงๆ ครับ — CZ ไม่ใช่เพชร และเราบอกชัดทุกครั้งว่าชิ้นไหนคืออะไร","ถามเพิ่มได้ในไลฟ์","knowledge","ต้องเขียน","3 ด่าน (ห้ามตัวเลขราคา · ห้ามเทียบเพชร)","K4 K3","ถ่ายชิ้น CZ จริง+ป้ายระบุ · รอบ 27 ธ.ค.",""],
+["D17","2026-12-30","TikTok + IG + FB","17:00","F6","ลายยอดขอ ธ.ค.","ลายยอดขอ ธ.ค.","3 ลายที่ถูกขอมากสุดเดือนนี้ (อิงคอมเมนต์ ไม่โชว์ยอดขาย)","P5","J5","A","3 ลายที่ถูกขอมากสุดในไลฟ์เดือนนี้ครับ","ลายไหนอยากให้กลับมา พิมพ์ชื่อลาย · สุขสันต์ปีใหม่","customer","ต้องเขียน","3 ด่าน (ห้ามตัวเลขยอด/จำนวนเหลือ · ห้ามผูกโปร)","K2 K5","ชีตนับคอมเมนต์ชื่อลาย ธ.ค. จาก D01 D08 D15 · [ต้องยืนยัน: มีบริการสลักชื่อไหม]",""],
+["D18","2026-12-30","LINE","12:00","LINE","LINE 2/4","LINE 2/4","ทักทายปีใหม่ + 3 ลายยอดขอเดือนนี้","P6","J5","A+B","(ทักทายสั้น ไม่ผูกโปร อ่านเข้าใจได้ทุกกลุ่ม)","ไลฟ์ทุกคืน 20:00","announce","ต้องเขียน","3 ด่าน · ส่งทุกคน","K5","ภาพจาก D17",""],
+["D19","2026-12-31","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","ไลฟ์ส่งท้ายปี 3 ชิ้น","P2","J4","A","คืนสุดท้ายของปี ขึ้นไลฟ์ 3 ชิ้นนี้ครับ","เจอกัน 20:00","drive_live","เงื่อนไข — ไม่ต้องบท","ไม่ต้อง","K1","[ต้องยืนยัน: ตารางไลฟ์ 31 ธ.ค./1 ม.ค.] · ห้ามพูด 'ทันปีใหม่'","ลงเมื่อไลฟ์ 31 ธ.ค. เกิดขึ้นจริง"],
+["J01","2027-01-02","TikTok","17:00","F1","ใส่จริง EP.4","ลายนี้ใส่จริงเป็นแบบนี้ EP.4","[ลาย#4] — ใส่จริง 3 มุม","P1","J2","A","[ลาย#4] ใส่แล้วเป็นแบบนี้ครับ — ชอบลายไหนพิมพ์ชื่อลายมา","พิมพ์ชื่อลาย · ไลฟ์คืนนี้","show","ต้องเขียน","3 ด่าน","K2 K1","ถ่ายรอบ 27 ธ.ค. [ต้องยืนยัน: ลาย#4] · วันหยุดยาว [สมมติฐาน: คนอยู่บ้านเย็น]",""],
+["J02","2027-01-05","TikTok","17:00","F3","รู้ก่อนซื้อ #2","รู้ก่อนซื้อ #2","925 คืออะไร ตราประทับบนชิ้นบอกอะไร","P3","J1","A","เลข 925 บนชิ้นเงิน มาจากไหนครับ","save ไว้ · ถามเพิ่มในไลฟ์","knowledge","มีบท (ปฏิทิน ต.ค. srt 01) — re-verify","ช่าง + 3 ด่าน","K4 K3","[ต้องยืนยัน: ชิ้นที่มีตราประทับชัด + ถ่ายแล้วหรือยัง]",""],
+["J03","2027-01-07","TikTok","17:00","F11","เงินแท่ง EP.1","เงินแท่ง EP.1","เราไม่ทายราคา แต่บอกได้ว่าอะไรไม่เปลี่ยนตามราคา","LB","J2","B","กลัวราคาเงินลงต่อใช่ไหม... บอกตรงๆ นะ เราไม่รู้ว่าราคาจะไปทางไหน แล้วเราก็ไม่ทายด้วย","ถามสดในไลฟ์ 20:00","knowledge","มีบทแล้ว (v10)","3 ด่าน + ลงทุน + ตอบ [ต้องยืนยัน] v10 ข้อ 3–6","K3 K4","ถ่าย 19 ช็อต วันอาทิตย์ 27 ธ.ค. + อัดเสียง · ต้องมีแท่งครบ 6 ขนาดวันถ่าย","ตัดได้ทั้งแถวถ้าเจ้าของไม่อยากให้เงินแท่งปนฟีดเครื่องประดับ (lane แยก ไม่เกิน 2 ชิ้น)"],
+["J04","2027-01-08","IG + FB","12:00","F9","ใส่คู่กัน #2","ใส่คู่กันยังไง #2","แหวนเรียบซ้อน 2 วง","P1","J2","A","ซ้อนแหวนเรียบ 2 วงให้ดูไม่รก","save · บอกชื่อลายที่อยากได้","show","ต้องเขียน","3 ด่าน (CZ ต้องเรียก CZ)","K4 K2","ถ่ายรอบ 3 ม.ค. (เฉพาะ IG/FB สัปดาห์นี้)",""],
+["J05","2027-01-09","TikTok","17:00","F1","ใส่จริง EP.5","ลายนี้ใส่จริงเป็นแบบนี้ EP.5","[ลาย#5] — ใส่จริง 3 มุม","P1","J2","A","[ลาย#5] ใส่แล้วเป็นแบบนี้ครับ — ชอบลายไหนพิมพ์ชื่อลายมา","พิมพ์ชื่อลาย · ไลฟ์คืนนี้","show","ต้องเขียน","3 ด่าน","K2 K1","ถ่ายรอบ 3 ม.ค. [ต้องยืนยัน: ลาย#5]",""],
+["J06","2027-01-12","TikTok","17:00","F8","ของขวัญ #1","ของขวัญให้ใคร #1","ของขวัญวาเลนไทน์ — เผื่อเวลาทำ/ขนส่ง","P6","J2","A","ถ้าจะให้ใครสักคนช่วงวาเลนไทน์ ลองดู 3 ชิ้นนี้ครับ","ไลฟ์คืนนี้ ถามสดได้","announce","ต้องเขียน","3 ด่าน (ห้าม 'ทัน 14 ก.พ.' จนกว่าร้านยืนยันเส้นตาย)","K4 K1","[ต้องยืนยัน: ระยะจัดส่ง + เส้นตายสั่งก่อน 14 ก.พ. 70 (อาทิตย์)] · ถ่ายรอบ 10 ม.ค.",""],
+["J07","2027-01-14","TikTok + IG + FB","17:00","F1","ใส่จริง EP.6","ลายนี้ใส่จริงเป็นแบบนี้ EP.6","[ลาย#6] — ใส่จริง 3 มุม (วันก่อนเงินเดือนออก)","P1","J2","A","[ลาย#6] ใส่แล้วเป็นแบบนี้ครับ — ชอบลายไหนพิมพ์ชื่อลายมา","พิมพ์ชื่อลาย · ไลฟ์คืนนี้","show","ต้องเขียน","3 ด่าน","K2 K1","ถ่ายรอบ 10 ม.ค. [ต้องยืนยัน: ลาย#6] · IG/FB = cross-post",""],
+["J08","2027-01-15","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","เงินเดือนออกคืนแรก — 3 ชิ้น","P2","J4","A","คืนนี้ขึ้นไลฟ์ 3 ชิ้นนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง","K1","ถ่ายหน้างาน 5 นาที",""],
+["J09","2027-01-15","LINE","12:00","LINE","LINE 3/4","LINE 3/4","เงินเดือนออก: ลายที่ขึ้นไลฟ์สัปดาห์นี้ + ของขวัญช่วงวาเลนไทน์ (เผื่อเวลา)","P6","J4","A+B","(copy ทั่วไป ส่งทุกคน)","ไลฟ์คืนนี้ 20:00","announce","ต้องเขียน","3 ด่าน · ไม่ลดราคา ไม่ผูกโปร · ส่งทุกคน","K5 K1","ภาพจาก J06/J07",""],
+["J10","2027-01-16","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","เงินเดือนคืน 2 — ลายที่ถูกขอมากสุดสัปดาห์นี้","P2","J4","A","ลายที่ถูกขอมากสุดสัปดาห์นี้ ขึ้นไลฟ์คืนนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง","K1 K2","ถ่ายหน้างาน 5 นาที",""],
+["J11","2027-01-18","TikTok","17:00","F2","คืนนี้ขึ้นไลฟ์","คืนนี้ขึ้นไลฟ์","เงินเดือนคืนสุดท้าย — 3 ชิ้น","P2","J4","A","คืนนี้ขึ้นไลฟ์ 3 ชิ้นนี้ครับ","เจอกัน 20:00","drive_live","ไม่ต้องบท (สดหน้างาน)","ไม่ต้อง","K1","ถ่ายหน้างาน 5 นาที · 17 ม.ค. (อา) ไม่ลง",""],
+["J12","2027-01-20","TikTok","17:00","F3","รู้ก่อนซื้อ #3","รู้ก่อนซื้อ #3","ดูแลเงิน 3 อย่าง ทำแล้วเงินไม่ดำเร็ว","P3","J5","A","3 อย่างที่ทำแล้วเงินไม่ดำเร็วครับ","save ไว้","knowledge","มีบท (ปฏิทิน ต.ค. srt 05) — re-verify","ช่าง + 3 ด่าน (ห้าม 'ไม่ดำแน่นอน')","K4","ถ่าย tips โต๊ะเดียว 30 นาที · รอบ 17 ม.ค. หรือ 10 ม.ค.",""],
+["J13","2027-01-21","TikTok","17:00","F11","เงินแท่ง EP.2","เงินแท่ง EP.2","แท่งแต่ละขนาดต่างกันตรงไหน (ใบรับรอง+โลโก้ทุกแท่ง · NFC เฉพาะ 1 กก.)","LB","J3","B","แท่ง 1 บาทกับแท่ง 1 กิโล ต่างกันตรงไหนบ้างครับ","ถามสดในไลฟ์ 20:00","knowledge","ต้องเขียน (เงื่อนไข: EP.1 ลงแล้ว)","3 ด่าน + ลงทุน","K3 K4","ใช้ B-roll จากรอบ v10 ไม่ถ่ายใหม่","ลงเมื่อ J03 ลงจริง · ไม่ลง = ข้าม"],
+["J14","2027-01-22","IG + FB","12:00","F7","วัดไซซ์ #2","วัดไซซ์ก่อนสั่ง #2","แหวนเดิม ปัดใกล้สุด · กระดาษ ปัดขึ้น","P3","J4","A","ไม่แน่ใจไซซ์ ลองวัดแบบนี้ก่อนสั่งครับ","บันทึกไว้ · ทักข้อความถามไซซ์","knowledge","ต้องเขียน","3 ด่าน","K3 K4","screen-record รอบ 2 · เช็คกฎปัดตาม D05",""],
+["J15","2027-01-23","TikTok","17:00","F5","ตอบคอมเมนต์ #2","ตอบคอมเมนต์ #2","ตอบ 2–3 คำถามที่ถามซ้ำจากคลิปโชว์ลาย","P5","J3","A","คอมเมนต์ที่ถามซ้ำที่สุดเดือนนี้ ตอบรวมให้ครับ","ถามเพิ่มในไลฟ์","customer","ต้องเขียน","3 ด่าน (ห้ามรับปากลาย/ล็อตใหม่)","K3 K2","คำถามจากชีต VoC ต้น–กลาง ม.ค.",""],
+["J16","2027-01-26","TikTok","17:00","F8","ของขวัญ #2","ของขวัญให้ใคร #2","ให้ใครสักคนที่เราขอบคุณ — แหวนเรียบ/สร้อยโทนเดียวกัน","P6","J3","A","ไม่ต้องรอเป็นคนรัก — ให้คนที่เราขอบคุณก็ได้ครับ","ไลฟ์คืนนี้ ถามสดได้","announce","ต้องเขียน","3 ด่าน (ไม่ 'ทัน…' ไม่ลดราคา)","K4 K1","ถ่ายรอบ 24 ม.ค. · ใช้ชิ้นในสต็อก",""],
+["J17","2027-01-28","TikTok + IG + FB","17:00","F6","ลายยอดขอ ม.ค.","ลายยอดขอ ม.ค.","3 ลายที่ถูกขอมากสุดเดือนนี้ + ลายที่ขอแต่ยังไม่มี","P5","J5","A","3 ลายที่ถูกขอมากสุดในไลฟ์เดือนนี้ครับ","ลายไหนอยากให้กลับมา พิมพ์ชื่อลาย","customer","ต้องเขียน","3 ด่าน (ห้ามตัวเลขยอด/ห้ามสัญญาทำ)","K2 K5","ชีตนับคอมเมนต์ ม.ค. จาก J01 J05 J07",""],
+["J18","2027-01-28","LINE","12:00","LINE","LINE 4/4","LINE 4/4","ลายยอดขอเดือนนี้ หรือข่าว collectible เงินแท้ 1 drop","P5","J5","A+B","(copy ทั่วไป ส่งทุกคน ยกเว้นเป็น exclusive ระบุกลุ่มใน brief)","ไลฟ์ทุกคืน 20:00","customer","ต้องเขียน","3 ด่าน · [ต้องยืนยัน: กำหนดเวลา collectible drop — ถ้ายังไม่ถึง ใช้ลายยอดขอ]","K5","ภาพจาก J17","ถ้ายังไม่มีกำหนด collectible drop ให้ใช้ลายยอดขอเดือนนี้แทน"],
+["J19","2027-01-30","TikTok","17:00","F1","ใส่จริง EP.7","ลายนี้ใส่จริงเป็นแบบนี้ EP.7","[ลาย#7] — ใส่จริง 3 มุม","P1","J2","A","[ลาย#7] ใส่แล้วเป็นแบบนี้ครับ — ชอบลายไหนพิมพ์ชื่อลายมา","พิมพ์ชื่อลาย · ไลฟ์คืนนี้","show","ต้องเขียน","3 ด่าน","K2 K1","ถ่ายรอบ 24 ม.ค. [ต้องยืนยัน: ลาย#7]",""]
+];
+const E=R.map(r=>({id:r[0],date:r[1],ch:r[2],t:r[3],f:r[4],s:r[5],se:r[6],tp:r[7],p:r[8],j:r[9],ps:r[10],h:r[11],c:r[12],cat:r[13],sc:r[14],g:r[15],k:r[16],m:r[17],cond:r[18]}));
+
+/* scripts we actually have: v12 (D01) and v10 (J03). Voice lines only, no prices beyond what v12 states. */
+const SCR={
+D01:{src:"clip-script-v12-solitaire-minimal.md · hook B",
+note:"ราคา พรีออเดอร์ และช่วงไซซ์ในบทนี้ยังเป็นข้อ [ต้องยืนยัน] 3–4 ของ v12 · บทหลักไม่พูดเรื่องส่วนลด/โปร ห้ามใช้ภาคผนวกโปร",
+rows:[
+["0-3 วิ · Hook","อยากได้แหวนเรียบๆ ใส่ได้ทุกวัน แต่ไม่รู้จะเลือกพลอยไหนดีครับ","เลือกพลอยไหนดี? · แท็กซีรีส์ ลายนี้ใส่จริงเป็นแบบนี้ EP.1 (มุมบน เล็ก)"],
+["3-9 วิ","นี่คือแหวน 'เม็ดเดี่ยว' ครับ พลอยกลมเม็ดเดียว 4 มิล ตัวเรือนเงิน 925","เม็ดเดี่ยว (1 เม็ด) · พลอยกลม 4 มม. · เงิน 925 · มินิมอล คลาสสิก"],
+["9-16 วิ","หัวหกเตย แบบอิตาลี เตยตรงเป็นถ้วยแคบๆ รับพลอยไว้ ก้านเรียวบาง บ่าลาดรับหัว ใส่แล้วดูเบาๆ ครับ","6 เตย · แบบอิตาลี · ก้านเรียวบาง"],
+["16-23 วิ","พลอยเลือกได้ 6 แบบครับ โกเมน อเมทิสต์ ซิทริน เพอริดอท บลูโทแพซ และ CZ ขาว","ชื่อพลอยขึ้นทีละบรรทัดตามเสียง · CZ ขาว ใช้คำว่า CZ ชัดๆ"],
+["23-27 วิ","ไซซ์ 50 ถึง 60 พรีออเดอร์ ทำภายใน 21 วันครับ ราคา 790 บาท","790 บาท · ไซซ์ 50-60 · พรีออเดอร์ ทำภายใน 21 วัน"],
+["27-30 วิ · CTA","ชอบพลอยไหน พิมพ์ชื่อพลอยไว้ในคอมเมนต์ครับ เจอกันในไลฟ์คืนนี้","พิมพ์ชื่อพลอยที่อยากได้ · ไลฟ์คืนนี้ [ต้องยืนยัน: เวลาไลฟ์ — ปกติ 20:00]"]],
+cap:"เม็ดเดี่ยว แหวนพลอยกลมเม็ดเดียว 4 มม. ตัวเรือนเงิน 925\nหัว 6 เตย แบบอิตาลี ก้านเรียวบาง ใส่ได้ทุกวัน\nเลือกพลอยได้ 6 แบบ: โกเมน · อเมทิสต์ · ซิทริน · เพอริดอท · บลูโทแพซ · CZ ขาว\nไซซ์ 50-60 · ราคา 790 บาท · พรีออเดอร์ ทำภายใน 21 วัน\nชอบพลอยไหน พิมพ์ชื่อไว้ในคอมเมนต์ได้เลยครับ\nเจอกันในไลฟ์คืนนี้ [ต้องยืนยัน: เวลาไลฟ์ — ปกติ 20:00]\n#แหวนเงิน925 #แหวนเม็ดเดี่ยว #แหวนมินิมอล #เครื่องประดับเงิน #แหวนพลอย"},
+J03:{src:"clip-script-v10-silver-bar-trust.md · hook A · ~90 วิ · เสียงเจ้าของ ไม่ออกหน้า",
+note:"บทนี้มี [ต้องยืนยัน] 6 ข้อ (ข้อ 1–3 ควรเคลียร์ก่อนอัดเสียง) · ต้องผ่านด่านความเสี่ยงการลงทุนก่อนอัดเสียง · ห้ามราคา ทายแนวโน้ม ผลตอบแทน หรือส่วนต่างตัวเลข · NFC เฉพาะแท่ง 1 กก.",
+rows:[
+["0-8 วิ · Hook","กลัวราคาเงินลงต่อใช่ไหม... บอกตรงๆ นะ เราไม่รู้ว่าราคาจะไปทางไหน แล้วเราก็ไม่ทายด้วย","กลัวราคาเงินลงต่อใช่ไหม → เราไม่ทายราคา"],
+["8-20 วิ · ตั้งโจทย์","สามเจเป็นโรงงานเครื่องประดับเงิน ทำมากว่า 30 ปี สิ่งที่เราตอบได้ ไม่ใช่ราคาพรุ่งนี้ แต่คือสิ่งที่ไม่เปลี่ยนตามราคา","โรงงานเครื่องประดับเงิน · ประสบการณ์ 30+ ปี → สิ่งที่ไม่เปลี่ยนตามราคา"],
+["20-33 วิ · อย่างแรก","อย่างแรก เนื้อเงิน 99.9% ราคาจะขึ้นหรือลง เนื้อเงินในแท่งก็เท่าเดิม เงินแท่ง 3J ขนาด 1 บาทน้ำหนัก ตามสเปกของเรา หนัก 15.24 กรัม มีตั้งแต่ครึ่งบาท ไปจนถึง 1 กิโล","เนื้อเงิน 99.9% → 1 บาทน้ำหนัก = 15.24 กรัม (สเปกแท่ง 3J) → 0.5 · 1 · 3 · 5 · 10 บาท · 1 กก."],
+["33-46 วิ · อย่างที่สอง","อย่างที่สอง ทุกแท่งมีใบรับรองความบริสุทธิ์ และมีโลโก้บริษัทประทับอยู่บนตัวแท่ง ส่วนแท่ง 1 กิโล มี NFC เพิ่มอีกชั้น แตะมือถือแล้วเห็นรูปแท่งจริงของแท่งนั้น","ทุกแท่ง: ใบรับรอง + โลโก้ประทับ · เฉพาะแท่ง 1 กก.: NFC"],
+["46-59 วิ · อย่างที่สาม","อย่างที่สาม คือเหตุผลที่เรารับซื้อคืน ไม่ใช่เพราะคำสัญญา แต่เพราะโรงงานเราใช้เนื้อเงินทำเครื่องประดับทุกวัน แท่งที่รับคืนมา ก็กลับเข้าสายการผลิตของเราเอง","ใช้เนื้อเงินผลิตทุกวัน → รับซื้อคืน = กลับเข้าสายการผลิตของเรา"],
+["59-75 วิ · ขายคืนยังไง","ตอนขายคืน เราอิงราคาเนื้อเงินของวันที่คุณส่งของมา ราคารับซื้อที่เราประกาศ คือเงินที่โอนให้จริง ไม่มีหักเพิ่มทีหลัง ตอนซื้อเราออกใบรับประกันของร้านให้ ไว้ยืนยันตอนขายคืน และเรารับซื้อคืนแบรนด์ 3J","อิงราคาเนื้อเงิน ณ วันที่ลูกค้าจัดส่ง · ราคาสุทธิ ไม่หักเพิ่มทีหลัง → ใบรับประกันของร้าน → รับซื้อคืนแบรนด์ 3J"],
+["75-82 วิ · พูดตรง (ตัดได้ลำดับ 1)","ราคาวันที่คุณขายคืน ก็คือราคาของวันนั้น เราบอกกันตรงๆ ตั้งแต่ก่อนซื้อ","ราคาวันนั้น คือราคาของวันนั้น"],
+["82-90 วิ · ปิด","ถ้ายังสงสัย มาถามสดในไลฟ์ได้ทุกคืน ตั้งแต่สองทุ่ม พิมพ์ถามไว้ แล้วกดติดตามด้วยนะ","ไลฟ์ทุกคืน 20:00-23:00 · ถามสดได้ · ราคาเงินผันผวน ไม่ใช่คำแนะนำการลงทุน"]],
+cap:"ราคาเงินพรุ่งนี้ไปทางไหน เราไม่ทาย แต่เรื่องที่ตอบได้ เราตอบตรงๆ: เนื้อเงิน 99.9% · ใบรับรอง + โลโก้ประทับทุกแท่ง · แท่ง 1 กก. มี NFC · รับซื้อคืนแบรนด์ 3J (อิงราคาเนื้อเงิน ณ วันที่ลูกค้าจัดส่ง) ถามสดในไลฟ์ได้ทุกคืน\nราคาเงินผันผวน ไม่ใช่คำแนะนำการลงทุน\n#เงินแท่ง #เงินแท่ง999 #3Jเงินแท้ #ความรู้เรื่องเงิน #รับซื้อคืนเงินแท่ง #โรงงานเครื่องประดับเงิน"}
+};
+
+/* ---------- lookups ---------- */
+const PIL={
+P1:{n:"โชว์ลาย/การใส่",d:"ทำให้คนจำและขอลายได้ หัวใจทิศ ขายลาย",t:"35%"},
+P2:{n:"พาเข้าไลฟ์",d:"พาคนเข้าห้องไลฟ์ 20:00 ผูกกับออเดอร์ส่วนใหญ่ของ TikTok",t:"20%"},
+P3:{n:"รู้ก่อนซื้อ",d:"ตอบข้อกังวลก่อนซื้อ ลดงานตอบซ้ำในไลฟ์",t:"15%"},
+P4:{n:"ช่าง/โรงงาน 30 ปี",d:"ฝีมือคือพระเอก สร้างความไว้ใจ",t:"15%"},
+P5:{n:"ลูกค้า/ชุมชน",d:"ดึงกลับมาและเก็บความต้องการจากคอมเมนต์",t:"10%"},
+P6:{n:"โอกาส/เทศกาล",d:"ของขวัญ ปีใหม่ วาเลนไทน์ ไม่ลดราคา ไม่เร่งปลอม",t:"5–10%"},
+LB:{n:"เงินแท่ง (lane แยก)",d:"ความไว้ใจของกลุ่มคนซื้อเงินแท่ง แยกจากฟีดเครื่องประดับ",t:"ไม่เกิน 2 ชิ้น"}};
+const FN={F1:"ลายนี้ใส่จริงเป็นแบบนี้",F2:"คืนนี้ขึ้นไลฟ์",F3:"รู้ก่อนซื้อ 30 วิ",F4:"จากเบ้าถึงนิ้ว",F5:"ตอบคอมเมนต์ด้วยคลิป",F6:"ลายยอดขอ (รายเดือน)",F7:"วัดไซซ์ก่อนสั่ง",F8:"ของขวัญให้ใคร",F9:"ใส่คู่กันยังไง",F10:"บอกตรงๆ",F11:"เงินแท่ง: อะไรไม่เปลี่ยนตามราคา",F12:"ขอบคุณ/เสียงลูกค้า",LINE:"ข้อความ LINE OA"};
+const JN={J1:"รู้จัก",J2:"สนใจ",J3:"พิจารณา/ไว้ใจ",J4:"ตัดสินใจ",J5:"กลับมา/บอกต่อ"};
+const PS={A:"A · คนเลือกเครื่องประดับเงิน",B:"B · คนซื้อ/สนใจเงินแท่ง","A+B":"A+B · ส่งทุกคน"};
+const KN={K1:"ออเดอร์/ชม. ไลฟ์คืนที่ลง",K2:"คอมเมนต์ชื่อลาย/พลอย (นับมือ)",K3:"คำถาม/ทัก (ไซซ์ ลาย ไลฟ์)",K4:"ดูจนจบ/save/share",K5:"กลับมา (LINE/ซื้อซ้ำ)"};
+const CATN={show:"show (หมวดใหม่ ยังไม่มีในบอร์ด)",drive_live:"drive_live",knowledge:"knowledge",craft:"craft",customer:"customer",announce:"announce"};
+const DOW=["จ","อ","พ","พฤ","ศ","ส","อา"],DOWL=["จันทร์","อังคาร","พุธ","พฤหัส","ศุกร์","เสาร์","อาทิตย์"];
+const MON=["","ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const MONTHS=[{y:2026,m:12,n:"ธันวาคม 2569"},{y:2027,m:1,n:"มกราคม 2570"}];
+const START=Date.UTC(2026,11,8),W1=Date.UTC(2026,11,7);
+const DAY=86400000;
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rich=s=>esc(s).replace(/\[(ต้องยืนยัน[^\]]*|ลาย#\d|สมมติฐาน[^\]]*)\]/g,m=>"<mark>"+m+"</mark>");
+const $=id=>document.getElementById(id);
+const wd=t=>(new Date(t).getUTCDay()+6)%7; /* Mon=0, computed from Date, never hardcoded */
+const pd=s=>{const a=s.split("-").map(Number);return{y:a[0],m:a[1],d:a[2],t:Date.UTC(a[0],a[1]-1,a[2])}};
+E.forEach(e=>{e.o=pd(e.date)});
+const dl=(o,yr)=>DOWL[wd(o.t)]+" "+o.d+" "+MON[o.m]+(yr?" "+(o.y+543):"");
+const ds=o=>DOW[wd(o.t)]+" "+o.d+" "+MON[o.m];
+const chShort=e=>e.ch.replace(/ \+ /g,"+");
+const stOf=sc=>{
+ if(/ไม่ต้องบท/.test(sc))return{k:"lv",l:"สด ไม่ต้องบท"};
+ if(/^มีบทแล้ว/.test(sc))return{k:"have",l:"มีบทแล้ว "+(sc.match(/v\d+/)||[""])[0]};
+ if(/^มีบท \(/.test(sc))return{k:"rev",l:"มีบทเดิม ต้อง re-verify"};
+ return{k:"wr",l:"ต้องเขียน"}};
+const payNight=o=>o.d>=15&&o.d<=18;
+const NOTE={"2027-01-03":"ทบทวน EP.1–3","2027-01-31":"ทบทวนเดือน"};
+const byMonth=i=>E.filter(e=>e.o.y===MONTHS[i].y&&e.o.m===MONTHS[i].m);
+
+/* ---------- header figs ---------- */
+const nLine=E.filter(e=>e.f==="LINE").length;
+const nHave=E.filter(e=>stOf(e.sc).k==="have").length;
+const nRev=E.filter(e=>stOf(e.sc).k==="rev").length;
+const nWr=E.filter(e=>stOf(e.sc).k==="wr").length;
+const nLv=E.filter(e=>stOf(e.sc).k==="lv").length;
+const nCond=E.filter(e=>e.cond).length;
+$("figs").innerHTML=[[E.length,"ชิ้นงานทั้งแผน"],[E.length-nLine,"คลิป/โพสต์"],[nLine,"ข้อความ LINE"],[nHave+nRev,"มีบทแล้ว/มีบทเดิม"],[nWr,"ต้องเขียนบท"],[nLv,"สดหน้างาน ไม่ต้องบท"],[nCond,"มีเงื่อนไข ข้ามได้"],["8 มี.ค. 70","ปิด 90 วัน"]].map(f=>"<div><strong>"+esc(f[0])+"</strong><span>"+esc(f[1])+"</span></div>").join("");
+
+/* ---------- theme (session only, no storage) ---------- */
+const root=document.documentElement,mq=matchMedia("(prefers-color-scheme: dark)");
+$("tt").onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==="dark":mq.matches;root.dataset.theme=dark?"light":"dark"};
+
+/* ---------- month view ---------- */
+let cur=0;
+const chipHtml=e=>{const st=stOf(e.sc);
+ return '<button type="button" class="chip '+e.p+(e.cond?" cond":"")+'" data-id="'+e.id+'" aria-label="เปิดรายละเอียด '+esc(ds(e.o))+" "+esc(e.s)+(e.cond?" มีเงื่อนไข":"")+'"><b>'+esc(e.s)+'</b><small>'+e.t+" · "+esc(chShort(e))+(e.cond?" · มีเงื่อนไข":"")+"</small></button>"};
+const today=(()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())})();
+const renderCal=()=>{
+ const M=MONTHS[cur],items=byMonth(cur);
+ const first=Date.UTC(M.y,M.m-1,1),lead=wd(first),nd=new Date(Date.UTC(M.y,M.m,0)).getUTCDate();
+ let h=DOW.map(d=>'<div class="dow">'+d+"</div>").join("");
+ for(let i=0;i<lead;i++)h+='<div class="day empty"></div>';
+ for(let d=1;d<=nd;d++){
+  const t=Date.UTC(M.y,M.m-1,d),w=wd(t),o={y:M.y,m:M.m,d:d,t:t},iso=M.y+"-"+String(M.m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+  const cls=["day"];if(t<START)cls.push("past");if(w===6)cls.push("sun");if(payNight(o))cls.push("pay");if(t===today)cls.push("today");
+  const lb=[];if(payNight(o))lb.push('<span class="pt">เงินเดือนออก</span>');if(w===6)lb.push("<span>ถ่าย batch</span>");if(NOTE[iso])lb.push("<span>"+esc(NOTE[iso])+"</span>");
+  h+='<div class="'+cls.join(" ")+'"><div class="n">'+d+'</div><div class="lbl">'+lb.join("")+"</div>"+items.filter(e=>e.o.d===d).map(chipHtml).join("")+"</div>";
+ }
+ $("cal").innerHTML=h;
+ /* legend with counts for this month */
+ const cnt=k=>items.filter(e=>e.p===k).length;
+ $("legend").innerHTML=Object.keys(PIL).filter(k=>cnt(k)).map(k=>'<span class="'+k+'" style="--c:var(--'+(k==="LB"?"pb":k.toLowerCase())+')">'+esc(PIL[k].n)+" ("+cnt(k)+")</span>").join("")+'<span class="cond">มีเงื่อนไข ('+items.filter(e=>e.cond).length+")</span>";
+ /* agenda for phones */
+ const byDay={};items.forEach(e=>{(byDay[e.o.d]=byDay[e.o.d]||[]).push(e)});
+ $("agenda").innerHTML=Object.keys(byDay).map(Number).sort((a,b)=>a-b).map(d=>{const es=byDay[d];
+  return "<h3>"+esc(dl(es[0].o))+(payNight(es[0].o)?" · เงินเดือนออก":"")+"</h3>"+es.map(e=>'<button type="button" class="ag '+e.p+'" data-id="'+e.id+'"><b>'+esc(e.s)+"</b> · "+e.t+" · "+esc(chShort(e))+(e.cond?" · มีเงื่อนไข":"")+"<small>"+esc(e.tp.replace(/\[ลาย#\d\]/,"ลายที่รอตั้งชื่อ"))+"</small></button>").join("")}).join("");
+ syncTab();
+ /* month table with week headers */
+ $("tmonth").textContent="· "+M.n;
+ let rows="",lastW=-1;
+ items.forEach(e=>{const w=Math.floor((e.o.t-W1)/(7*DAY));
+  if(w!==lastW){lastW=w;const mon=W1+w*7*DAY,sun=mon+6*DAY,a=new Date(mon),b=new Date(sun);
+   rows+='<tr><td class="wk" colspan="7">สัปดาห์ W'+(w+1)+" · จ "+a.getUTCDate()+(a.getUTCMonth()!==b.getUTCMonth()?" "+MON[a.getUTCMonth()+1]:"")+" – อา "+b.getUTCDate()+" "+MON[b.getUTCMonth()+1]+"</td></tr>"}
+  const st=stOf(e.sc);
+  rows+='<tr><td class="d" data-l="วัน">'+esc(DOWL[wd(e.o.t)])+" "+e.o.d+"<small>"+e.t+" น.</small></td>"
+  +'<td data-l="ช่องทาง">'+(e.f==="LINE"?'<span class="bd line">LINE</span>':esc(e.ch))+"</td>"
+  +'<td data-l="เสา"><span class="tag '+e.p+'">'+esc(PIL[e.p].n)+"</span></td>"
+  +'<td data-l="ชิ้นงาน"><b>'+esc(e.se)+"</b> · "+rich(e.tp)+"<br>"+rich(e.h)+(e.cond?'<br><span class="bd cd">มีเงื่อนไข</span>':"")+"</td>"
+  +'<td data-l="ขั้น">'+e.j+" "+esc(JN[e.j])+"</td>"
+  +'<td data-l="สถานะบท"><span class="bd '+st.k+'">'+esc(st.l)+"</span></td>"
+  +'<td data-l=""><button type="button" class="sb" data-id="'+e.id+'">ดูรายละเอียด</button></td></tr>'});
+ document.querySelector("#plan tbody").innerHTML=rows;
+};
+const syncTab=()=>{[...$("tabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===cur)))};
+$("tabs").innerHTML=MONTHS.map((m,i)=>'<button type="button" class="mt" data-m="'+i+'" aria-pressed="false">'+esc(m.n)+" · "+byMonth(i).length+" ชิ้น</button>").join("");
+$("tabs").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(b){cur=+b.dataset.m;renderCal();tabs()}});
+/* on phones the grid shows dots only; the agenda below is the interactive list */
+const small=matchMedia("(max-width:700px)");
+const tabs=()=>{document.querySelectorAll(".chip").forEach(c=>{if(small.matches){c.tabIndex=-1;c.setAttribute("aria-hidden","true")}else{c.tabIndex=0;c.removeAttribute("aria-hidden")}})};
+small.addEventListener("change",tabs);
+
+/* default month: January if today is in 2027-01 or later, else December */
+if(today>=Date.UTC(2027,0,1))cur=1;
+renderCal();tabs();
+
+/* ---------- pillars ---------- */
+$("stories").innerHTML=Object.keys(PIL).map(k=>{const n=E.filter(e=>e.p===k).length,p=PIL[k];
+ return '<div class="story '+k+'"><h3>'+esc(p.n)+"</h3><p>"+esc(p.d)+'</p><div class="meta">'+n+" ชิ้น · สัดส่วนตั้งต้น "+esc(p.t)+'</div><div class="barx"><i style="width:'+Math.round(n/E.length*100)+'%"></i></div></div>'}).join("");
+
+/* ---------- batch table (section 7.3) ---------- */
+const BATCH=[["2026-12-13","ลาย#2 3 มุม (20) · แหวนเรียบซ้อน/ลุคผู้ชายถ้ามี (15) · F2 สำรอง 2 ชุด (10) · screen-record ไซซ์ถ้ายังไม่ทำ (10)","D08 D12 D05"],
+["2026-12-20","โรงงาน: ขัด/ฝัง (30) · ลาย#3 (20) · ข้อความขอบคุณ (10)","D13 D14 D15"],
+["2026-12-27","CZ+ป้าย (15) · ลาย#4 (20) · เงินแท่ง v10 19 ช็อต (45 ถ้าเอา J03 · เกินเพดาน ให้แยกไปอีกวัน)","D16 J01 J03"],
+["2027-01-03","925 ตราประทับ (20) · ซ้อนแหวน (20) · ลาย#5 (20)","J02 J04 J05"],
+["2027-01-10","ลาย#6 (20) · ของขวัญวาเลนไทน์ (20) · ดูแลเงิน 3 ข้อ (30 ตัดแล้วเก็บไว้ 20 ม.ค.)","J07 J06 J12"],
+["2027-01-17","ไม่ลงคอนเทนต์ แต่ถ่ายได้: F11 EP.2 ใช้ภาพเดิม · F5 ตอบคอมเมนต์ (10) · F7 รอบ 2 (10)","J13 J15 J14"],
+["2027-01-24","ลาย#7 (20) · ของขวัญ #2 (20) · F6 ภาพประกอบ (15)","J19 J16 J17"],
+["2027-01-31","Monthly Review + จัดสัดส่วนเดือนถัดไป + ถ่ายตรุษจีน/วาเลนไทน์ #3 ตามสัญญาณ","—"]];
+document.querySelector("#batch tbody").innerHTML=BATCH.map(r=>{const o=pd(r[0]);return '<tr><td class="d" data-l="อาทิตย์">'+esc(ds(o))+'</td><td data-l="ถ่ายอะไร">'+rich(r[1])+'</td><td class="st" data-l="สำหรับ">'+esc(r[2])+"</td></tr>"}).join("");
+
+/* ---------- waiting-for-owner box (section 8.1, owner-only items, short) ---------- */
+const WAIT=[
+["รายชื่อลายที่มีสต็อก/ขายในไลฟ์ (ลายหลัก + ลาย#2–#7) ชื่อต้องตรงกับหน้าสินค้า ตะกร้า และโฮสต์","D08 D15 J01 J05 J07 J19"],
+["รอบถ่าย 6 ธ.ค. เกิดขึ้นแล้วหรือยัง และถ่ายอะไรไว้แล้ว","D01 D02 D04"],
+["ราคา/พรีออเดอร์ 21 วัน/ไซซ์ 50–60 ในบทเม็ดเดี่ยว และเลือก CTA ตะกร้า TikTok หรือไม่","D01"],
+["ตัวนับ LINE 28 วันล่าสุดก่อน 8 ธ.ค. และโควตาข้อความของแพ็กเกจ OA","D09 D18 J09 J18"],
+["ช่างเซ็นเนื้อหาเงินดำ/ดูแล/925 · ยืนยันเคลมงานหล่อ · ยินยอมให้ถ่ายมือ","D02 D04 D13 J02 J12"],
+["กฎปัดไซซ์ที่ร้านพูดกับลูกค้า (แหวนเดิม/กระดาษ)","D05 J14"],
+["ระยะจัดส่งปกติ และเส้นตายสั่งก่อนวาเลนไทน์ 14 ก.พ. 70","J06 J09 J16"],
+["ไลฟ์วันที่ 31 ธ.ค./1 ม.ค. มีหรือไม่","D19"],
+["มีชิ้นผู้ชาย + คนใส่ให้ถ่ายหรือไม่","D12"],
+["เงินแท่ง: ยังต้องการ lane ใน TikTok เดียวกับเครื่องประดับหรือไม่ (ขัดมติเดิมที่ไม่ผลิตคอนเทนต์ใหม่) และข้อ [ต้องยืนยัน] 1–6 ของบท v10","J03 J13"],
+["มีบริการสลักชื่อไหม · มีรีวิว/ภาพลูกค้าที่ขออนุญาตแล้วหรือยัง · การ์ดในกล่องทำแล้วหรือยัง","D14 D17"],
+["กำหนดการ collectible เงินแท้ 1 drop","J18"],
+["ชื่อซีรีส์บนจอ (ตอนนี้ใช้ชื่อชั่วคราว ลายนี้ใส่จริงเป็นแบบนี้)","F1 ทุกตอน"]];
+$("wait").innerHTML=WAIT.map(w=>"<li>"+rich(w[0])+"<span>บล็อก: "+esc(w[1])+"</span></li>").join("")+'<li>ทีมดึงเอง ไม่ต้องรอเจ้าของ: ค่าฐาน KPI จากระบบ · ข้อเท็จจริงวันหยุด/พระราชพิธี/ตรุษจีน 2570 ที่ต้องมี URL<span>บล็อก: เป้า G1–G4 · D07–D12 · J01</span></li>';
+
+/* ---------- dialog ---------- */
+const dlg=$("dlg"),ids=E.map(e=>e.id);let at=null,opener=null;
+const dd=(k,v,cls)=>"<dt>"+esc(k)+"</dt><dd"+(cls?' class="'+cls+'"':"")+">"+v+"</dd>";
+const show=id=>{const e=E.find(x=>x.id===id);if(!e)return;at=id;
+ const mi=MONTHS.findIndex(m=>m.y===e.o.y&&m.m===e.o.m);if(mi>=0&&mi!==cur){cur=mi;renderCal();tabs()}
+ const st=stOf(e.sc),sc=SCR[id];
+ $("dt").textContent=dl(e.o,true)+" · "+e.se;
+ $("dm").textContent=PIL[e.p].n+" · "+e.t+" น. · "+chShort(e)+" · "+e.id;
+ let h="<dl>"
+  +dd("วันที่",esc(dl(e.o,true)+" · "+e.t+" น."))
+  +dd("ช่องทาง",esc(e.ch))
+  +dd("format",esc(e.f==="LINE"?FN.LINE:e.f+" · "+FN[e.f]))
+  +dd("เสา (pillar)",'<span class="tag '+e.p+'">'+esc(PIL[e.p].n)+"</span>")
+  +dd("ขั้นลูกค้า",esc(e.j+" "+JN[e.j]))
+  +dd("กลุ่มเป้าหมาย",esc(PS[e.ps]||e.ps))
+  +dd("เรื่อง",rich(e.tp))
+  +dd("Hook",rich(e.h),"v")
+  +dd("CTA",rich(e.c),"v")
+  +dd("สถานะบท",'<span class="bd '+st.k+'">'+esc(st.l)+"</span> "+rich(e.sc))
+  +"</dl>";
+ if(payNight(e.o))h+='<p><span class="bd cd">เงินเดือนออก (คืน 15–18)</span> ลง F2 ได้ทุกคืนช่วงนี้</p>';
+ if(e.cond)h+='<div class="box cd"><b>มีเงื่อนไข</b> ลงเมื่อเข้าเงื่อนไข ไม่เข้าให้ข้ามได้ไม่เสียหาย<br>'+rich(e.cond)+"</div>";
+ h+="<h4>ด่านทีม และวัสดุ</h4><dl>"+dd("ด่านก่อนโพสต์",rich(e.g))
+  +dd("KPI",esc(e.k.split(" ").map(k=>k+" "+KN[k]).join(" · ")))
+  +dd("วัสดุ/หมายเหตุ",rich(e.m))+"</dl>";
+ if(sc){
+  h+="<h4>บทที่มีแล้ว</h4><p class=\"note\">ที่มา: "+esc(sc.src)+"</p><div class=\"box\">"+rich(sc.note)+"</div>"
+   +'<div class="scroll"><table class="stack"><thead><tr><th>ช่วง</th><th>เสียงบรรยาย</th><th>ตัวหนังสือบนจอ</th></tr></thead><tbody>'
+   +sc.rows.map(r=>'<tr><td data-l="ช่วง">'+esc(r[0])+'</td><td class="v" data-l="เสียง">'+esc(r[1])+'</td><td data-l="บนจอ">'+rich(r[2])+"</td></tr>").join("")+"</tbody></table></div>"
+   +"<h4>แคปชัน TikTok</h4><pre class=\"cap\">"+rich(sc.cap)+"</pre>";
+ }else if(st.k==="wr"){
+  h+='<div class="box">ยังไม่มีบทของชิ้นนี้ ต้องเขียนก่อนถึงรอบถ่าย ใช้ hook และ CTA ด้านบนเป็นจุดตั้งต้น ห้ามเติมราคา ลายหรือข้อเท็จจริงที่ยังไม่ยืนยัน</div>';
+ }else if(st.k==="rev"){
+  h+='<div class="box">อ้างบทจากปฏิทิน ต.ค. ซึ่งยังหาไฟล์บทต้นทางไม่พบ ต้องตรวจซ้ำก่อนใช้</div>';
+ }else{
+  h+='<div class="box">ชิ้นนี้ถ่ายสดหน้างาน ไม่ต้องมีบท ใช้ hook และ CTA ด้านบนอ่านได้เลย</div>';
+ }
+ h+='<p class="foot">แผนนี้เป็นร่างจาก content-strategy-2027q1.md · ทุกชิ้นต้องผ่าน 3 ด่านของทีมก่อนโพสต์จริง · ค่าในกรอบเหลืองคือค่าที่ยังไม่ยืนยัน</p>';
+ $("dbody").innerHTML=h;
+ const i=ids.indexOf(id);$("dp").disabled=i===0;$("dn").disabled=i===ids.length-1;
+ $("dcap").disabled=!sc;$("dcap").title=sc?"":"ชิ้นนี้ยังไม่มีแคปชัน";$("dsc").style.display=sc?"":"none";
+ [["dh","คัดลอก hook"],["dcap","คัดลอกแคปชัน"],["dsc","คัดลอกบทพูด"]].forEach(b=>{$(b[0]).textContent=b[1]});
+ if(!dlg.open){dlg.showModal?dlg.showModal():dlg.setAttribute("open","")}
+ dlg.scrollTop=0;try{history.replaceState(null,"","#"+id)}catch(x){}};
+const hide=()=>{dlg.close?dlg.close():dlg.removeAttribute("open")};
+const step=n=>{const i=ids.indexOf(at)+n;if(i>=0&&i<ids.length)show(ids[i])};
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-id]");if(t){opener=t;show(t.dataset.id)}});
+document.addEventListener("keydown",ev=>{if(!dlg.open)return;if(ev.key==="ArrowRight")step(1);if(ev.key==="ArrowLeft")step(-1)});
+$("dx").onclick=hide;
+dlg.addEventListener("click",ev=>{if(ev.target===dlg)hide()});
+dlg.addEventListener("close",()=>{try{history.replaceState(null,"",location.pathname+location.search)}catch(x){}if(opener&&document.contains(opener)&&!small.matches)opener.focus()});
+$("dp").onclick=()=>step(-1);$("dn").onclick=()=>step(1);
+const copy=async(btn,txt)=>{const old=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent="คัดลอกแล้ว"}catch(x){btn.textContent="คัดลอกไม่ได้ ลองเลือกข้อความเอง"}setTimeout(()=>{btn.textContent=old},1800)};
+$("dh").onclick=()=>{const e=E.find(x=>x.id===at);copy($("dh"),e.h+"\n"+e.c)};
+$("dcap").onclick=()=>{const s=SCR[at];if(s)copy($("dcap"),s.cap)};
+$("dsc").onclick=()=>{const s=SCR[at];if(s)copy($("dsc"),s.rows.map(r=>r[1]).join("\n"))};
+const h0=/^#([DJ]\d\d)$/.exec(location.hash);if(h0)show(h0[1]);
+}
+</script>
+</body>
+</html>
