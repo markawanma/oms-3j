@@ -11,9 +11,10 @@
 # Run once (re-run replaces the task):
 #   powershell -ExecutionPolicy Bypass -File scripts\setup-silver-price-task.ps1
 #
-# SCHEDULE (owner decided 2026-09-01, replaces the old daily 09/13/20):
-#   Mon-Fri : 09:00, 13:00, 17:00, 21:00   <- owner's every-4h plan
-#   Mon-Fri : 23:55 end-of-day sweep       <- Tech Lead amendment: the sheet
+# SCHEDULE (owner reduced to 3 rounds/day on 2026-12-09; was 09/13/17/21/23:55
+# from 2026-09-01). Intraday changes between rounds are not captured.
+#   Mon-Fri : 09:00 morning, 16:00 afternoon (before the 20:00 live)
+#   Mon-Fri : 23:55 end-of-day sweep       <- kept on purpose: the sheet
 #             was updated at 22:04 (Aug 31) and 23:43 (Aug 24), both AFTER a
 #             21:00 cutoff and right in the nightly live window (20:00-23:00).
 #             Without this round those price changes are lost forever (the
@@ -51,15 +52,22 @@ if (-not (Test-Path $logDir))  { New-Item -ItemType Directory -Path $logDir | Ou
 # why the command line cannot be built here (cmd nested-quote rules).
 $runner  = Join-Path $repo "scripts\run-silver-price.bat"
 if (-not (Test-Path $runner)) { throw "runner not found at $runner" }
-$action  = New-ScheduledTaskAction -Execute $runner -WorkingDirectory $repo
+# 2026-12-09: run hidden + hard timeout. `conhost.exe --headless` = no console
+# window on the desktop (owner: a black cmd window kept popping up 5x/day).
+# run-silver-price-guard.ps1 kills the whole tree (node + Playwright Chrome)
+# after 15 min - ExecutionTimeLimit alone only killed cmd.exe and left the
+# fallback scrape hanging for hours.
+$guard   = Join-Path $repo "scripts\run-silver-price-guard.ps1"
+if (-not (Test-Path $guard)) { throw "guard not found at $guard" }
+$action  = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\conhost.exe" `
+  -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$guard`"" `
+  -WorkingDirectory $repo
 
 $weekdays = @("Monday","Tuesday","Wednesday","Thursday","Friday")
 
 $triggers = @(
   (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdays -At 09:00),
-  (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdays -At 13:00),
-  (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdays -At 17:00),
-  (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdays -At 21:00),
+  (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdays -At 16:00),
   (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdays -At 23:55),
   (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday  -At 09:00)
 )
@@ -68,15 +76,15 @@ $settings = New-ScheduledTaskSettingsSet `
   -StartWhenAvailable `
   -DontStopIfGoingOnBatteries `
   -AllowStartIfOnBatteries `
-  -ExecutionTimeLimit (New-TimeSpan -Minutes 10) `
+  -ExecutionTimeLimit (New-TimeSpan -Minutes 20) `
   -MultipleInstances IgnoreNew
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers `
-  -Settings $settings -Description "Capture silver prices (Google Sheet CSV) into Supabase - Mon-Fri 09/13/17/21/23:55, Sat 09:00" -Force | Out-Null
+  -Settings $settings -Description "Capture silver prices (Google Sheet CSV) into Supabase - Mon-Fri 09/16/23:55, Sat 09:00" -Force | Out-Null
 
 Write-Output ""
 Write-Output "  Registered task: $taskName"
-Write-Output "  Mon-Fri        : 09:00 / 13:00 / 17:00 / 21:00 / 23:55"
+Write-Output "  Mon-Fri        : 09:00 / 16:00 / 23:55"
 Write-Output "  Saturday       : 09:00 (weekly close sweep)"
 Write-Output "  Sunday         : off (market closed)"
 Write-Output "  Log file       : $logDir\silver-price.log"
