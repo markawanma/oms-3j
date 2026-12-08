@@ -255,3 +255,22 @@ describe("parseTrendRadarDay — MAX_LINE_CHARS bounds per-line regex cost (Fix 
     expect(day.angles[0].whyNow).toBe(valueAt4000);
   });
 });
+
+describe("parseTrendRadarDay — content_type codes added after 0145 (show 0198 · story 0199) are recognised", () => {
+  const fixture = `## มุมที่หยิบไปทำได้เลย
+**1. ไอเดียโชว์**
+- **ประเภท:** show
+- **ทำไมตอนนี้:** x
+**2. ไอเดีย story**
+- **ประเภท:** story
+- **ทำไมตอนนี้:** y
+**3. ไอเดียรหัสมั่ว**
+- **ประเภท:** stories
+- **ทำไมตอนนี้:** z
+`;
+  const day = parseTrendRadarDay("2026-10-01", fixture);
+
+  it("show and story map to their codes; a near-miss still becomes null", () => {
+    expect(day.angles.map((a) => a.contentTypeCode)).toEqual(["show", "story", null]);
+  });
+});

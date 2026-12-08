@@ -26,13 +26,13 @@
 // still returned in full either way. Never throws.
 
 /** migration 0145's seed INSERT (supabase/migrations/0145_content_taxonomy.sql)
- * — the only 5 valid analytics.content_type codes today. New ones are added
+ * + 0198 (show) + 0199 (story) — the only 7 valid analytics.content_type codes today. New ones are added
  * there by INSERT, never by re-palette; if one is ever added this list needs
  * a matching update (comment-only enforcement, same as this repo's other TS
  * mirrors of a DB enum, e.g. campaign-types.ts's ArtifactStatus). A "ประเภท"
  * value that doesn't match exactly becomes `null`, never auto-corrected —
  * guessing a close-but-wrong code is worse than leaving it untagged. */
-const CONTENT_TYPE_CODES = new Set(["drive_live", "knowledge", "craft", "customer", "announce"]);
+const CONTENT_TYPE_CODES = new Set(["drive_live", "knowledge", "craft", "customer", "announce", "show", "story"]);
 
 export interface TrendAngle {
   title: string;
