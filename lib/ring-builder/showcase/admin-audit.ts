@@ -25,7 +25,8 @@ const show = (field: string, v: unknown): string => {
 
 /** ประโยคต่อฟิลด์ที่เปลี่ยน ของทุกแบบใน 1 รายการ audit */
 export function formatAuditEntry(e: ShowcaseAuditEntry): string[] {
-  if (e.action === "seed") return ["ค่าเริ่มต้นจากระบบตอนติดตั้ง (ยังไม่เคยมีใครแก้)"];
+  // seed ที่มี before = migration ปรับค่า (เช่น 0200 เปลี่ยนชื่อ) ไม่ใช่ค่าเริ่มต้นตอนติดตั้ง → แสดงเป็นรายการเปลี่ยน
+  if (e.action === "seed" && (e.before === null || e.before === undefined)) return ["ค่าเริ่มต้นจากระบบตอนติดตั้ง (ยังไม่เคยมีใครแก้)"];
   const out: string[] = [];
   const keys = Object.keys(e.after ?? e.before ?? {});
   const nameOf = (k: string): string => {

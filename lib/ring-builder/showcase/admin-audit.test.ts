@@ -27,6 +27,10 @@ describe("ประโยค", () => {
     expect(formatAuditEntry(entry({ before: { x1: { foo: 1 } }, after: { x1: { foo: 2 } } }))).toEqual(["มีการแก้ฟิลด์ foo ของ x1"]);
     expect(formatAuditEntry(entry({ action: "seed" }))[0]).toContain("ค่าเริ่มต้น");
   });
+  it("seed ที่มี before (migration เปลี่ยนชื่อ · 0200) = แสดงเป็นรายการเปลี่ยนชื่อ ไม่ใช่ 'ค่าเริ่มต้นตอนติดตั้ง'", () => {
+    const t = formatAuditEntry(entry({ action: "seed", before: { bar7: { name: "แหวนเตย 7 เม็ด", short_name: "เตย 7 เม็ด" } }, after: { bar7: { name: "Scale · แหวนจับเตย 7 เม็ด", short_name: "Scale · เตย 7 เม็ด" } } }));
+    expect(t).toEqual(["ชื่อ แหวนเตย 7 เม็ด → Scale · แหวนจับเตย 7 เม็ด", "ชื่อสั้น Scale · แหวนจับเตย 7 เม็ด เตย 7 เม็ด → Scale · เตย 7 เม็ด"]);
+  });
   it("ข้อความ HTML ในชื่อ = ข้อความล้วน (React escape ตอน render)", () => {
     const t = formatAuditEntry(entry({ before: { a: { name: "ก", price_thb: 100 } }, after: { a: { name: "<img onerror=x>", price_thb: 200 } } }));
     expect(t).toEqual(["ชื่อ ก → <img onerror=x>", "ราคา <img onerror=x> ฿100 → ฿200"]);

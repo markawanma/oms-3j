@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SHOWCASE_ERROR_MESSAGES, SHOWCASE_RELOAD, SHOWCASE_RELOAD_CODES, SHOWCASE_UNKNOWN_OUTCOME, showcaseErrorText } from "../admin-ui";
 import { SHOWCASE_UNCONFIRMED_SEED, hasTemporaryName } from "./admin-unconfirmed";
-import { SHOWCASE_DESIGN_IDS } from "./designs";
+import { SAFE_DESIGN_DEFAULTS, SHOWCASE_DESIGN_IDS } from "./designs";
 
 const SQL = readFileSync(join(process.cwd(), "supabase/migrations/0197_ring_showcase_admin.sql"), "utf8");
 const THAI = /[\u0E00-\u0E7F]/;
@@ -51,5 +51,7 @@ describe("ชื่อชั่วคราวจาก seed (ไม่เดา
     expect(hasTemporaryName("bypass2", `${seedNames.bypass2} `)).toBe(false);
     expect(hasTemporaryName("solitaire", seedNames.solitaire)).toBe(false);
     expect(hasTemporaryName("constructor", "x")).toBe(false);
+    // หลัง 0200: ชื่อจริง (= ค่าโหมดปลอดภัยในโค้ด) ทุกแบบ ไม่มีป้าย
+    for (const id of SHOWCASE_DESIGN_IDS) expect(hasTemporaryName(id, SAFE_DESIGN_DEFAULTS[id].name), id).toBe(false);
   });
 });

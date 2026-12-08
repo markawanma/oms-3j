@@ -4,10 +4,21 @@
 //    ที่นี่เหลือชื่อ/ไซซ์/ลำดับ/แบบเริ่มต้นเดิมใน SAFE_DESIGN_DEFAULTS เพียงอย่างเดียว เพื่อโหมดปลอดภัย (DB ช้า/ล่ม) — ห้ามอ่านที่อื่นนอกจาก safeCatalog()
 //    ไม่มีช่องราคา / lead days / ขนาดพลอย (มม.) — ตั้งใจ (Z3/Z7): ขนาดพลอยเป็นค่าประมาณจากรูป ห้ามถึงลูกค้า · พารามิเตอร์ 3D อยู่ viewer/row-presets.ts เชื่อมกันด้วย id เท่านั้น
 // 🔴 ค่าที่ต้องมาจากเจ้าของ (ยังไม่ยืนยัน — ตั้งได้ในหลังบ้านหลัง P3 · ที่นี่คือค่าโหมดปลอดภัย):
-//    TODO_OWNER_DESIGN_NAME   — ชื่อแบบ 7 แบบเป็นชื่อชั่วคราว (เม็ดเดี่ยว = เจ้าของตั้งแล้ว "เม็ดเดี่ยว (1 เม็ด)")
+//    (ชื่อแบบ: เจ้าของตั้งแล้ว 8 ธ.ค. 69 ธีมดนตรี — DB ปรับด้วย 0200 · ที่นี่คือค่าโหมดปลอดภัยให้ตรงกัน)
 //    TODO_OWNER_SCROLL6_CENTER — ก้นหอย 6 เม็ด: ใช้กฎ 2 เม็ดกลางเหมือนฝังล็อค (TL ตั้งไว้ก่อน)
 //    TODO_OWNER_EXTRA_CZ       — แบบแถวใหม่ไม่มี CZ เล็ก (มติ 9 พ.ย.: พลอยทุกเม็ดในวงขนาดเท่ากัน) · CZ เล็ก 2 เม็ดมีเฉพาะแบบไขว้
 //    TODO_OWNER_SIZES          — ไซซ์แบบแถวใหม่ 50–60 (ไขว้ 55–58 ตามเดิม) · ยกเว้นเม็ดเดี่ยว: เจ้าของยืนยัน 50–60 แล้ว (1 ธ.ค. 69) · ค่าจริงตั้งใน DB (หลังบ้าน P3) — ที่นี่คือค่าโหมดปลอดภัย
+
+/** ชื่อชั่วคราวใน 0197 seed (ก่อน 0200 เปลี่ยนชื่อ) — ใช้เทียบเพื่อแสดงป้าย "ชื่อชั่วคราว" ในหลังบ้านเท่านั้น · ห้ามใช้แสดงลูกค้า */
+export const LEGACY_SEED_NAMES: Readonly<Record<string, { name: string }>> = {
+  bypass2: { name: "แหวนไขว้พลอยไข่ 2 เม็ด" },
+  trinity: { name: "แหวน TRINITY 3 เม็ด" },
+  scroll6: { name: "แหวนก้นหอย 6 เม็ด" },
+  channel4: { name: "แหวนฝังล็อค 4 เม็ด" },
+  channel6: { name: "แหวนฝังล็อค 6 เม็ด" },
+  bar7: { name: "แหวนเตย 7 เม็ด" },
+  small7: { name: "แหวนแถวเล็ก 7 เม็ด" },
+};
 
 export const SHOWCASE_DESIGN_IDS = ["bypass2", "trinity", "scroll6", "channel4", "channel6", "bar7", "small7", "solitaire"] as const;
 export type ShowcaseDesignId = (typeof SHOWCASE_DESIGN_IDS)[number];
@@ -69,14 +80,14 @@ export function ownSlotCount(d: ShowcaseDesignSpec): number {
  * แบบเริ่มต้น (มติเจ้าของ 1 ธ.ค. 69): เม็ดเดี่ยว
  */
 export const SAFE_DESIGN_DEFAULTS: Readonly<Record<ShowcaseDesignId, { name: string; shortName: string; sizeMin: number; sizeMax: number }>> = {
-  bypass2: { name: "แหวนไขว้พลอยไข่ 2 เม็ด", shortName: "ไขว้ 2 เม็ด", sizeMin: 55, sizeMax: 58 }, // TODO_OWNER_DESIGN_NAME
-  trinity: { name: "แหวน TRINITY 3 เม็ด", shortName: "TRINITY 3 เม็ด", sizeMin: 50, sizeMax: 60 }, // TODO_OWNER_DESIGN_NAME
-  scroll6: { name: "แหวนก้นหอย 6 เม็ด", shortName: "ก้นหอย 6 เม็ด", sizeMin: 50, sizeMax: 60 }, // TODO_OWNER_DESIGN_NAME
-  channel4: { name: "แหวนฝังล็อค 4 เม็ด", shortName: "ฝังล็อค 4 เม็ด", sizeMin: 50, sizeMax: 60 }, // TODO_OWNER_DESIGN_NAME
-  channel6: { name: "แหวนฝังล็อค 6 เม็ด", shortName: "ฝังล็อค 6 เม็ด", sizeMin: 50, sizeMax: 60 }, // TODO_OWNER_DESIGN_NAME
-  bar7: { name: "แหวนเตย 7 เม็ด", shortName: "เตย 7 เม็ด", sizeMin: 50, sizeMax: 60 }, // TODO_OWNER_DESIGN_NAME
-  small7: { name: "แหวนแถวเล็ก 7 เม็ด", shortName: "แถวเล็ก 7 เม็ด", sizeMin: 50, sizeMax: 60 }, // TODO_OWNER_DESIGN_NAME
-  solitaire: { name: "เม็ดเดี่ยว (1 เม็ด)", shortName: "เม็ดเดี่ยว (1 เม็ด)", sizeMin: 50, sizeMax: 60 },
+  bypass2: { name: "Duet · แหวนไขว้ 2 เม็ด", shortName: "Duet · ไขว้ 2 เม็ด", sizeMin: 55, sizeMax: 58 },
+  trinity: { name: "Chord · แหวนเรียง 3 เม็ด", shortName: "Chord · 3 เม็ด", sizeMin: 50, sizeMax: 60 },
+  scroll6: { name: "Lyric · แหวนลายก้นหอย 6 เม็ด", shortName: "Lyric · ก้นหอย 6", sizeMin: 50, sizeMax: 60 },
+  channel4: { name: "Beat · แหวนฝังราง 4 เม็ด", shortName: "Beat · ราง 4 เม็ด", sizeMin: 50, sizeMax: 60 },
+  channel6: { name: "Tempo · แหวนฝังราง 6 เม็ด", shortName: "Tempo · ราง 6 เม็ด", sizeMin: 50, sizeMax: 60 },
+  bar7: { name: "Scale · แหวนจับเตย 7 เม็ด", shortName: "Scale · เตย 7 เม็ด", sizeMin: 50, sizeMax: 60 },
+  small7: { name: "Trill · แหวนแถวเล็ก 7 เม็ด", shortName: "Trill · เล็ก 7 เม็ด", sizeMin: 50, sizeMax: 60 },
+  solitaire: { name: "Solo · แหวนเม็ดเดี่ยว (1 เม็ด)", shortName: "Solo · 1 เม็ด", sizeMin: 50, sizeMax: 60 },
 };
 export const SAFE_DEFAULT_ID: ShowcaseDesignId = "solitaire";
 export const SAFE_DESIGN_ORDER: readonly ShowcaseDesignId[] = [...SPEC_LIST].sort((a, b) => ownSlotCount(a) - ownSlotCount(b)).map((d) => d.id);
