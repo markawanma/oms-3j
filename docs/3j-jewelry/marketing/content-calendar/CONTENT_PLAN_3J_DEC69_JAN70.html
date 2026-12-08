@@ -19,7 +19,7 @@
 --bg:light-dark(#fffdf9,#171212);--ink:light-dark(#231a1a,#f1e8e4);--mut:light-dark(#6a5d5a,#b9aaa5);
 --line:light-dark(#e6dcd3,#3a2d2c);--panel:light-dark(#f8f2ea,#221a1a);
 --red:light-dark(#a2191d,#8a1519);--gold:#c9962e;
---p1:#a8305f;--p2:#b45309;--p3:#1e6a86;--p4:#7a5a14;--p5:#2f7a4d;--p6:#6d4aa3;--pb:#475569}
+--p1:#a8305f;--p2:#b45309;--p3:#1e6a86;--p4:#7a5a14;--p5:#2f7a4d;--p6:#6d4aa3;--pb:#475569;--st:#0b7a73}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -66,9 +66,24 @@ mark{background:color-mix(in srgb,var(--gold) 30%,transparent);color:inherit;bor
 .chip b{display:block;font-weight:600}
 .chip small{display:block;opacity:.9;font-size:12px}
 .chip.cond{outline:2px dashed #ffffffcc;outline-offset:-4px}
+.chip.ST{border-radius:999px;text-align:center;padding:4px 8px}
+.chip.ST small{display:block}
+.tdcard{border:1px solid var(--line);border-top:6px solid var(--st);border-radius:10px;background:var(--bg);padding:16px}
+.tdhead{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.tdhead h3{font-size:20px}
+.tdnav{display:flex;gap:8px;align-items:center}
+.tdnav .mt{min-width:44px;padding:0 14px}
+.mt:disabled{opacity:.45;cursor:default}
+.slots{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.slot{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel);cursor:pointer;min-height:44px}
+.slot input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--st)}
+.slot small{display:block;color:var(--mut);font-size:14px;margin-top:4px;line-height:1.5}
+.slot:has(input:checked){border-color:var(--st);opacity:.7}
+.slot:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.tdbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
 .chip:hover{filter:brightness(1.1)}
 .chip:focus-visible,.sb:focus-visible,.ag:focus-visible,.dlg button:focus-visible,.mt:focus-visible,.tt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.P1{--c:var(--p1)}.P2{--c:var(--p2)}.P3{--c:var(--p3)}.P4{--c:var(--p4)}.P5{--c:var(--p5)}.P6{--c:var(--p6)}.LB{--c:var(--pb)}
+.ST{--c:var(--st)}.P1{--c:var(--p1)}.P2{--c:var(--p2)}.P3{--c:var(--p3)}.P4{--c:var(--p4)}.P5{--c:var(--p5)}.P6{--c:var(--p6)}.LB{--c:var(--pb)}
 .agenda{display:none;margin-top:16px}
 .agenda h3{margin:14px 0 6px;font-size:16px;color:var(--mut)}
 .ag{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
@@ -147,6 +162,7 @@ pre.cap{white-space:pre-wrap;word-break:break-word;font:inherit;background:var(-
 .chip{padding:0;height:10px;font-size:0}
 .chip *{display:none}
 .chip.cond{outline-offset:-3px}
+.chip.ST{border-radius:999px;width:56%;padding:0}
 .agenda{display:block}
 }
 @media(max-width:600px){
@@ -170,6 +186,12 @@ table{font-size:13px}
 <div class="figs" id="figs"></div>
 </div></header>
 
+<section class="band alt"><div class="wrap">
+<h2>เช็กลิสต์ Story วันนี้</h2>
+<div id="storytoday"></div>
+<p class="note">Story รายวัน จันทร์–เสาร์ · IG/FB ลงครบ ①–④ (④ ไม่บังคับ) · TikTok ลงเฉพาะ ① ③ และห้ามลิงก์/ชื่อเว็บ/LINE · ติ๊กจำไว้ในเบราว์เซอร์นี้เท่านั้น (ถ้าเบราว์เซอร์บล็อกการจำ จะติ๊กได้ระหว่างเปิดหน้านี้)</p>
+</div></section>
+
 <section class="band"><div class="wrap">
 <h2>ปฏิทินรายเดือน</h2>
 <div class="tabs" id="tabs"></div>
@@ -177,7 +199,7 @@ table{font-size:13px}
 <div class="legend" id="legend"></div>
 <div class="cal" id="cal"></div>
 <div class="agenda" id="agenda" aria-label="รายการชิ้นงานของเดือนนี้"></div>
-<p class="note">ลายขีดคือวันอาทิตย์ ไม่ลงคอนเทนต์ ใช้ถ่าย batch · แถบทองที่ขอบล่างคือคืนเงินเดือนออก (15–18) ลง F2 ได้ทุกคืน · ขอบประคือชิ้นที่มีเงื่อนไข ไม่เข้าเงื่อนไขให้ข้ามได้ไม่เสียหาย · วันที่ก่อน 8 ธ.ค. จางลงเพราะแผนเริ่มวันที่ 8</p>
+<p class="note">ลายขีดคือวันอาทิตย์ ไม่ลงคอนเทนต์ ใช้ถ่าย batch · แถบทองที่ขอบล่างคือคืนเงินเดือนออก (15–18) ลง F2 ได้ทุกคืน · ขอบประคือชิ้นที่มีเงื่อนไข ไม่เข้าเงื่อนไขให้ข้ามได้ไม่เสียหาย · วันที่ก่อน 8 ธ.ค. จางลงเพราะแผนเริ่มวันที่ 8 · แถบมนสีเขียวน้ำทะเล &quot;Story ×3&quot; (มือถือ = จุดมน) คือ Story รายวัน จ–ส ไม่ใช่คลิป</p>
 </div></section>
 
 <section class="band alt"><div class="wrap">
@@ -383,6 +405,45 @@ const payNight=o=>o.d>=15&&o.d<=18;
 const NOTE={"2027-01-03":"ทบทวน EP.1–3","2027-01-31":"ทบทวนเดือน"};
 const byMonth=i=>E.filter(e=>e.o.y===MONTHS[i].y&&e.o.m===MONTHS[i].m);
 
+/* ---------- Story รายวัน: built from a date loop (Mon-Sat), never a hardcoded list ---------- */
+const END=Date.UTC(2027,0,31),p2=n=>String(n).padStart(2,"0");
+const SDAYS=[];
+for(let t=START;t<=END;t+=DAY){const w=wd(t);if(w===6)continue;const x=new Date(t),o={y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate(),t:t};SDAYS.push({id:"S"+p2(o.m)+p2(o.d),o:o,w:w,iso:o.y+"-"+p2(o.m)+"-"+p2(o.d)})}
+const SBY={},SID={};SDAYS.forEach(s=>{SBY[s.iso]=s;SID[s.id]=s});
+const SIDS=SDAYS.map(s=>s.id);
+const isS=id=>Object.prototype.hasOwnProperty.call(SID,id);
+const STHEME=[
+{n:"แพ็กของ",d:"ถ่ายมือแพ็กออเดอร์/ห่อชิ้นลงกล่อง",w:"ห้ามเห็นชื่อ ที่อยู่ เบอร์โทร หรือบาร์โค้ดของลูกค้าในภาพ · ใบปะหน้า ใบสั่งซื้อ หน้าจอแชต ต้องปิดหรือไม่เข้าเฟรม"},
+{n:"ช่าง/โรงงาน",d:"มือช่าง เครื่องมือ ชิ้นหล่อดิบ→ขัด ที่โรงงาน",w:"ช่างยินยอมให้ถ่ายมือก่อน · เคลมงานหล่อ/ฝีมือ ให้ช่างเซ็นเนื้อหาก่อนถ่าย"},
+{n:"พลอยในกล่อง",d:"พลอยในกล่อง/ถุง/ตลับ เรียกชื่อพลอยตามที่ร้านยืนยัน",w:"CZ เรียกว่า CZ ทุกครั้ง · ไม่เทียบกับเพชร · ชื่อพลอยตรงกับหน้าสินค้า"},
+{n:"ลูกค้าใส่จริง",d:"ภาพ/ข้อความลูกค้าที่ใส่ชิ้นจริง",w:"ต้องขออนุญาตลูกค้าก่อนโพสต์ (ภาพ+ข้อความ) · ปิดชื่อ/โปรไฟล์ · ยังไม่ได้รับอนุญาต = เปลี่ยนเป็นภาพทีมใส่เอง"},
+{n:"ลายใหม่",d:"ลายใหม่/ลายที่กำลังจะขึ้นไลฟ์ 1 ลาย",w:"ชื่อลายตรงกับหน้าสินค้า · ไม่รับปากว่ามีล็อตใหม่หรือทันวันไหน"},
+{n:"ตอบคอมเมนต์",d:"หยิบคอมเมนต์จริง 1–2 ข้อจากคลิป/ไลฟ์มาตอบ",w:"ปิดชื่อผู้คอมเมนต์ · ไม่รับปากลาย/ล็อตที่ยังไม่ยืนยัน"}];
+const SNOTE={"2026-12-15":"ช่วง 15–19 ธ.ค. ใช้โทนนิ่ง [ต้องยืนยัน: พระราชพิธี 15–19 ธ.ค.] · ตรวจโทนภาพก่อนโพสต์",
+"2026-12-16":"ช่วง 15–19 ธ.ค. ใช้โทนนิ่ง [ต้องยืนยัน: พระราชพิธี 15–19 ธ.ค.] · ตรวจโทนภาพก่อนโพสต์",
+"2026-12-17":"ช่วง 15–19 ธ.ค. ใช้โทนนิ่ง [ต้องยืนยัน: พระราชพิธี 15–19 ธ.ค.] · ตรวจโทนภาพก่อนโพสต์",
+"2026-12-18":"ช่วง 15–19 ธ.ค. ใช้โทนนิ่ง [ต้องยืนยัน: พระราชพิธี 15–19 ธ.ค.] · ตรวจโทนภาพก่อนโพสต์",
+"2026-12-19":"ช่วง 15–19 ธ.ค. ใช้โทนนิ่ง [ต้องยืนยัน: พระราชพิธี 15–19 ธ.ค.] · ตรวจโทนภาพก่อนโพสต์",
+"2026-12-31":"[ต้องยืนยัน: ตารางไลฟ์ 31 ธ.ค./1 ม.ค.] · ยังไม่ยืนยันว่ามีไลฟ์ = ห้ามใส่ countdown ช่วง ③ · ห้ามพูด ทันปีใหม่",
+"2027-01-01":"[ต้องยืนยัน: ตารางไลฟ์ 31 ธ.ค./1 ม.ค.] · ยังไม่ยืนยันว่ามีไลฟ์ = ห้ามใส่ countdown ช่วง ③ · ห้ามพูด ทันปีใหม่"};
+const SBANS=["ไม่เทียบราคากับเนื้อเงิน ไม่พูดราคาที่ไม่ได้อ่านจากระบบ","ห้ามคำว่า แกะมือ/ฉลุมือ (เว้นเจ้าของยืนยันรายชิ้น) · ห้าม ไม่ดำแน่นอน · ไม่แพ้ผิว · ทัน (ปีใหม่/วาเลนไทน์)","CZ เรียกว่า CZ ทุกครั้ง ห้ามเรียกหรือเทียบว่าเพชร","ไม่พูดจำนวนคงเหลือ ถ้าไม่ได้อ่านจากระบบ","เงินแท่งแยก ไม่ปนใน story เครื่องประดับ","TikTok: ไม่มีลิงก์ ชื่อเว็บ LINE หรือชื่อเครื่องมือ ทั้งเสียง ตัวหนังสือ และภาพ"];
+const slotsOf=s=>{const th=STHEME[s.w];return[
+{k:1,no:"①",t:"11–12 น.",n:"ชิ้นของวันนี้",req:true,tt:true,
+ d:"ถ่าย 1 ชิ้นใส่มือหรือวางบนโต๊ะ + ใส่ชื่อลายบนภาพ · ชื่อลาย [ต้องยืนยัน: ชื่อลายของวันนี้ ให้ตรงหน้าสินค้า]",
+ st:"สติกเกอร์โพล 2 ตัวเลือก เช่น ลายนี้ใช่ไหม: ใช่ / ขอดูอีก (TikTok: ถามด้วยข้อความบนภาพ)"},
+{k:2,no:"②",t:"14–16 น.",n:"เบื้องหลัง · "+th.n,req:true,tt:false,
+ d:th.d+" · ข้อควรระวัง: "+th.w,
+ st:"สติกเกอร์กล่องคำถาม เช่น ถามเรื่อง"+th.n+"ได้เลย"},
+{k:3,no:"③",t:"18–19 น.",n:"คืนนี้ขึ้นไลฟ์",req:true,tt:true,
+ d:"วาง 3 ชิ้นที่จะขึ้นไลฟ์คืนนี้ให้เห็นพร้อมกัน · ไม่พูดจำนวนเหลือหรือราคาที่ไม่ได้อ่านจากระบบ",
+ st:"สติกเกอร์ countdown ไลฟ์ 20:00 (TikTok: เขียน ไลฟ์คืนนี้ 20:00 บนภาพ)"},
+{k:4,no:"④",t:"เช้า"+DOWL[(s.w+1)%7],n:"ขอบคุณ/ตอบคำถาม",req:false,tt:false,
+ d:"ตอบ 1–2 คำถามจากกล่องของวันนี้ หรือขอบคุณคนที่ตอบโพล · ปิดชื่อคนถามทุกครั้ง · ไม่รับปากลาย/ล็อตที่ยังไม่ยืนยัน",
+ st:"สติกเกอร์ slider เช่น อยากเห็นลายแบบนี้อีกแค่ไหน"}]};
+const storyText=s=>{const th=STHEME[s.w];return"Story "+dl(s.o,true)+" · ธีม "+th.n+"\n"+slotsOf(s).map(x=>x.no+" "+x.t+" "+x.n+(x.req?"":" (ไม่บังคับ)")+" · "+(x.tt?"IG/FB+TikTok":"IG/FB เท่านั้น")+"\n   "+x.d+"\n   "+x.st).join("\n")+(SNOTE[s.iso]?"\nหมายเหตุ: "+SNOTE[s.iso]:"")+"\nข้อห้าม: "+SBANS.join(" | ")};
+const storyChip=s=>'<button type="button" class="chip ST" data-id="'+s.id+'" aria-label="เปิด Story รายวัน '+esc(ds(s.o))+' ธีม '+esc(STHEME[s.w].n)+'"><b>Story ×3</b><small>'+esc(STHEME[s.w].n)+"</small></button>";
+const storyAg=s=>'<button type="button" class="ag ST" data-id="'+s.id+'"><b>Story ×3</b> · 11–12 · 14–16 · 18–19 น.<small>ธีม '+esc(STHEME[s.w].n)+" · IG/FB ครบ · TikTok เฉพาะ ① ③</small></button>";
+
 /* ---------- header figs ---------- */
 const nLine=E.filter(e=>e.f==="LINE").length;
 const nHave=E.filter(e=>stOf(e.sc).k==="have").length;
@@ -390,7 +451,7 @@ const nRev=E.filter(e=>stOf(e.sc).k==="rev").length;
 const nWr=E.filter(e=>stOf(e.sc).k==="wr").length;
 const nLv=E.filter(e=>stOf(e.sc).k==="lv").length;
 const nCond=E.filter(e=>e.cond).length;
-$("figs").innerHTML=[[E.length,"ชิ้นงานทั้งแผน"],[E.length-nLine,"คลิป/โพสต์"],[nLine,"ข้อความ LINE"],[nHave+nRev,"มีบทแล้ว/มีบทเดิม"],[nWr,"ต้องเขียนบท"],[nLv,"สดหน้างาน ไม่ต้องบท"],[nCond,"มีเงื่อนไข ข้ามได้"],["8 มี.ค. 70","ปิด 90 วัน"]].map(f=>"<div><strong>"+esc(f[0])+"</strong><span>"+esc(f[1])+"</span></div>").join("");
+$("figs").innerHTML=[[E.length,"ชิ้นงานทั้งแผน"],[E.length-nLine,"คลิป/โพสต์"],[nLine,"ข้อความ LINE"],[nHave+nRev,"มีบทแล้ว/มีบทเดิม"],[nWr,"ต้องเขียนบท"],[nLv,"สดหน้างาน ไม่ต้องบท"],[nCond,"มีเงื่อนไข ข้ามได้"],[SDAYS.length,"วันลง Story รายวัน (จ–ส)"],["8 มี.ค. 70","ปิด 90 วัน"]].map(f=>"<div><strong>"+esc(f[0])+"</strong><span>"+esc(f[1])+"</span></div>").join("");
 
 /* ---------- theme (session only, no storage) ---------- */
 const root=document.documentElement,mq=matchMedia("(prefers-color-scheme: dark)");
@@ -410,16 +471,18 @@ const renderCal=()=>{
   const t=Date.UTC(M.y,M.m-1,d),w=wd(t),o={y:M.y,m:M.m,d:d,t:t},iso=M.y+"-"+String(M.m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
   const cls=["day"];if(t<START)cls.push("past");if(w===6)cls.push("sun");if(payNight(o))cls.push("pay");if(t===today)cls.push("today");
   const lb=[];if(payNight(o))lb.push('<span class="pt">เงินเดือนออก</span>');if(w===6)lb.push("<span>ถ่าย batch</span>");if(NOTE[iso])lb.push("<span>"+esc(NOTE[iso])+"</span>");
-  h+='<div class="'+cls.join(" ")+'"><div class="n">'+d+'</div><div class="lbl">'+lb.join("")+"</div>"+items.filter(e=>e.o.d===d).map(chipHtml).join("")+"</div>";
+  h+='<div class="'+cls.join(" ")+'"><div class="n">'+d+'</div><div class="lbl">'+lb.join("")+"</div>"+items.filter(e=>e.o.d===d).map(chipHtml).join("")+(SBY[iso]?storyChip(SBY[iso]):"")+"</div>";
  }
  $("cal").innerHTML=h;
  /* legend with counts for this month */
  const cnt=k=>items.filter(e=>e.p===k).length;
- $("legend").innerHTML=Object.keys(PIL).filter(k=>cnt(k)).map(k=>'<span class="'+k+'" style="--c:var(--'+(k==="LB"?"pb":k.toLowerCase())+')">'+esc(PIL[k].n)+" ("+cnt(k)+")</span>").join("")+'<span class="cond">มีเงื่อนไข ('+items.filter(e=>e.cond).length+")</span>";
+ $("legend").innerHTML=Object.keys(PIL).filter(k=>cnt(k)).map(k=>'<span class="'+k+'" style="--c:var(--'+(k==="LB"?"pb":k.toLowerCase())+')">'+esc(PIL[k].n)+" ("+cnt(k)+")</span>").join("")+'<span class="ST">Story รายวัน ('+SDAYS.filter(s=>s.o.y===M.y&&s.o.m===M.m).length+' วัน)</span><span class="cond">มีเงื่อนไข ('+items.filter(e=>e.cond).length+")</span>";
  /* agenda for phones */
  const byDay={};items.forEach(e=>{(byDay[e.o.d]=byDay[e.o.d]||[]).push(e)});
- $("agenda").innerHTML=Object.keys(byDay).map(Number).sort((a,b)=>a-b).map(d=>{const es=byDay[d];
-  return "<h3>"+esc(dl(es[0].o))+(payNight(es[0].o)?" · เงินเดือนออก":"")+"</h3>"+es.map(e=>'<button type="button" class="ag '+e.p+'" data-id="'+e.id+'"><b>'+esc(e.s)+"</b> · "+e.t+" · "+esc(chShort(e))+(e.cond?" · มีเงื่อนไข":"")+"<small>"+esc(e.tp.replace(/\[ลาย#\d\]/,"ลายที่รอตั้งชื่อ"))+"</small></button>").join("")}).join("");
+ let ag="";
+ for(let d=1;d<=nd;d++){const es=byDay[d]||[],st=SBY[M.y+"-"+p2(M.m)+"-"+p2(d)];if(!es.length&&!st)continue;const o=es.length?es[0].o:st.o;
+  ag+="<h3>"+esc(dl(o))+(payNight(o)?" · เงินเดือนออก":"")+"</h3>"+es.map(e=>'<button type="button" class="ag '+e.p+'" data-id="'+e.id+'"><b>'+esc(e.s)+"</b> · "+e.t+" · "+esc(chShort(e))+(e.cond?" · มีเงื่อนไข":"")+"<small>"+esc(e.tp.replace(/\[ลาย#\d\]/,"ลายที่รอตั้งชื่อ"))+"</small></button>").join("")+(st?storyAg(st):"")}
+ $("agenda").innerHTML=ag;
  syncTab();
  /* month table with week headers */
  $("tmonth").textContent="· "+M.n;
@@ -521,23 +584,66 @@ const show=id=>{const e=E.find(x=>x.id===id);if(!e)return;at=id;
  h+='<p class="foot">แผนนี้เป็นร่างจาก content-strategy-2027q1.md · ทุกชิ้นต้องผ่าน 3 ด่านของทีมก่อนโพสต์จริง · ค่าในกรอบเหลืองคือค่าที่ยังไม่ยืนยัน</p>';
  $("dbody").innerHTML=h;
  const i=ids.indexOf(id);$("dp").disabled=i===0;$("dn").disabled=i===ids.length-1;
- $("dcap").disabled=!sc;$("dcap").title=sc?"":"ชิ้นนี้ยังไม่มีแคปชัน";$("dsc").style.display=sc?"":"none";
+ $("dcap").style.display="";$("dp").textContent="‹ ก่อนหน้า";$("dn").textContent="ถัดไป ›";$("dcap").disabled=!sc;$("dcap").title=sc?"":"ชิ้นนี้ยังไม่มีแคปชัน";$("dsc").style.display=sc?"":"none";
  [["dh","คัดลอก hook"],["dcap","คัดลอกแคปชัน"],["dsc","คัดลอกบทพูด"]].forEach(b=>{$(b[0]).textContent=b[1]});
  if(!dlg.open){dlg.showModal?dlg.showModal():dlg.setAttribute("open","")}
  dlg.scrollTop=0;try{history.replaceState(null,"","#"+id)}catch(x){}};
 const hide=()=>{dlg.close?dlg.close():dlg.removeAttribute("open")};
-const step=n=>{const i=ids.indexOf(at)+n;if(i>=0&&i<ids.length)show(ids[i])};
-document.addEventListener("click",ev=>{const t=ev.target.closest("[data-id]");if(t){opener=t;show(t.dataset.id)}});
+const showStory=id=>{const s=SID[id];if(!s)return;at=id;
+ const mi=MONTHS.findIndex(m=>m.y===s.o.y&&m.m===s.o.m);if(mi>=0&&mi!==cur){cur=mi;renderCal();tabs()}
+ const th=STHEME[s.w],sl=slotsOf(s);
+ $("dt").textContent=dl(s.o,true)+" · Story รายวัน";
+ $("dm").textContent="Story · ธีม"+th.n+" · "+id;
+ let h="<dl>"+dd("วันที่",esc(dl(s.o,true)))
+  +dd("ช่องทาง","IG/FB: ครบ ①–④ (④ ไม่บังคับ) · TikTok: เฉพาะ ① ③")
+  +dd("ธีมวัน",'<span class="tag ST">'+esc(th.n)+"</span> "+esc(th.d),"v")+"</dl>";
+ if(SNOTE[s.iso])h+='<div class="box cd"><b>หมายเหตุวันนี้</b><br>'+rich(SNOTE[s.iso])+"</div>";
+ sl.forEach(x=>{h+="<h4>"+esc(x.no+" "+x.t+" · "+x.n)+(x.req?"":" (ไม่บังคับ)")+'</h4><div class="box">'+rich(x.d)+"<br><b>Sticker:</b> "+esc(x.st)+'<br><span class="bd '+(x.tt?"lv":"cd")+'">'+(x.tt?"IG/FB + TikTok":"IG/FB เท่านั้น")+"</span></div>"});
+ h+='<h4>ลิงก์</h4><div class="box"><b>IG/FB:</b> ใส่สติกเกอร์ลิงก์ไปเครื่องมือของร้านได้ (วัดไซซ์ · quiz พลอย · แหวน) · ลิงก์ที่จะแปะ tools.3jthailand.com (หน้ารวมเครื่องมือ)<br><b>TikTok:</b> ห้ามลิงก์ ห้ามชื่อเว็บ/LINE/ชื่อเครื่องมือ ใช้เฉพาะช่วง ① ③</div>';
+ h+="<h4>ข้อห้าม</h4><ul class=\"clean\">"+SBANS.map(b=>"<li>"+esc(b)+"</li>").join("")+"</ul>";
+ h+='<h4>วัดผล</h4><div class="box">นับมือ: คนตอบโพล (①) + ข้อความตอบกลับ/คำถามในกล่อง (② ④) แล้วจดลงชีต · ไม่สรุปว่าธีมไหนชนะจากน้อยกว่า 2 โพสต์ต่อธีม</div>';
+ h+='<p class="foot">Story รายวันเป็นร่างตามมติเจ้าของ 8 ธ.ค. 69 · ทุกชิ้นต้องผ่าน 3 ด่านของทีมก่อนโพสต์จริง · ค่าในกรอบเหลืองคือค่าที่ยังไม่ยืนยัน</p>';
+ $("dbody").innerHTML=h;
+ const i=SIDS.indexOf(id);$("dp").disabled=i===0;$("dn").disabled=i===SIDS.length-1;
+ $("dp").textContent="‹ Story ก่อนหน้า";$("dn").textContent="Story ถัดไป ›";
+ $("dcap").style.display="none";$("dsc").style.display="none";$("dh").textContent="คัดลอกข้อความ Story";
+ if(!dlg.open){dlg.showModal?dlg.showModal():dlg.setAttribute("open","")}
+ dlg.scrollTop=0;try{history.replaceState(null,"","#"+id)}catch(x){}};
+const step=n=>{if(isS(at)){const i=SIDS.indexOf(at)+n;if(i>=0&&i<SIDS.length)showStory(SIDS[i]);return}const i=ids.indexOf(at)+n;if(i>=0&&i<ids.length)show(ids[i])};
+document.addEventListener("click",ev=>{const t=ev.target.closest("[data-id]");if(t){opener=t;const id=t.dataset.id;isS(id)?showStory(id):show(id)}});
 document.addEventListener("keydown",ev=>{if(!dlg.open)return;if(ev.key==="ArrowRight")step(1);if(ev.key==="ArrowLeft")step(-1)});
 $("dx").onclick=hide;
 dlg.addEventListener("click",ev=>{if(ev.target===dlg)hide()});
 dlg.addEventListener("close",()=>{try{history.replaceState(null,"",location.pathname+location.search)}catch(x){}if(opener&&document.contains(opener)&&!small.matches)opener.focus()});
 $("dp").onclick=()=>step(-1);$("dn").onclick=()=>step(1);
 const copy=async(btn,txt)=>{const old=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent="คัดลอกแล้ว"}catch(x){btn.textContent="คัดลอกไม่ได้ ลองเลือกข้อความเอง"}setTimeout(()=>{btn.textContent=old},1800)};
-$("dh").onclick=()=>{const e=E.find(x=>x.id===at);copy($("dh"),e.h+"\n"+e.c)};
+$("dh").onclick=()=>{if(isS(at)){copy($("dh"),storyText(SID[at]));return}const e=E.find(x=>x.id===at);copy($("dh"),e.h+"\n"+e.c)};
 $("dcap").onclick=()=>{const s=SCR[at];if(s)copy($("dcap"),s.cap)};
 $("dsc").onclick=()=>{const s=SCR[at];if(s)copy($("dsc"),s.rows.map(r=>r[1]).join("\n"))};
 const h0=/^#([DJ]\d\d)$/.exec(location.hash);if(h0)show(h0[1]);
+const h1=/^#(S\d{4})$/.exec(location.hash);if(h1&&isS(h1[1]))showStory(h1[1]);
+
+/* ---------- เช็กลิสต์ Story วันนี้ (state in page; localStorage only as a convenience) ---------- */
+const SKEY="3j-story-done-v1",DONE=new Set();
+try{const a=JSON.parse(localStorage.getItem(SKEY)||"[]");if(Array.isArray(a))a.forEach(x=>{if(typeof x==="string")DONE.add(x)})}catch(x){}
+const saveDone=()=>{try{localStorage.setItem(SKEY,JSON.stringify([...DONE]))}catch(x){}};
+let tdi=0;
+if(today>=START&&today<=END){const k=SDAYS.findIndex(s=>s.o.t>=today);if(k>=0)tdi=k}
+const tdi0=tdi,sunToday=today>=START&&today<=END&&wd(today)===6;
+const prog=()=>{const s=SDAYS[tdi],sl=slotsOf(s),n=sl.filter(x=>x.req&&DONE.has(s.id+"-"+x.k)).length,o=DONE.has(s.id+"-4");
+ $("tdprog").textContent="ติ๊กแล้ว "+n+"/3 ช่วงหลัก"+(o?" · ④ ทำแล้ว":" · ④ ไม่บังคับ")+(n===3?" · ครบแล้ว":"")};
+const renderToday=()=>{const s=SDAYS[tdi],th=STHEME[s.w],sl=slotsOf(s),isT=s.o.t===today;
+ let h='<div class="tdcard"><div class="tdhead"><div><h3>'+esc(dl(s.o,true))+(isT?' <span class="bd cd">วันนี้</span>':"")+'</h3><p class="note" style="margin:4px 0 0">ธีมวัน: <b>'+esc(th.n)+"</b> · "+esc(th.d)+"</p>"
+  +(sunToday&&tdi===tdi0&&!isT?'<p class="note" style="margin:4px 0 0">วันนี้เป็นวันอาทิตย์ ไม่มี Story · แสดง Story วันถัดไป</p>':"")
+  +(today<START&&tdi===tdi0?'<p class="note" style="margin:4px 0 0">แผนยังไม่เริ่ม · แสดง Story วันแรก</p>':"")
+  +'</div><div class="tdnav"><button type="button" class="mt" data-td="-1" aria-label="Story วันก่อนหน้า"'+(tdi===0?" disabled":"")+'>‹</button><button type="button" class="mt" data-td="1" aria-label="Story วันถัดไป"'+(tdi===SDAYS.length-1?" disabled":"")+'>›</button><button type="button" class="sb" data-id="'+s.id+'">ดูรายละเอียด</button></div></div>';
+ if(SNOTE[s.iso])h+='<div class="box cd" style="margin-top:12px"><b>หมายเหตุวันนี้</b> '+rich(SNOTE[s.iso])+"</div>";
+ h+='<ul class="slots">'+sl.map(x=>'<li><label class="slot"><input type="checkbox" data-k="'+s.id+"-"+x.k+'"'+(DONE.has(s.id+"-"+x.k)?" checked":"")+'><span><b>'+esc(x.no+" "+x.t+" · "+x.n)+"</b> "+(x.req?"":'<span class="bd rev">ไม่บังคับ</span> ')+'<span class="bd '+(x.tt?"lv":"cd")+'">'+(x.tt?"IG/FB + TikTok":"IG/FB เท่านั้น")+"</span><small>"+rich(x.d)+"<br>Sticker: "+esc(x.st)+"</small></span></label></li>").join("")+"</ul>"
+  +'<div class="tdbar"><span class="note" id="tdprog" role="status" aria-live="polite"></span></div></div>';
+ $("storytoday").innerHTML=h;prog()};
+$("storytoday").addEventListener("change",ev=>{const c=ev.target.closest("input[data-k]");if(!c)return;if(c.checked)DONE.add(c.dataset.k);else DONE.delete(c.dataset.k);saveDone();prog()});
+$("storytoday").addEventListener("click",ev=>{const b=ev.target.closest("[data-td]");if(!b||b.disabled)return;const d=+b.dataset.td;tdi=Math.min(Math.max(tdi+d,0),SDAYS.length-1);renderToday();const nb=$("storytoday").querySelector('[data-td="'+d+'"]:not(:disabled)')||$("storytoday").querySelector("[data-td]:not(:disabled)");if(nb)nb.focus()});
+renderToday();
 }
 </script>
 </body>
