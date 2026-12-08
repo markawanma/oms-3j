@@ -48,6 +48,8 @@
 |---|---|
 | `clip-script-v2-silver-bar.md` · `clip-script-v9-wholesale.md` · `clip-scripts-v1-v6-v8.md` | ✅ พร้อมถ่าย — ยังไม่ได้ถ่าย |
 | `clip-script-v10-silver-bar-trust.md` | ✅ พร้อมอัดเสียง — เงินแท่ง 999 "เราไม่ทายราคา" (TikTok ~90 วิ · เจ้าของพากย์) · ค้าง `[ต้องยืนยัน]` เรื่องวันถ่าย |
+| `ring-design-names.md` | ชื่อแบบแหวน 7 แบบ 2 ธีม (ดนตรี/ธรรมชาติ) + เช็คชนชื่อดัง (Chirrut 8 ธ.ค.) · รอเจ้าของเลือก |
+| `campaign-pick-design-gem.md` | ชุด "เลือกลาย เลือกพลอย": LINE broadcast + คลิปเล่า + story (Maz 8 ธ.ค.) · รอชื่อแบบ |
 | `clip-script-v12-solitaire-minimal.md` | 📝 ร่าง — ซีรีส์โชว์ลาย EP.1 แหวนเม็ดเดี่ยว มินิมอล 790 · โปรยังไม่เคาะ |
 | `clip-script-v11-old-ruby.md` | ✅ พร้อมถ่าย — ทับทิมพม่าเผาเก่าของอาม่า ล็อตสุดท้าย + ปักตะกร้า · เหลือ SKU |
 | `content-winback-set1.md` | ⚠️ สคริปต์ใช้ได้ แต่ **ต้อง re-brief audience เป็น 411 คน** ก่อนใช้ |
