@@ -238,7 +238,7 @@ begin
 
   -- T11 content_type: ของเดิม 5 แถวเหมือนเดิมเป๊ะ (ห้าม re-palette) + show ใหม่ สีไม่ชน
   select string_agg(t.code || '|' || t.label_th || '|' || t.color_hex || '|' || t.sort_order || '|' || t.is_active, ' ; ' order by t.sort_order) into v_txt
-    from analytics.content_type t where t.code <> 'show';
+    from analytics.content_type t where t.code not in ('show', 'story');
   v_ok := v_txt = 'drive_live|พาเข้าไลฟ์|#a2191d|10|true ; knowledge|ความรู้|#1f3a5f|20|true ; craft|ช่าง/โรงงาน|#6b4a2e|30|true ; customer|ลูกค้า/ความสัมพันธ์|#4f7f6a|40|true ; announce|เทศกาล/ประกาศ|#8a8f94|50|true';
   v_log := v_log || case when v_ok then 'T11 PASS' else 'T11 FAIL' end || ' content_type เดิม 5 แถวไม่เปลี่ยน (code/label/สี/ลำดับ/active)' || E'\n';
   if not v_ok then v_fail := v_fail + 1; end if;
