@@ -59,10 +59,10 @@ describe("OG metadata", () => {
     expect(resolve(tw.images[0]).href).toBe(resolve(ogImage.url).href);
   });
 
-  it("ของเดิมไม่หาย: referrer = strict-origin · noindex ตาม NOINDEX (ยังเป็น true — เจ้าของไม่ได้สั่งเปิด index)", () => {
+  it("ของเดิมไม่หาย: referrer = strict-origin · index ตาม NOINDEX (เป็น false — เจ้าของสั่งเปิด index 10 ธ.ค. 69)", () => {
     expect(metadata.referrer).toBe("strict-origin");
-    expect(NOINDEX).toBe(true);
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(NOINDEX).toBe(false);
+    expect(metadata.robots).toEqual({ index: true, follow: true });
   });
 
   it("หน้ายัง static: page.tsx ไม่ตั้ง dynamic/revalidate/fetchCache และไม่อ่าน headers()/cookies()/process.env/generateMetadata", () => {

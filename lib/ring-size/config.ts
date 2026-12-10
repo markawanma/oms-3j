@@ -128,8 +128,8 @@ export const LINE_PRIMARY_MODE: LineMode = "copyThenOpen";
 export const TRACK_ENABLED = true;
 /** ปลายทางสถิติ — path ในเว็บเดียวกัน (Route Handler · exempt exact path ใน middleware) · ไม่ใช่ค่าภายนอก */
 export const TRACK_ENDPOINT = "/api/ring-size/event";
-/** noindex จนเจ้าของสั่งเปิด */
-export const NOINDEX = true;
+/** เจ้าของสั่งเปิด index 10 ธ.ค. 69 (ให้บทความบนเว็บลิงก์มาหน้านี้ได้) — true = กลับไป noindex */
+export const NOINDEX = false;
 
 // ───────────────────────── ข้อความ ─────────────────────────
 

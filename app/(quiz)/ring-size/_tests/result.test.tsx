@@ -424,8 +424,8 @@ describe("layout (ข้อ 3.2.1 · 7.3)", () => {
 });
 
 describe("page metadata", () => {
-  it("noindex จนเจ้าของสั่งเปิด · อ้างเฉพาะไฟล์ OG ที่มีจริง (รายละเอียดใน page-og.test.tsx) · ไม่ใช้ถ้อยคำต้องห้าม", () => {
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+  it("index เปิดแล้ว (เจ้าของสั่ง 10 ธ.ค. 69) · อ้างเฉพาะไฟล์ OG ที่มีจริง (รายละเอียดใน page-og.test.tsx) · ไม่ใช้ถ้อยคำต้องห้าม", () => {
+    expect(metadata.robots).toEqual({ index: true, follow: true });
     // รอบ OG (3 พ.ย. 69): มี public/ring-size/og.png แล้ว — กฎเดิม "ห้ามอ้างไฟล์ที่ไม่มี" คงอยู่: ทุก path ใน openGraph.images ต้องมีไฟล์จริง
     const imgs = (metadata.openGraph?.images ?? []) as Array<{ url: string }>;
     expect(imgs.length).toBeGreaterThan(0);
