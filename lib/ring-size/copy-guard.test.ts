@@ -128,7 +128,7 @@ describe("A13: ค่าที่ยังไม่ยืนยัน = ปิ�
     expect(config.LINE_PRIMARY_MODE).toBe("copyThenOpen");
     // TRACK_ENABLED เปิดแล้ว (P2 3 พ.ย. 69 — มติเจ้าของ + คู่กับถ้อยคำใหม่ในหัวข้อ "ความเป็นส่วนตัว" ด้านล่าง) · ไม่ใช่ "ค่าที่ยังไม่ยืนยัน"
     expect(config.TRACK_ENABLED).toBe(true);
-    expect(NOINDEX).toBe(true);
+    expect(NOINDEX).toBe(false);
   });
   it("COPY ไม่มี marker ค้าง [ต้องยืนยัน / [รอผ่านด่าน", () => {
     for (const s of collectStrings(COPY)) expect(s).not.toMatch(/\[ต้องยืนยัน|\[รอผ่านด่าน/);

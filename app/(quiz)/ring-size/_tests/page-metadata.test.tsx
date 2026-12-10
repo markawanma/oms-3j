@@ -10,8 +10,8 @@ describe("page metadata", () => {
     expect(metadata.referrer).not.toBe("no-referrer");
   });
 
-  it("metadata เดิมไม่เปลี่ยน: noindex + title/description ของหน้า (ไม่ใช่คำอธิบายระบบภายใน)", () => {
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+  it("metadata เดิมไม่เปลี่ยน: index เปิด (10 ธ.ค. 69) + title/description ของหน้า (ไม่ใช่คำอธิบายระบบภายใน)", () => {
+    expect(metadata.robots).toEqual({ index: true, follow: true });
     expect(String(metadata.title)).toContain("วัดไซส์แหวน");
     expect(String(metadata.description)).not.toMatch(/OMS|ระบบภายใน/);
   });
