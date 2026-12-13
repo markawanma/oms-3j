@@ -119,3 +119,14 @@ description: >-
 
 **รูปแบบที่ docs-researcher ต้องส่งกลับ**: ข้อเท็จจริง → URL → ระดับความมั่นใจ
 (ยืนยันแล้ว / เจอแหล่งเดียว / ไม่เจอ) · **"ไม่เจอ" เป็นคำตอบที่ยอมรับได้ การเดาไม่ใช่**
+
+## 9. เครื่องมือตรวจหน้า (เพิ่ม 10 ธ.ค. 69 — จากการอ่าน claude-seo + marketingskills)
+
+**ตัดสินใจ (เจ้าของโอเค 10 ธ.ค.)**: ไม่ติดตั้ง plugin ทั้งก้อน (มี hook ทุกครั้งที่ Read/Write/Edit + Python env + เบราว์เซอร์) · ใช้เฉพาะสคริปต์ตรวจหน้าเดียว · skill 3J ชนะเสมอเมื่อขัดกัน
+
+- **ตัวตรวจ**: `scripts/page_checks.py` ของ `AgriciDaniel/claude-seo` (MIT) — ตรวจ on-page 44 ข้อด้วยโค้ด ไม่ใช้ความจำโมเดล · stdlib + `beautifulsoup4` + `requests` · ใช้ `--url` (ดึงผ่าน fetch ที่กัน SSRF) หรือ `--file` (ไม่ยิงเน็ต)
+- **วิธีรัน**: clone repo นั้นไว้นอกโปรเจกต์ → venv แยก → `python page_checks.py --url <URL>` → ผลเป็น JSON (`findings` พร้อม `severity` + `evidence`, `not_checked`) · ❌ ห้ามคัดลอกโค้ดเขาเข้า repo นี้ · ❌ ห้ามรัน installer ของเขา
+- **ข้อจำกัดที่ยืนยันแล้ว**: ไม่แยกคำไทย → ข้าม `thin-content`, `title-not-reflected-in-content`, `description-not-reflected` ทั้งหมด (รายงานเป็น `not_checked`) → **ส่วนเนื้อหาไทยต้องให้คน/agent อ่านเอง** · ไม่มีความรู้เฉพาะ Wix · ไม่ให้อันดับ/ปริมาณค้น (ต้อง Search Console)
+- **ผลรันจริงบนบทความ 3 ชิ้น (10 ธ.ค. 69)**: ไม่มี Critical/High · เจอ `links-to-http` (ลิงก์ `http://shopee.co.th/3jjewelry` มาจากเทมเพลตเว็บ ไม่ใช่เนื้อบทความ) · `deep-dom`/`wide-dom-node` เป็นข้อจำกัดเทมเพลต Wix ไม่คุ้มแก้ · `images-missing-dimensions` ที่หน้าวัดไซส์: ใน draft ใส่ width/height แล้ว (1488×631) ที่ขาดคือ HTML ที่ Wix render ออกมา แก้จากเนื้อหาไม่ได้
+- **ความรู้ที่ควรเก็บจาก marketingskills** (อ่านแค่คำอธิบาย skill ยังไม่ได้อ่านเต็ม — ต้องให้ `docs-researcher` ยืนยัน URL ก่อนอ้างบนหน้าสาธารณะ): FAQ schema ไม่ได้ rich result จาก Google แล้ว · `ai-seo` ว่าด้วยการให้ AI อ้างอิงเรา · `copy-editing` กฎตัด "AI tells" (ต้องแปลงเป็นภาษาไทยก่อนใช้)
+- **ยังไม่ทำ**: อ่านเต็ม `ai-seo` / `copy-editing` / `seo-geo` / `seo-schema` แล้วเขียนเวอร์ชันสั้นเข้า playbook — รอทีละตัวเมื่อถึงงานจริง
