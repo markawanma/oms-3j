@@ -67,6 +67,7 @@
 | `ia-3pillar-design.md` | ผังเว็บ 3 เสา + journey + วงจรเนื้อเงิน (Padmé) |
 | `article-jewelry-DECISIONS.md` | **มติเจ้าของ 10–12 ธ.ค. 69 เรื่องบทความเครื่องประดับบนเว็บ** (เผยแพร่ 4 เรื่องแล้ว · ลิงก์ภายใน · ทางเข้า /blog-news · ข้อความแบนเนอร์) + ของค้าง (URL ไทยบทความดูเงินแท้ · ปก 925 · SEO) |
 | `article-jewelry-01-silver-tarnish.md` `article-jewelry-02-ring-size.md` `article-jewelry-03-what-is-925.md` | ร่างบทความเครื่องประดับ 3 เรื่อง — **เผยแพร่บน Wix Blog แล้ว** (ไฟล์นี้คือต้นฉบับร่าง · ฉบับจริงอยู่ที่ Wix · บทความที่ 4 "ดูเงินแท้ 925" เขียนตรงใน Wix ไม่มีไฟล์ร่าง) |
+| `article-jewelry-04-necklace-length.md` `article-jewelry-fact-sheet-necklace-length.md` `article-jewelry-fact-sheet-skin-allergy.md` | บทความความยาวสร้อยคอ (ฉบับร่างอยู่ใน Wix · ยังไม่เผยแพร่) + fact sheet สร้อย/ผิวแพ้ (14 ธ.ค. 69 · ผิวแพ้ยังไม่เขียนบทความ รอเจ้าของ) |
 | `article-jewelry-fact-sheet-tarnish.md` `article-jewelry-fact-sheet-925.md` | fact sheet ที่ docs-researcher ตรวจแล้ว (เงินดำ · เงิน 925) — แหล่งเดียวที่บทความใช้อ้างข้อเท็จจริง |
 | `content-silverbar-2pieces.md` | เนื้อหาพร้อม paste: ตารางแปลงหน่วย + วงจรเนื้อเงิน + FAQ ขายคืน |
 | `backups/wix-prices-usd-2026-08-29.tsv` | สำรองราคาส่งออก USD 122 ตัว (ตัวไฟล์ 28 ส.ค. มีแต่ header — ใช้ตัวนี้) |
