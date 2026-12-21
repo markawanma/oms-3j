@@ -12,6 +12,9 @@ import { RingShowcaseClient } from "./RingShowcaseClient";
 // 🔴 path นี้ exempt จาก auth gate อยู่แล้วแบบ exact (lib/auth/exempt-path.ts) — ไฟล์นี้ไม่แตะ middleware/exempt-path (X8)
 // รูปในหน้า = static import (/_next/static) ไม่ผ่าน public/ring-builder/ (test เดิมบังคับให้ path นั้นถูก gate)
 
+// รัน function ที่ Singapore ใกล้ DB Supabase (ap-southeast-1) — เดิมรันที่ iad1 ทำให้ TTFB +250-300ms
+export const preferredRegion = "sin1";
+
 export const metadata: Metadata = {
   // P2 (18 พ.ย. 69): หน้านี้อยู่บน tools. · canonical/og:url ไม่มี query (t/i/q/c/d/r เป็น state ของผู้ใช้ ไม่ใช่ตัวตนของหน้า)
   metadataBase: new URL(TOOLS_ORIGIN),
