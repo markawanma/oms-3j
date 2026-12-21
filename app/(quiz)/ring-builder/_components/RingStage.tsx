@@ -150,6 +150,7 @@ export function RingStage({
             src={photo.src}
             width={photo.width}
             height={photo.height}
+            fetchPriority="high"
             alt={loading ? "" : photoAlt}
             aria-hidden={loading ? true : undefined}
             className={`absolute inset-0 z-[5] h-full w-full object-cover object-[50%_55%] ${loading ? "scale-105 blur-md" : ""}`}

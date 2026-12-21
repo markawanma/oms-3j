@@ -28,6 +28,7 @@ const cormorantGaramond = localFont({
     { path: "../fonts/cormorant-garamond/CormorantGaramond-latin-italic-variable.woff2", weight: "500 600", style: "italic" },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-gem-quiz-display",
 });
 const notoSerifThaiLatin = localFont({
