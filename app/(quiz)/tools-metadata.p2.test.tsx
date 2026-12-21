@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import { describe, expect, it } from "vitest";
+import { NOINDEX } from "@/lib/ring-size/config";
 import { TOOLS_ORIGIN } from "@/lib/site/hosts";
 import { metadata as gemQuiz } from "./gem-quiz/page";
 import { metadata as ringBuilder } from "./ring-builder/page";
@@ -18,7 +19,7 @@ const CASES: Array<[string, Metadata, string, string]> = [
   ["ring-size", ringSize, "/ring-size", "ring-size/page.tsx"],
 ];
 
-describe.each(CASES)("%s", (_name, md, path, file) => {
+describe.each(CASES)("%s", (name, md, path, file) => {
   const base = new URL(String(md.metadataBase));
   const abs = (u: unknown) => new URL(String(u), base).href;
   it("metadataBase = TOOLS_ORIGIN", () => {
@@ -37,8 +38,14 @@ describe.each(CASES)("%s", (_name, md, path, file) => {
     const src = readFileSync(join(process.cwd(), "app", "(quiz)", file), "utf8");
     expect(src).not.toMatch(/app\.3jthailand\.com|process\.env\.(?:APP|SITE|NEXT_PUBLIC)/);
   });
-  it("noindex คงเดิม (เจ้าของยังไม่สั่งเปิด index)", () => {
-    expect(md.robots).toMatchObject({ index: false });
+  // ring-size เปิด index แล้ว (e68bc79 · 10 ธ.ค. 69 เจ้าของสั่ง · NOINDEX=false) · อีก 3 หน้ายัง noindex
+  it(name === "ring-size" ? "index ตาม NOINDEX ของ ring-size (เปิด index แล้ว · เจ้าของสั่ง 10 ธ.ค. 69)" : "noindex คงเดิม (เจ้าของยังไม่สั่งเปิด index)", () => {
+    if (name === "ring-size") {
+      expect(NOINDEX).toBe(false);
+      expect(md.robots).toMatchObject({ index: !NOINDEX, follow: !NOINDEX });
+    } else {
+      expect(md.robots).toMatchObject({ index: false });
+    }
   });
 });
 

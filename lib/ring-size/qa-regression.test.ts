@@ -111,9 +111,14 @@ describe("next.config headers: คอมไพล์ source แบบเดี�
     expect(w.headers.map((h) => h.key)).toEqual(["Referrer-Policy", "X-Robots-Tag", "Cache-Control", "X-Content-Type-Options", "X-Frame-Options", "Content-Security-Policy"]);
   });
 
-  it("path อื่นทั้งหมดไม่โดน rule ไหนเลย (gem-quiz · shop · dashboard · look-alike · api)", async () => {
+  it("/gem-quiz และ /gem-quiz/ โดนเฉพาะ rule gem-quiz (กัน iframe) — รายละเอียดที่ lib/gem-quiz/headers.test.ts", async () => {
+    expect(await hit("/gem-quiz")).toEqual(["/gem-quiz"]);
+    expect(await hit("/gem-quiz/")).toEqual(["/gem-quiz"]);
+  });
+
+  it("path อื่นทั้งหมดไม่โดน rule ไหนเลย (shop · dashboard · look-alike · api)", async () => {
     for (const p of [
-      "/gem-quiz", "/shop", "/shop/x", "/dashboard", "/oem/quote", "/", "/login", "/ring-sizes", "/ring-size-admin", "/ring-size/x", "/ring-size/x/y",
+      "/shop", "/shop/x", "/dashboard", "/oem/quote", "/", "/login", "/ring-sizes", "/ring-size-admin", "/ring-size/x", "/ring-size/x/y",
       "/api/ring-size", "/api/ring-size-x", "/api/ring-size/event", "/api/ring-size/event/", "/api/ring-size/stats", "/api/gem-quiz/submit", "/api/webhooks/tiktok", "/wx", "/wow/abc", "/x/w/abc", "/oem/ring-size", "/x/ring-size",
     ]) {
       expect(await hit(p), p).toEqual([]);
