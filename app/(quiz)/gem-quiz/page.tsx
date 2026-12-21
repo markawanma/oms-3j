@@ -9,8 +9,6 @@ import { GemQuizClient } from "./GemQuizClient";
 // ผูก issuedAt เข้ากับ HMAC ที่ route handler ตรวจอายุ — ISR/cache จะทำให้ทุก
 // คนเห็น token เดียวกันค้าง และ token นั้นจะหมดอายุ/เร็วเกินไม่ตรงความจริง).
 export const dynamic = "force-dynamic";
-// รัน function ที่ Singapore ใกล้ DB Supabase (ap-southeast-1) — เดิมรันที่ iad1 ทำให้ TTFB +250-300ms
-export const preferredRegion = "sin1";
 
 // F9 (design doc): root layout's metadata = "3J Insight — CRM · การตลาด ·
 // วิเคราะห์ยอดขาย — สมองกลางของ 3J Jewelry" ซึ่งไม่เหมาะกับหน้าสาธารณะนี้เลย
