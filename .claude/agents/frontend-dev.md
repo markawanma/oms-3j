@@ -4,6 +4,7 @@ description: เขียน frontend — UI component, state management, respon
 tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 skills:
   - oem-quote-invariants
+  - ponytail
 model: sonnet
 ---
 
@@ -28,6 +29,6 @@ model: sonnet
 - **ค่าภายนอกที่ใช้** (LINE/URL/เบอร์/ชื่อ/ราคา) + มาจากไหน (brief ข้อไหน / ไฟล์ config ไหน) — ตัวที่ยังไม่ยืนยันให้ขึ้นต้น ⚠️
 - ผลรัน build/test
 - จุดที่ต้องให้ user ตรวจด้วยตา (visual) เพราะ test จับไม่ได้
-- ข้อจำกัดที่เหลือ
+- ข้อจำกัดที่เหลือ (รวม `shortcut:` ที่เพิ่ม + ของเดิม/ฟีเจอร์แพลตฟอร์มที่ reuse พร้อม path)
 
 ตอบภาษาไทย โค้ดภาษาอังกฤษ

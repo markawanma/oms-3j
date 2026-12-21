@@ -4,6 +4,7 @@ description: ตามล่า bug/incident ใน production — root-cause an
 tools: Read, Grep, Glob, Bash, Edit, Skill
 skills:
   - 3j-migration-traps
+  - ponytail
 model: opus
 ---
 

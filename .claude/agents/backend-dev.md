@@ -6,6 +6,7 @@ skills:
   - 3j-migration-traps
   - supabase-migrate
   - oem-quote-invariants
+  - ponytail
 model: sonnet
 ---
 
@@ -27,6 +28,6 @@ model: sonnet
 - รายการไฟล์ที่สร้าง/แก้ + สรุปว่าแก้อะไร
 - ผลรัน test/lint (แปะเฉพาะส่วนที่ fail ถ้ามี)
 - จุดที่ตัดสินใจเอง นอกเหนือจาก design + เหตุผล
-- สิ่งที่ยังไม่ได้ทำ/ข้อจำกัด บอกตรงๆ
+- สิ่งที่ยังไม่ได้ทำ/ข้อจำกัด บอกตรงๆ (รวม `shortcut:` ที่เพิ่ม + ของเดิมที่ reuse พร้อม path)
 
 ตอบภาษาไทย โค้ดภาษาอังกฤษ
