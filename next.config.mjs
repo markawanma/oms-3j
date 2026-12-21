@@ -108,6 +108,10 @@ nextConfig.headers = async () => [
   // "/" + host tools. แยกอีก rule: headers() จับ path ก่อน middleware rewrite "/" → /tools จึงต้องมี rule "/" เอง
   { source: "/tools", headers: HUB_FRAME_HEADERS },
   { source: "/", has: TOOLS_HOST_HAS, headers: HUB_FRAME_HEADERS },
+  // quiz พลอย /gem-quiz (สาธารณะ): ห้ามฝัง iframe เหมือน /ring-builder — exact path เท่านั้น (ไม่ครอบ /gem-quiz/og.png · /api/gem-quiz/*)
+  // ใช้ HUB_FRAME_HEADERS (X-Frame-Options DENY + CSP frame-ancestors 'none' เท่านั้น) · test: lib/gem-quiz/headers.test.ts
+  // ถ้าวันหน้าจะฝังใน Wix ต้องเปลี่ยนสองค่านี้ (และให้ security ตรวจ) ไม่ใช่ลบทิ้งเงียบๆ
+  { source: "/gem-quiz", headers: HUB_FRAME_HEADERS },
 ];
 
 export default nextConfig;
