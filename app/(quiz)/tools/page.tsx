@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   // P2 (18 พ.ย. 69): canonical ของ hub = "/" บน tools. (/tools บน app. 307 มา "/" แล้ว)
   metadataBase: new URL(TOOLS_ORIGIN),
   alternates: { canonical: "/" },
+  // ยืนยันความเป็นเจ้าของ tools. ใน Google Search Console (ค่าสาธารณะ) · ห้ามลบ ไม่งั้นสถานะยืนยันหลุด
+  verification: { google: "HqkjgGMr0NFUdVbkc5lDPLkcmJSENISMuKHPLKxdXM0" },
   title: TOOLS_HUB_COPY.pageTitle,
   description: TOOLS_HUB_COPY.pageDescription,
   robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
