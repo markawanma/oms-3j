@@ -12,8 +12,50 @@ const GARNET = GEM_QUIZ_STONE_BY_CODE.garnet;
 const AMETHYST = GEM_QUIZ_STONE_BY_CODE.amethyst;
 const BLUE_TOPAZ = GEM_QUIZ_STONE_BY_CODE.blue_topaz;
 
+// ตารางอ่านประกอบ (SEO) — เจ้าของเคาะรายชื่อ 23 ธ.ค. 69
+const BIRTH_DAY_STONES = [
+  ["อาทิตย์", "แดง", "โกเมน ทับทิม สปิเนลแดง ทัวร์มาลีนแดง เพทายแดง โรโดไลต์"],
+  ["จันทร์", "เหลือง", "ซิทริน บุษราคัม โทแพซเหลือง โอปอ หยกเหลือง อำพัน ไข่มุกทอง"],
+  ["อังคาร", "ชมพู", "ทัวร์มาลีนชมพู แซฟไฟร์ชมพู มอร์แกไนต์ โรสควอตซ์ ไข่มุกชมพู"],
+  ["พุธ", "เขียว", "เพริดอต มรกต เขียวส่อง หยก โกเมนเขียว คริสโซเพรส"],
+  ["พฤหัสบดี", "ส้ม", "บุษราคัมส้ม สปิเนลส้ม โอปอไฟ คาร์เนเลียน หยกแดง"],
+  ["ศุกร์", "ฟ้า / น้ำเงิน", "บลูโทแพซ ไพลิน อะความารีน เพทายฟ้า เทอร์คอยส์ ลาพิส ลาซูลี"],
+  ["เสาร์", "ม่วง / ดำ", "อเมทิสต์ แซฟไฟร์ม่วง นิล หยกดำ ไข่มุกดำ"],
+] as const;
+
+function BirthDayStones() {
+  return (
+    <section className="px-4 pb-10 pt-6 text-left text-[var(--gq-text)]">
+      <h2 className="font-quiz-serif text-xl font-semibold text-[var(--gq-burgundy-dark)]">พลอยประจำวันเกิดทั้ง 7 วัน</h2>
+      <table className="mt-3 w-full border-collapse text-sm leading-[1.6]">
+        <thead>
+          <tr className="text-left align-top">
+            <th scope="col" className="py-2 pr-3 font-semibold">วันเกิด</th>
+            <th scope="col" className="py-2 pr-3 font-semibold">สี</th>
+            <th scope="col" className="py-2 font-semibold">พลอยตามความเชื่อ</th>
+          </tr>
+        </thead>
+        <tbody>
+          {BIRTH_DAY_STONES.map(([day, color, stones]) => (
+            <tr key={day} className="border-t border-[var(--gq-border-soft)] align-top">
+              <th scope="row" className="whitespace-nowrap py-2 pr-3 text-left font-medium">{day}</th>
+              <td className="py-2 pr-3">{color}</td>
+              <td className="py-2">{stones}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-sm">บางชนิดเป็นงานสั่งทำพิเศษ ทักแอดมินเพื่อสอบถาม</p>
+      <p className="mt-2 text-[13px] text-[var(--gq-text-muted)]">
+        แต่ละตำราจับคู่พลอยกับวันไม่เหมือนกัน ตารางนี้รวมจากความเชื่อที่พบบ่อยในไทย เป็นความเชื่อส่วนบุคคล ผลแบบทดสอบดูจากคำตอบข้ออื่นด้วย จึงอาจไม่ตรงกับตาราง
+      </p>
+    </section>
+  );
+}
+
 export function Landing({ onStart }: { onStart: () => void }) {
   return (
+    <>
     <div className="flex min-h-screen flex-col items-center px-6 pb-7 pt-3 text-center sm:min-h-[700px]">
       {/* ขั้นแรกของ flow ไม่มีขั้นให้ถอย → ซ้ายบนเป็นลิงก์ hub (ux-tools-navigation §2.1 · ย้ายมาจากใต้ปุ่มเริ่ม) · <a href> ล้วน ไม่ผ่าน history */}
       <div className="-ml-2 flex w-full justify-start">
@@ -98,5 +140,7 @@ export function Landing({ onStart }: { onStart: () => void }) {
       </PrimaryButton>
       <p className="mt-4 font-quiz-display text-base italic text-[var(--gq-burgundy)]">Your Gem. Your Intention. Your Day.</p>
     </div>
+    <BirthDayStones />
+    </>
   );
 }
