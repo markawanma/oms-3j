@@ -31,7 +31,7 @@ describe("buildShowcaseLineMessage — แบบไขว้ (ลิงก์ D1
     const m = buildShowcaseLineMessage({ designId: BYPASS, choice: own("amethyst", "peridot"), size: 57 }, SEED_CATALOG) as string;
     expect(m).toContain("พลอย: เลือกพลอยเอง\n");
     expect(m).not.toMatch(/ชุด \d/);
-    expect(m).toContain("พลอยหลัก (เม็ดบน): อเมทิสต์ · พลอยเสริม (เม็ดล่าง): เพอริดอท");
+    expect(m).toContain("พลอยหลัก (เม็ดบน): อเมทิสต์ · พลอยเสริม (เม็ดล่าง): เพริดอต");
     expect(m).not.toMatch(/เรื่อง|ความรัก|การเงิน|intention/);
   });
   it("Y7: ชุดแนะนำ = 'ชุด n' (1–3) ไม่มีคำว่าเลือกเอง · ไม่เรียกชุดพลอยว่า 'แบบ n'", () => {

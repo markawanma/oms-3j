@@ -97,6 +97,7 @@
 - code (D2 P1 migration หน้าแบบแหวน — 1 ธ.ค. 69 · dry-run เท่านั้น ยังไม่ apply): `supabase/migrations/0197_ring_showcase_admin.sql` (ตาราง rb_showcase_design/price/audit + RPC rb_showcase_public/admin/save + seed 8 แบบ ตรง prod · default solitaire ตามมติ 1 ธ.ค.) · `scripts/verify/verify-0197.sql` (ชุดทดสอบ + ตารางแมป H1–H20/N1–N8 หัวไฟล์) · `scripts/verify/verify-0197-snapshot.sql` (snapshot rb_* ของ 0196 ก่อน migration สำหรับเคส N7 — ซ้อมแบบต่อไฟล์ snapshot + migration + verify)
 - code (เปลี่ยนชื่อแบบแหวน 8 แบบธีมดนตรี — 8 ธ.ค. 69 · apply แล้ว): `supabase/migrations/0200_ring_showcase_names_music.sql` (แก้ name/short_name ใน rb_showcase_design เฉพาะแถวที่ยังเป็นค่า seed 0197 + audit seed before/after) · `scripts/verify/verify-0200.sql`
 - ข้อห้ามที่พังง่าย: ห้าม `"use server"` ใน graph ของ `app/(quiz)/` (มี test บังคับ) · ห้ามเพิ่ม sub-route ใต้ /gem-quiz (middleware เด้ง /login) · env `GEM_QUIZ_TOKEN_SECRET` ≥32 ตัว
+- GEM BALANCE (หน้าสาธารณะ /gem-balance — แบบเต็ม): `docs/3j-jewelry/analytics/design-gem-balance.md` · `docs/3j-jewelry/analytics/gem-balance-prototype/` · code: `app/(quiz)/gem-balance/` · `lib/gem-balance/` · `app/api/gem-balance/submit/route.ts` · `supabase/migrations/0202_gem_balance.sql` + `scripts/verify/verify-0202.sql` · สถิติ: `lib/actions/gem-balance-stats.ts` · `components/domain/marketing/GemBalanceStats.tsx`
 
 ## 9. Auth · สิทธิ์ · security · PII
 - memory: `auth-hardening` · `role-single-level` · `supabase-project` · `supabase-error-logging-trap` · `next-security-upgrade` · `tools-hub` · `app-domain`

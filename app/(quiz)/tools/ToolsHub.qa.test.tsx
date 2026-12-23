@@ -40,7 +40,7 @@ describe("LastSizeChip + localStorage จริง", () => {
     render(<ToolsHub />);
     await new Promise((r) => setTimeout(r, 20));
     expect(chipText()).not.toContain("ผลวัดล่าสุด");
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 
   it("getItem throw (storage ถูกบล็อก) → ไม่มี chip ไม่ crash", async () => {
@@ -50,7 +50,7 @@ describe("LastSizeChip + localStorage จริง", () => {
     render(<ToolsHub />);
     await new Promise((r) => setTimeout(r, 20));
     expect(chipText()).not.toContain("ผลวัดล่าสุด");
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 
   it("ค่าดี → chip แสดงเป็นเลขเต็ม และเป็นเบอร์ในช่วงร้าน (45-68) เท่านั้น", async () => {

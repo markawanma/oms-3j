@@ -95,7 +95,7 @@ describe("param c ของแบบแถว (A8)", () => {
   });
   it("c ปลอมทุกแบบ = null ไม่ crash: จำนวนผิด · ตัวใหญ่ · นอก whitelist · รหัสเต็มปนจำนวนอื่น · ว่าง · ยาวเกิน 64 · array · prototype", () => {
     const bad: unknown[] = [
-      "g", "g.a.c", "g.a.c.p.b.g.a.c", "G.A.C.P.B.G.A", "g.a.c.p.b.g.x", "g.a.c.p.b.g.", ".g.a.c.p.b.g", "", "x".repeat(65),
+      "g.a.c", "g.a.c.p.b.g.a.c", "G.A.C.P.B.G.A", "g.a.c.p.b.g.x", "g.a.c.p.b.g.", ".g.a.c.p.b.g", "", "x".repeat(65),
       ("g.".repeat(40) + "g"), "garnet.amethyst.citrine.peridot.blue_topaz.garnet.amethyst", "g.a.c.p.b.g.__proto__", "g.a.c.p.b.g.constructor",
       ["g.a.c.p.b.g.a", "g.a.c.p.b.g.a"], undefined, null, 7, {},
     ];

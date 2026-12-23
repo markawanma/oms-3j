@@ -65,6 +65,7 @@ describe("R-9: module graph ของหน้าสาธารณะ gem-quiz 
     const entries = [
       ...listFiles(join(ROOT, "app", "(quiz)")),
       ...listFiles(join(ROOT, "lib", "gem-quiz")),
+      ...listFiles(join(ROOT, "lib", "gem-balance")),
       join(ROOT, "app", "layout.tsx"),
     ];
     expect(serverActionModulesReachableFrom(entries)).toEqual([]);

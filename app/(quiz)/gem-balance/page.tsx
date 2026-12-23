@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { issueFormToken } from "@/lib/gem-quiz/form-token";
+import { TOOLS_ORIGIN } from "@/lib/site/hosts";
+import { GemBalanceClient } from "./GemBalanceClient";
+
+// app/(quiz)/gem-balance/page.tsx — คำนวณใน browser · force-dynamic เพราะ form token ต้องสด (static = token ค้างจากตอน build แล้วบันทึกหายเงียบ)
+// token เป็น null (secret ไม่ตั้ง) = หน้าใช้ได้ปกติ แค่ไม่ส่งสถิติ
+export const dynamic = "force-dynamic";
+
+const TITLE = "GEM BALANCE — พลอยที่เข้ากับธาตุในดวงของคุณ | 3J Jewelry";
+const DESCRIPTION = "อ่านธาตุประจำตัวจากวัน เวลา และจังหวัดเกิดตามหลักปาจื้อ แล้วดูว่าพลอยไหนเข้ากับคุณ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(TOOLS_ORIGIN),
+  alternates: { canonical: "/gem-balance" },
+  title: TITLE,
+  description: DESCRIPTION,
+  robots: { index: false, follow: false }, // จนกว่าเจ้าของสั่งเปิด
+  openGraph: { url: "/gem-balance", title: TITLE, description: DESCRIPTION },
+};
+
+export default function GemBalancePage() {
+  return <GemBalanceClient token={issueFormToken()} />;
+}

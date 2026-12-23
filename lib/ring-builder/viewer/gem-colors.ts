@@ -2,7 +2,7 @@
 // 🔴 แหล่งเดียว = GEM_QUIZ_STONES[].colors.base (lib/gem-quiz/config.ts) — ห้ามมีตารางสีพลอยชุดที่สองที่นี่
 // CZ ขาว = ค่าตายตัวของต้นฉบับ (STONES[0] ใน trinity-ring-preview.html) · ห้ามเรียกว่าเพชร (กฎแบรนด์)
 import { GEM_QUIZ_STONE_BY_CODE, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
-import type { SlotCode } from "../showcase/quiz-link";
+import { isStoneCode, type SlotCode } from "../showcase/quiz-link";
 import { CZ_WHITE } from "../config";
 import { findShowcaseSpec, gemSlotCount, mainIndexes, type ShowcaseDesignId } from "../showcase/designs";
 
@@ -28,9 +28,14 @@ export function stoneTint(code: GemQuizStoneCode): GemTint {
   return { rgb, cz: false };
 }
 
+/** พลอยสี = สีของพลอย · CZ ขาว / โทแพซขาว / null = ภาพชุด CZ ขาว (มติเจ้าของ: โทแพซขาวใช้ภาพของ CZ) */
+function slotTint(code: SlotCode | null): GemTint {
+  return isStoneCode(code) ? stoneTint(code) : CZ_TINT;
+}
+
 /** [พลอยไข่บน, พลอยไข่ล่าง, CZ เล็ก, CZ เล็ก] — null = CZ ขาว (เข้าตรงไม่มีพลอยจาก quiz) · แบบไขว้ */
-export function ringTints(top: GemQuizStoneCode | null, bottom: GemQuizStoneCode | null): GemTint[] {
-  return [top ? stoneTint(top) : CZ_TINT, bottom ? stoneTint(bottom) : CZ_TINT, CZ_TINT, CZ_TINT];
+export function ringTints(top: SlotCode | null, bottom: SlotCode | null): GemTint[] {
+  return [slotTint(top), slotTint(bottom), CZ_TINT, CZ_TINT];
 }
 
 /**
@@ -38,13 +43,13 @@ export function ringTints(top: GemQuizStoneCode | null, bottom: GemQuizStoneCode
  * ไขว้ = ringTints เดิมเป๊ะ · แบบแถว: เม็ดกลาง (mainIndexes) = พลอยหลัก ที่เหลือ = พลอยเสริม · null = CZ ขาว (ไม่มี CZ เล็กในแบบแถว)
  * id ผิด = throw (ผู้เรียกควรส่ง id ที่ผ่าน whitelist แล้ว)
  */
-export function designTints(id: ShowcaseDesignId, main: GemQuizStoneCode | null, secondary: GemQuizStoneCode | null): GemTint[] {
+export function designTints(id: ShowcaseDesignId, main: SlotCode | null, secondary: SlotCode | null): GemTint[] {
   const design = findShowcaseSpec(id);
   if (!design) throw new Error(`gem-colors: ไม่รู้จักแบบ "${String(id)}"`);
   if (design.layout.kind === "bypass") return ringTints(main, secondary);
   const n = gemSlotCount(design);
-  const mainTint = main ? stoneTint(main) : CZ_TINT;
-  const subTint = secondary ? stoneTint(secondary) : CZ_TINT;
+  const mainTint = slotTint(main);
+  const subTint = slotTint(secondary);
   const mains = new Set(mainIndexes(n));
   return Array.from({ length: n }, (_, i) => (mains.has(i) ? mainTint : subTint));
 }
@@ -58,7 +63,7 @@ export function slotTints(id: ShowcaseDesignId, codes: readonly SlotCode[]): Gem
   if (!design) throw new Error(`gem-colors: ไม่รู้จักแบบ "${String(id)}"`);
   const n = gemSlotCount(design);
   if (design.layout.kind !== "row" || codes.length !== n) return Array.from({ length: n }, () => CZ_TINT);
-  return codes.map((c) => (c === "cz" ? CZ_TINT : stoneTint(c)));
+  return codes.map(slotTint);
 }
 
 const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, "0").toUpperCase();
@@ -70,4 +75,9 @@ const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, "0").t
 export function czIconColors(): { base: string; light: string; dark: string } {
   const [r, g, b] = CZ_TINT.rgb;
   return { base: `#${toHex(r)}${toHex(g)}${toHex(b)}`, light: CZ_WHITE.colorHex, dark: `#${toHex(r * 0.6)}${toHex(g * 0.6)}${toHex(b * 0.6)}` };
+}
+
+/** สีไอคอน 2D ต่อเม็ด — โทแพซขาวใช้ไอคอนเดียวกับ CZ ขาว (ต่างที่ชื่อกำกับ) */
+export function slotIconColors(code: SlotCode): { base: string; light: string; dark: string } {
+  return isStoneCode(code) ? GEM_QUIZ_STONE_BY_CODE[code].colors : czIconColors();
 }

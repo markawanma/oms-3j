@@ -56,7 +56,7 @@ describe("Z3-ใหม่ / Z13 / Z18 — LINE ของ solitaire ทุกโ�
     const m = buildShowcaseLineMessage({ designId: SOL, choice: { kind: "rec", index: 2, top: "citrine", bottom: "peridot" }, size: null }, SEED_CATALOG) as string;
     expect(m).toContain("พลอย: ชุด 2\n");
     expect(m).toContain("พลอยเม็ดเดี่ยว: ซิทริน");
-    expect(m).not.toContain("เพอริดอต");
+    expect(m).not.toContain("เพอริดอท");
     expect(m).not.toContain("พีริดอต");
   });
   it("Z3-ใหม่ ข้ามแบบ: ทุกแบบเห็นราคาของตัวเองเท่านั้น (790 ไม่หลุดไปแบบอื่น)", () => {
@@ -96,11 +96,11 @@ describe("Z14 — c ของ solitaire", () => {
     expect(readShowcaseParams({ c: "g", d: "own", r: SOL }, SEED_CATALOG).ownSlots).toEqual(["garnet"]);
     expect(readShowcaseParams({ c: "g", d: "own", r: SOL }, SEED_CATALOG).own).toBeNull();
   });
-  it("ต้องไม่พัง: ลิงก์ preview ยาว 2 ของแบบแถว ≥ 3 เม็ดยังขยายเหมือนเดิม · ยาว 1 ไม่ใช่ของแบบแถว ≥ 3", () => {
+  it("ต้องไม่พัง: ลิงก์ preview ยาว 2 ของแบบแถว ≥ 3 เม็ดยังขยายเหมือนเดิม · ยาว 1 เติมทุกเม็ดของแบบแถว ≥ 3", () => {
     expect(parseOwnSlotsParam("g.a", "trinity")).toEqual(["amethyst", "garnet", "amethyst"]);
     expect(parseOwnSlotsParam("garnet.amethyst", "bar7")).toEqual(["amethyst", "amethyst", "amethyst", "garnet", "amethyst", "amethyst", "amethyst"]);
     expect(parseOwnSlotsParam("g.a.c", "trinity")).toEqual(["garnet", "amethyst", "citrine"]);
-    expect(parseOwnSlotsParam("g", "trinity")).toBeNull();
+    expect(parseOwnSlotsParam("g", "trinity")).toEqual(["garnet", "garnet", "garnet"]);
   });
   it("buildShowcaseUrl: solitaire เขียน c=<อักษรเดียว> · r ต่อท้าย · ยาวผิดไม่ถูกเขียน", () => {
     const url = buildShowcaseUrl({ table: null, intention: null, legacyTop3: null, own: null, ownSlots: ["garnet"], active: "own", recIndex: 1, ring: SOL });

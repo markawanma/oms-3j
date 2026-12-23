@@ -123,14 +123,14 @@ describe("Z13 — solitaire ไม่มีคำต้องห้ามใน�
     expect(sets).toHaveLength(3);
     expect(document.body.textContent).not.toContain("คู่เดียวกับชุด");
   });
-  it("เลือกเอง: radiogroup เดียว 6 ตัวเลือก (5 พลอย + CZ ขาว) · ไม่มีแถบเลขเม็ด/ใส่ทุกเม็ด/กลับเป็น CZ/เลิกทำ · เลือกแล้ว LINE/สรุป/URL/ประกาศถูก", async () => {
+  it("เลือกเอง: radiogroup เดียว 7 ตัวเลือก (5 พลอย + โทแพซขาว + CZ ขาว) · ไม่มีแถบเลขเม็ด/ใส่ทุกเม็ด/กลับเป็น CZ/เลิกทำ · เลือกแล้ว LINE/สรุป/URL/ประกาศถูก", async () => {
     const u = user();
     await pickSolitaire(u, QUIZ);
     await u.click(modeRadio("เลือกพลอยเอง"));
     const group = screen.getByRole("radiogroup", { name: "พลอยเม็ดเดี่ยว" });
     const names = within(group).getAllByRole("radio").map((r) => r.getAttribute("aria-label"));
-    expect(names).toHaveLength(6);
-    expect(names[5]).toBe("CZ ขาว");
+    expect(names).toHaveLength(7);
+    expect(names.slice(5)).toEqual(["โทแพซขาว", "CZ ขาว"]);
     expect(screen.queryByRole("radiogroup", { name: "เลือกพลอยทีละเม็ด" })).toBeNull();
     expect(screen.queryByRole("button", { name: "กลับเป็น CZ ขาวทั้งหมด" })).toBeNull();
     expect(screen.queryByRole("button", { name: "เลิกทำ" })).toBeNull();

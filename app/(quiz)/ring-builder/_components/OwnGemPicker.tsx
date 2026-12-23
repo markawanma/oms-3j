@@ -7,10 +7,11 @@ import { useId, useRef } from "react";
 import { GEM_QUIZ_STONES, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { isSingleStone, roleMainLabel, roleSubLabel, type ShowcaseDesign } from "@/lib/ring-builder/showcase/designs";
+import { WHITE_TOPAZ } from "@/lib/ring-builder/config";
 import { isAllCz, slotLabel } from "@/lib/ring-builder/showcase/own-slots";
 import { CZ_SLOT, type OwnGems, type SlotCode } from "@/lib/ring-builder/showcase/quiz-link";
 import { describeOwn, describeOwnSlots } from "@/lib/ring-builder/showcase/sets";
-import { czIconColors } from "@/lib/ring-builder/viewer/gem-colors";
+import { slotIconColors } from "@/lib/ring-builder/viewer/gem-colors";
 import { GemIcon } from "../../gem-quiz/_components/GemIcon";
 import { OwnSlotBar } from "./OwnSlotBar";
 import { PlacementNote } from "./PlacementNote";
@@ -28,12 +29,12 @@ export function GemRow({
   onPick: (code: SlotCode) => void;
   /** ชื่อ radiogroup เมื่อหัวข้อ (label) ไม่ใช่ชื่อที่เหมาะอ่านออกเสียง (โหมดรายเม็ด) */
   groupLabel?: string;
-  /** โหมดรายเม็ด: เพิ่ม "CZ ขาว" เป็นตัวเลือกที่ 6 วางท้ายแถว (5 ตำแหน่งเดิมไม่ขยับ) */
+  /** โหมดเลือกเอง: เพิ่ม "โทแพซขาว" และ "CZ ขาว" ต่อท้าย (ลำดับ 5 พลอยเดิมไม่เปลี่ยน) */
   withCz?: boolean;
 }) {
   const options: { code: SlotCode; name: string; colors: { base: string; light: string; dark: string } }[] = [
     ...GEM_QUIZ_STONES.map((st) => ({ code: st.code as SlotCode, name: st.labelTh, colors: st.colors })),
-    ...(withCz ? [{ code: CZ_SLOT as SlotCode, name: slotLabel(CZ_SLOT), colors: czIconColors() }] : []),
+    ...(withCz ? ([WHITE_TOPAZ.code, CZ_SLOT] as const).map((code) => ({ code, name: slotLabel(code), colors: slotIconColors(code) })) : []),
   ];
   const headingId = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -44,7 +45,7 @@ export function GemRow({
       <h3 id={headingId} className="text-[15px] font-medium text-[var(--gq-text)]">
         {label}
       </h3>
-      <div role="radiogroup" aria-labelledby={groupLabel ? undefined : headingId} aria-label={groupLabel} className={`grid ${withCz ? "grid-cols-6 gap-1.5" : "grid-cols-5 gap-2"}`}>
+      <div role="radiogroup" aria-labelledby={groupLabel ? undefined : headingId} aria-label={groupLabel} className={`grid ${withCz ? "grid-cols-4 gap-1.5" : "grid-cols-5 gap-2"}`}>
         {options.map((stone, i) => {
           const checked = stone.code === value;
           return (
@@ -134,7 +135,7 @@ function PerGemPicker({ design, codes, count, selected, onSelect, onPick, onFill
   const currentName = current ? slotLabel(current) : null;
   const desc = codes ? describeOwnSlots(codes) : null;
   const showFill = current !== null && codes !== null && codes.some((c) => c !== current);
-  // เม็ดเดี่ยว (D1.3 §15.3 จุดที่ 5): radiogroup เดียว 6 ตัวเลือก — ไม่มีแถบเลขเม็ด/ "ใส่ X ทุกเม็ด" / "กลับเป็น CZ ขาวทั้งหมด" / เลิกทำ / ข้อความลำดับซ้ายไปขวา (Z13)
+  // เม็ดเดี่ยว (D1.3 §15.3 จุดที่ 5): radiogroup เดียว 7 ตัวเลือก — ไม่มีแถบเลขเม็ด/ "ใส่ X ทุกเม็ด" / "กลับเป็น CZ ขาวทั้งหมด" / เลิกทำ / ข้อความลำดับซ้ายไปขวา (Z13)
   const single = isSingleStone(design);
   const showReset = !single && codes !== null && !isAllCz(codes);
   return (

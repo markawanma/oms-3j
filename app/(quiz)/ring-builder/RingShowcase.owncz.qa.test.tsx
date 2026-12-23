@@ -38,11 +38,11 @@ async function openOwn(id: ShowcaseDesignId, params: ShowcaseParams = EMPTY_SHOW
 }
 
 describe("QA own-cz - UI", () => {
-  it("CZ ขาวเป็นตัวเลือกที่ 6 ท้ายแถว · 5 ตำแหน่งเดิมไม่ขยับ", async () => {
+  it("CZ ขาวเป็นตัวเลือกสุดท้าย ท้ายแถว · 5 ตำแหน่งเดิมไม่ขยับ", async () => {
     await openOwn("bar7");
     const names = within(screen.getByRole("radiogroup", { name: "เลือกพลอยให้เม็ดที่ 1" })).getAllByRole("radio").map((r) => r.getAttribute("aria-label"));
-    expect(names).toHaveLength(6);
-    expect(names[5]).toBe("CZ ขาว");
+    expect(names).toHaveLength(7);
+    expect(names.slice(5)).toEqual(["โทแพซขาว", "CZ ขาว"]);
     expect(names.slice(0, 5)).not.toContain("CZ ขาว");
   });
   it("ปุ่มรีเซ็ต: ซ่อนตอนยังไม่เลือก + ตอนทุกเม็ด CZ · โผล่เมื่อมีเม็ดไม่ใช่ CZ · กด = CZ ทุกเม็ด + เลิกทำคืนค่า", async () => {
@@ -113,14 +113,14 @@ describe("QA own-cz - UI", () => {
     await u.click(designRadio("trinity"));
     expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 CZ ขาว");
   });
-  it("ไขว้: CZ ขาวเป็นตัวเลือกที่ 6 ทั้งบนและล่าง · 5 ตำแหน่งเดิมไม่ขยับ", async () => {
+  it("ไขว้: CZ ขาวเป็นตัวเลือกสุดท้าย ทั้งบนและล่าง · 5 ตำแหน่งเดิมไม่ขยับ", async () => {
     await openOwn("bypass2");
     const cz = screen.getAllByRole("radio", { name: "CZ ขาว" });
     expect(cz).toHaveLength(2);
     for (const g of screen.getAllByRole("radiogroup").filter((x) => within(x).queryByRole("radio", { name: "โกเมน" }))) {
       const names = within(g).getAllByRole("radio").map((r) => r.getAttribute("aria-label"));
-      expect(names).toHaveLength(6);
-      expect(names[5]).toBe("CZ ขาว");
+      expect(names).toHaveLength(7);
+      expect(names.slice(5)).toEqual(["โทแพซขาว", "CZ ขาว"]);
     }
   });
   it("ไขว้: เลือก CZ บน/ล่าง · URL = รหัสเต็ม · LINE/สรุป ชัดเจนราคาแบบไขว้ ไม่มีเพชร · CZ ล้วนไม่มีการ์ดคำอธิบาย · รีเซ็ต + เลิกทำ", async () => {

@@ -7,6 +7,8 @@ import { readErrorCode } from "@/lib/supabase/postgrest-error";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { GemQuizStats } from "@/components/domain/marketing/GemQuizStats";
+import { getGemBalanceStats } from "@/lib/actions/gem-balance-stats";
+import { GemBalanceStats } from "@/components/domain/marketing/GemBalanceStats";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,11 @@ export default async function GemQuizStatsPage({
   const to = toParam && DATE_RE.test(toParam) ? toParam : today;
   const includeRetake = retakeParam === "1";
 
+  // สองแบบทดสอบโหลดแยกกัน — ฝั่งหนึ่งพัง (เช่น 0202 ยังไม่ apply) อีกฝั่งต้องยังใช้ได้
+  const balancePromise = getGemBalanceStats({ from, to, includeRepeat: includeRetake }).catch((err) => {
+    console.error("getGemBalanceStats failed (page)", readErrorCode(err) ?? "unknown");
+    return { ok: false as const, error: "โหลดสถิติแบบเต็มไม่สำเร็จ ลองใหม่อีกครั้ง" };
+  });
   const result = await getGemQuizStats({ from, to, includeRetake }).catch((err) => {
     // security audit L3 (5 ต.ค. 69): ห้าม log error ของ supabase ทั้งก้อน —
     // details พ่วง host/stack, DETAIL พ่วง PII ได้ (memory:
@@ -69,14 +76,13 @@ export default async function GemQuizStatsPage({
     return { ok: false as const, error: "โหลดสถิติไม่สำเร็จ ลองใหม่อีกครั้ง" };
   });
 
-  if (!result.ok) {
-    return <ErrorState message={result.error} />;
-  }
+  const balance = await balancePromise;
 
-  // code review S3: "0 คน" เคยตัดฟอร์มกรองวันที่ทิ้งทั้งหน้า (EmptyState
-  // แทนที่ทั้งหน้าแทนที่จะโผล่ใต้ฟอร์ม) ⇒ เจอหน้านี้แล้วขยายช่วงวันที่เองไม่ได้
-  // นอกจากพิมพ์ URL เอง (ตารางว่างตอน v2 เพิ่งขึ้น + default มองย้อน 30 วัน
-  // เป็นสถานการณ์ปกติ ไม่ใช่ edge case) ย้าย empty-state เข้าไปอยู่ใต้ฟอร์ม
-  // กรองใน GemQuizStats เอง
-  return <GemQuizStats stats={result.data} filters={{ from, to, includeRetake }} />;
+  // code review S3: ฟอร์มกรองวันที่ต้องอยู่แม้ "0 คน" (empty-state อยู่ใน GemQuizStats)
+  return (
+    <div className="space-y-8">
+      {result.ok ? <GemQuizStats stats={result.data} filters={{ from, to, includeRetake }} /> : <ErrorState message={result.error} />}
+      {balance.ok ? <GemBalanceStats stats={balance.data} /> : <ErrorState message={balance.error} />}
+    </div>
+  );
 }

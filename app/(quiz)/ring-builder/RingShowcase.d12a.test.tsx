@@ -145,7 +145,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     expect(slot(2)).toHaveAccessibleName("เม็ดที่ 2 ซิทริน");
     expect(screen.getAllByRole("status").some((el) => /ปรับพลอยให้พอดี 4 เม็ด กลับไปแบบเดิมสีเดิมจะกลับมา/.test(el.textContent ?? ""))).toBe(true);
     await u.click(slot(1));
-    await u.click(gem(1, "บลูโทพาส"));
+    await u.click(gem(1, "บลูโทแพซ"));
     await u.click(designRadio("small7")); // 7 เม็ดเหมือนเตย → ชุดเดียวกัน
     expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 อเมทิสต์");
     expect(slot(3)).toHaveAccessibleName("เม็ดที่ 3 ซิทริน");
@@ -154,9 +154,9 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     expect(slot(3)).toHaveAccessibleName("เม็ดที่ 3 โกเมน");
     await u.click(designRadio("channel6"));
     await u.click(slot(1));
-    await u.click(gem(1, "เพอริดอท"));
+    await u.click(gem(1, "เพริดอต"));
     await u.click(designRadio("scroll6"));
-    expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 เพอริดอท");
+    expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 เพริดอต");
     await u.click(designRadio("bar7"));
     expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 อเมทิสต์"); // กลับมาจำนวนเดิม สีเดิมเป๊ะ
   });
@@ -193,7 +193,7 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     const u = user();
     render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "a.c.p.b.g.a.c", d: "own", r: "bar7" }, SEED_CATALOG)} />);
     await u.click(designRadio("bypass2"));
-    expect(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "บลูโทพาส" })).toHaveAttribute("aria-checked", "true");
+    expect(within(screen.getByRole("radiogroup", { name: "พลอยหลัก (เม็ดบน)" })).getByRole("radio", { name: "บลูโทแพซ" })).toHaveAttribute("aria-checked", "true");
     expect(within(screen.getByRole("radiogroup", { name: "พลอยเสริม (เม็ดล่าง)" })).getByRole("radio", { name: "อเมทิสต์" })).toHaveAttribute("aria-checked", "true");
     expect(url()).toBe("/ring-builder?c=blue_topaz.amethyst&d=own&r=bypass2");
   });
@@ -214,15 +214,15 @@ describe("D1.2a — URL + reload", () => {
     await openOwn(u, "channel4");
     await u.click(gem(1, "โกเมน"));
     await u.click(slot(3));
-    await u.click(gem(3, "บลูโทพาส"));
+    await u.click(gem(3, "บลูโทแพซ"));
     expect(url()).toBe("/ring-builder?c=g.g.b.g&d=own&r=channel4");
     cleanup();
     const params = readShowcaseParams(Object.fromEntries(new URL(url(), "https://x.test").searchParams), SEED_CATALOG);
     render(<RingShowcaseClient catalog={SEED_CATALOG} params={params} />);
     expect(modeRadio("เลือกพลอยเอง")).toHaveAttribute("aria-checked", "true");
-    expect(slot(3)).toHaveAccessibleName("เม็ดที่ 3 บลูโทพาส");
+    expect(slot(3)).toHaveAccessibleName("เม็ดที่ 3 บลูโทแพซ");
     expect(slot(2)).toHaveAccessibleName("เม็ดที่ 2 โกเมน");
-    expect(lineMessage()).toContain("เม็ด 1–2: โกเมน\nเม็ด 3: บลูโทพาส\nเม็ด 4: โกเมน");
+    expect(lineMessage()).toContain("เม็ด 1–2: โกเมน\nเม็ด 3: บลูโทแพซ\nเม็ด 4: โกเมน");
   });
   it("URL ของแบบแนะนำ/ไขว้ ไม่มี c · ลิงก์ preview D1.2 (c 2 ตัว + r แถว + d=own) เปิดแล้วขยายตามกฎ", async () => {
     render(<RingShowcaseClient catalog={SEED_CATALOG} params={readShowcaseParams({ c: "garnet.amethyst", d: "own", r: "bar7" }, SEED_CATALOG)} />);

@@ -1,0 +1,153 @@
+"use client";
+import { useMemo, useRef } from "react";
+import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, MONTHS, TH, when } from "@/lib/gem-balance/copy";
+import type { Day, Reading } from "@/lib/gem-balance/engine";
+import { GEMS } from "@/lib/gem-balance/rank";
+import type { Person } from "@/lib/gem-balance/saved";
+import type { Engine } from "../_components/load-engine";
+import { GEM_URI } from "../_components/art";
+import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT, STATUS_TONE, StatusTag, WARN } from "../_components/ui";
+
+export interface CalDate { y: number; m: number; d: number }
+
+const WEEKDAYS = "อาทิตย์ จันทร์ อังคาร พุธ พฤหัสบดี ศุกร์ เสาร์".split(" ");
+const SHORT = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const COL_START = ["col-start-1", "col-start-2", "col-start-3", "col-start-4", "col-start-5", "col-start-6", "col-start-7"];
+const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", careful: "bg-[#FFF1DA] text-[#6B4300]", normal: "bg-white" };
+const BAR = { support: "bg-[#1F5132]", careful: "bg-[#6B4300]", normal: "bg-[#5C4D49]" };
+const BADGE = { support: [STATUS_TONE.suitable, "วันหนุน"], careful: [STATUS_TONE.caution, "วันชง"], normal: [STATUS_TONE.not_recommended, "วันปกติ"] } as const;
+
+export function CalendarScreen(props: {
+  engine: Engine;
+  person: Person | null;
+  r: Reading | null;
+  cal: CalDate;
+  onCal: (c: CalDate) => void;
+  onToday: () => void;
+  onFull: () => void;
+  onBack: () => void;
+}) {
+  const { engine, person, r, cal } = props;
+  const { y, m } = cal;
+  const detail = useRef<HTMLElement>(null);
+  const length = new Date(y, m, 0).getDate(), first = new Date(y, m - 1, 1).getDay(), now = new Date();
+  const days = useMemo(() => Array.from({ length }, (_, i) => engine.daily(r, y, m, i + 1)), [engine, r, y, m, length]);
+  const d = Math.min(cal.d, length), q: Day = days[d - 1];
+  const step = (n: number) => {
+    const t = new Date(y, m - 1 + n, 1);
+    props.onCal({ y: t.getFullYear(), m: t.getMonth() + 1, d: 1 });
+  };
+  const gem = r && GEMS.find((g) => g.id === q.gem);
+  const natalGem = r?.gems.find((g) => g.id === q.gem);
+  const list = (level: Day["level"]) => days.map((x, k) => (x.level === level ? k + 1 : 0)).filter(Boolean).join(", ") || "ไม่มี";
+  const lines = dayLines(r, q, person?.goal ?? null);
+
+  const advice = r ? dayAdvice(q) : null;
+  const effect = r && natalGem ? gemEffect(r, person?.goal ?? "balance", natalGem.element, q.level) : null;
+
+  return (
+    <div className="grid gap-5 p-4 pb-10">
+      <section className="grid min-w-0 gap-3">
+        <h1 tabIndex={-1} className={H1}>{r ? "ปฏิทินของคุณ" : "ปฏิทินปาจื้อ"}</h1>
+        <p className={SOFT}>{r && person ? `เกิด ${when(person.input)} · อยากเสริม${GOAL_NAME[person.goal]}` : "ปฏิทินทั่วไป ทำแบบเต็มก่อน แล้วจะเห็นวันที่หนุนและวันที่ชงกับดวงคุณ"}</p>
+        {!r && <button type="button" className={BTN_GO} onClick={props.onFull}>เริ่มแบบเต็ม</button>}
+        <div className="grid grid-cols-[52px_minmax(0,1fr)_52px] items-center text-center">
+          <button type="button" className={`${BTN_PLAIN} !px-0 text-2xl`} aria-label="เดือนก่อน" disabled={y <= 1950 && m === 1} onClick={() => step(-1)}>‹</button>
+          <h2 aria-live="polite" className={H2}>{MONTHS[m - 1]} {y + 543}</h2>
+          <button type="button" className={`${BTN_PLAIN} !px-0 text-2xl`} aria-label="เดือนถัดไป" disabled={y >= 2099 && m === 12} onClick={() => step(1)}>›</button>
+        </div>
+        <div className="grid grid-cols-7 gap-[3px] text-center">
+          {SHORT.map((w) => <span key={w} className="text-sm font-semibold text-[var(--gq-text-muted)]">{w}</span>)}
+          {days.map((x, k) => {
+            const isToday = k + 1 === now.getDate() && m === now.getMonth() + 1 && y === now.getFullYear();
+            const label = x.level ? DAY_LABEL[x.level] : "";
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={k + 1 === d}
+                aria-label={`${k + 1} ${MONTHS[m - 1]} ${x.day}${label ? " วัน" + label : ""}${r ? ` ${x.score} คะแนน` : ""}`}
+                onClick={() => {
+                  props.onCal({ y, m, d: k + 1 });
+                  detail.current?.scrollIntoView?.({ block: "nearest" });
+                }}
+                className={`grid min-h-[92px] min-w-0 content-start justify-items-center rounded-xl border border-[var(--gq-border)] py-1 leading-tight ${TONE[x.level ?? "normal"]} ${k + 1 === d ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS} ${k ? "" : COL_START[first]}`}
+              >
+                <i className={`min-w-[26px] rounded-full text-[15px] font-semibold not-italic ${isToday ? "bg-[var(--gq-burgundy)] text-white" : "text-[var(--gq-text)]"}`}>{k + 1}</i>
+                <b lang="zh" className="whitespace-nowrap font-quiz-serif text-base font-semibold"><span style={{ color: ECOL[x.stem] }}>{x.day[0]}</span><span style={{ color: ECOL[x.branch] }}>{x.day[1]}</span></b>
+                {r && <span className="text-sm font-semibold">{x.score}</span>}
+                <em className="text-[13px] font-semibold not-italic">{label}</em>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section ref={detail} className={CARD_MAIN}>
+        <h2 className={H2}>วัน{WEEKDAYS[new Date(y, m - 1, d).getDay()]}ที่ {d} {MONTHS[m - 1]} {y + 543}</h2>
+        {r && q.level && (
+          <div className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5 font-semibold">
+            <span>คะแนนพลังงานของวัน</span>
+            <p className="flex items-baseline gap-2">
+              <b className="font-quiz-serif text-[44px] font-semibold leading-tight">{q.score}</b>/100
+              <span className={`ml-auto rounded-full px-3 py-0.5 text-sm ${BADGE[q.level][0]}`}>{BADGE[q.level][1]}</span>
+            </p>
+            <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-[var(--gq-divider)]">
+              <span className={`block h-full rounded-full ${BAR[q.level]}`} style={{ width: `${q.score}%` }} />
+            </span>
+            <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนดูจากธาตุที่ดวงมีน้อย การชง และการสมพงษ์"}</span>
+          </div>
+        )}
+        {advice && (
+          <div className="grid gap-2.5">
+            <div className="rounded-[14px] bg-[#E4F1E8] p-3.5 text-[#1F5132]">
+              <h3 className="font-semibold">ควรทำ</h3>
+              <ul className="list-disc pl-5">{advice.ok.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+            <div className="rounded-[14px] bg-[#FFF1DA] p-3.5 text-[#6B4300]">
+              <h3 className="font-semibold">ควรเลี่ยง</h3>
+              <ul className="list-disc pl-5">{advice.no.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+          </div>
+        )}
+        <p className={SOFT}>วัน <span lang="zh">{q.day}</span> · เดือน <span lang="zh">{q.month}</span> · ปี <span lang="zh">{q.year}</span> · จันทรคติจีน วันที่ {q.lunarDay} เดือน {q.lunarMonth}{q.leap ? " (เดือนอธิกมาส)" : ""}</p>
+        {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
+        {gem && natalGem && (
+          <>
+            <div className="flex items-center gap-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
+              <div>
+                <span className={SOFT}>พลอยของวันนี้</span>
+                <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
+                <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span> <StatusTag status={natalGem.status} />
+              </div>
+            </div>
+            <p className={SOFT}>{q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`}</p>
+            {effect && (
+              <dl className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
+                <div><dt className="inline font-semibold">เสริม: </dt><dd className="inline">เรื่อง{effect.boost}</dd></div>
+                <div><dt className="inline font-semibold">ปรับสมดุล: </dt><dd className="inline">{effect.fix}</dd></div>
+              </dl>
+            )}
+          </>
+        )}
+      </section>
+
+      {r && (
+        <>
+          <section className="grid grid-cols-2 gap-3">
+            <div className={CARD}><h3 className={H3}>วันหนุนในเดือนนี้</h3><p>{list("support")}</p></div>
+            <div className={CARD}><h3 className={H3}>วันชงในเดือนนี้</h3><p>{list("careful")}</p></div>
+          </section>
+          {r.confidence === "low" && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ ปฏิทินที่คำนวณต่อจากดวงจึงไม่แน่นอนตามไปด้วย</p>}
+        </>
+      )}
+      <div className="grid gap-2.5">
+        <button type="button" className={BTN_PLAIN} onClick={props.onToday}>วันนี้</button>
+        {r && <button type="button" className={BTN_PLAIN} onClick={props.onBack}>กลับไปผลดวง</button>}
+      </div>
+      <p className={SMALL}>พลังรายวันเป็นเรื่องชั่วคราว ไม่เปลี่ยนธาตุประจำตัวหรือผลดวงของคุณ คะแนน วันหนุน และวันชงเป็นกติกาของ GEM BALANCE ไม่ใช่ฤกษ์ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
+    </div>
+  );
+}

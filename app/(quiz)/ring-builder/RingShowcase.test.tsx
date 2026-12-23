@@ -123,7 +123,7 @@ describe("เลือกแบบพลอย (มาจาก quiz)", () => {
     const msg = lineMessage();
     expect(msg).toContain("แบบแหวน: แหวนไขว้พลอยไข่ 2 เม็ด");
     expect(msg).toContain("พลอย: ชุด 3");
-    expect(msg).toContain("พลอยหลัก (เม็ดบน): เพอริดอท");
+    expect(msg).toContain("พลอยหลัก (เม็ดบน): เพริดอต");
   });
 
   it("ลูกศรซ้าย/ขวา/Home/End เลื่อนการเลือกและโฟกัส (roving tabindex)", async () => {

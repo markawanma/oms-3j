@@ -44,3 +44,14 @@ describe("/tools (hub) — exempt แบบ exact เท่านั้น", () 
     expect(isExemptPath("/tools/x")).toBe(false);
   });
 });
+
+describe("/gem-balance — exact path เท่านั้น (matcher จริงของ Next + mirror)", () => {
+  it.each(["/gem-balance", "/gem-balance/", "/api/gem-balance/submit", "/api/gem-balance/submit/"])("%s เปิดสาธารณะ", (p) => {
+    expect(isExemptPath(p)).toBe(true);
+    expect(middlewareRuns(p)).toBe(false);
+  });
+  it.each(["/gem-balance/x", "/gem-balance/x.png", "/gem-balances", "/gem-balance-admin", "/GEM-BALANCE", "/api/gem-balance", "/api/gem-balance/x", "/api/gem-balance/submit/x", "/api/gem-balance/submitx"])("%s ยังถูก gate", (p) => {
+    expect(isExemptPath(p)).toBe(false);
+    expect(middlewareRuns(p)).toBe(true);
+  });
+});

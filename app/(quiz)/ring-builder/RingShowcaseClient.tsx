@@ -12,7 +12,7 @@
 //   ทำให้ stage ติดบนมือถือ (sticky) และขยาย 2 คอลัมน์บนเดสก์ท็อปได้ · ไม่ใช้ 100vh (ใช้ dvh)
 // 🔴 hydration: ไม่อ่าน window/localStorage ตอน render — ผลวัดล่าสุดอ่านใน useEffect เท่านั้น
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GEM_QUIZ_DISCLAIMER, type GemQuizIntention, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
+import { GEM_QUIZ_DISCLAIMER, type GemQuizIntention } from "@/lib/gem-quiz/config";
 import { getLastMeasuredSize, type LastMeasuredSize } from "@/lib/ring-builder/last-size";
 import { formatPriceThb, getCatalogDesign, leadTimeLabel, type ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import { GEM_QUIZ_PATH, SHOWCASE_COPY, SHOWCASE_PHOTO_VIEWS } from "@/lib/ring-builder/showcase/config";
@@ -21,8 +21,8 @@ import type { CaptureFrontFn } from "@/lib/ring-builder/viewer/gl-renderer";
 import { isSingleStone, ownSlotCount, roleMainLabel, roleSubLabel, seedFromPair, type ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { DIRECT_STONE_LABEL, isShowcaseSize, type ShowcaseChoice } from "@/lib/ring-builder/showcase/line-message";
 import { fillAll, fitOwnToCount, formatOwnSlots, ownSlotsAria, slotLabel } from "@/lib/ring-builder/showcase/own-slots";
-import { buildShowcaseUrl, CZ_SLOT, isSlotCode, isStoneCode, type SlotCode, type GemTop3, type IntentionTable, type OwnGems, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
-import { buildShowcaseSets, intentionOnlyTop3, stoneLabel } from "@/lib/ring-builder/showcase/sets";
+import { buildShowcaseUrl, CZ_SLOT, isSlotCode, type SlotCode, type GemTop3, type IntentionTable, type OwnGems, type ShowcaseParams } from "@/lib/ring-builder/showcase/quiz-link";
+import { buildShowcaseSets, intentionOnlyTop3 } from "@/lib/ring-builder/showcase/sets";
 import { SHOWCASE_PHOTOS } from "./_assets";
 import { DesignPicker } from "./_components/DesignPicker";
 import { GemSetPicker } from "./_components/GemSetPicker";
@@ -106,7 +106,7 @@ export function RingShowcaseClient({ params, catalog }: { params: ShowcaseParams
   const ownCount = ownSlotCount(design);
   const ownCodes: readonly SlotCode[] | null = ownByCount[ownCount] ?? null;
   const slot = Math.min(selectedSlot, ownCount - 1);
-  // ไขว้ (2 เม็ด): พลอย 5 ชนิด หรือ CZ ขาว ต่อเม็ด (guard กันค่านอก type system)
+  // ไขว้ (2 เม็ด): พลอย 5 ชนิด, โทแพซขาว หรือ CZ ขาว ต่อเม็ด (guard กันค่านอก type system)
   const own: OwnGems | null = !isRow && ownCodes && isSlotCode(ownCodes[0]) && isSlotCode(ownCodes[1]) ? { top: ownCodes[0], bottom: ownCodes[1] } : null;
   const ownSlots = isRow ? ownCodes : null;
 
@@ -118,10 +118,10 @@ export function RingShowcaseClient({ params, catalog }: { params: ShowcaseParams
   else if (active === "own" && own) choice = { kind: "own", top: own.top, bottom: own.bottom };
   else if (active === "rec" && currentSet) choice = { kind: "rec", index: currentSet.index, top: currentSet.top, bottom: currentSet.bottom };
   // stage/aria: null = CZ ขาว (ชื่อเดียวกับ slotLabel("cz"))
-  const topCode: GemQuizStoneCode | null = choice.kind === "direct" || choice.kind === "ownSlots" || !isStoneCode(choice.top) ? null : choice.top;
-  const bottomCode: GemQuizStoneCode | null = choice.kind === "direct" || choice.kind === "ownSlots" || !isStoneCode(choice.bottom) ? null : choice.bottom;
-  const topLabel = topCode ? stoneLabel(topCode) : DIRECT_STONE_LABEL;
-  const bottomLabel = bottomCode ? stoneLabel(bottomCode) : DIRECT_STONE_LABEL;
+  const topCode: SlotCode | null = choice.kind === "direct" || choice.kind === "ownSlots" || choice.top === CZ_SLOT ? null : choice.top;
+  const bottomCode: SlotCode | null = choice.kind === "direct" || choice.kind === "ownSlots" || choice.bottom === CZ_SLOT ? null : choice.bottom;
+  const topLabel = topCode ? slotLabel(topCode) : DIRECT_STONE_LABEL;
+  const bottomLabel = bottomCode ? slotLabel(bottomCode) : DIRECT_STONE_LABEL;
   // รายเม็ด: aria ใช้ helper เดียวกับ LINE/สรุป · แถว+เลือกเองที่ยังไม่เลือก: ไม่มีคำหลัก/เสริม
   const slotRows = choice.kind === "ownSlots" ? formatOwnSlots(choice.codes) : null;
   const single = isSingleStone(design);

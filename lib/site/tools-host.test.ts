@@ -141,7 +141,7 @@ describe("redirects ชั้น (1) บน tools. — ผ่านฟังก�
     // T3 — middleware ไม่รัน path พวกนี้ → ชั้น (1) เท่านั้นที่กัน
     "/shop", "/shop/abc", "/stock/hero", `/w/${TOKEN}`, `/w/s/${TOKEN}`,
     // T4
-    "/api/webhooks/x", "/api/webhooks/tiktok", "/api/ring-size", "/api/ring-size/event/x", "/api/ring-builder/quote/x", "/api/gem-quiz/submitx", "/api/gem-quiz", "/api/ring-builder",
+    "/api/webhooks/x", "/api/webhooks/tiktok", "/api/ring-size", "/api/ring-size/event/x", "/api/ring-builder/quote/x", "/api/gem-quiz/submitx", "/api/gem-balance/submit/x", "/api/gem-balance/x", "/api/gem-quiz", "/api/ring-builder",
     // T7
     "/ring-size/x", "/gem-quiz/deep/x.png", "/ring-builders", "/ring-sizes", "/tools/x", "/toolsx", "/tools", "/tools/", "/ring-size-admin",
     // T6
@@ -162,7 +162,7 @@ describe("redirects ชั้น (1) บน tools. — ผ่านฟังก�
   // N4 — ต้องไม่ถูก redirect (เปิดได้บน tools.)
   it.each([
     "/", "/ring-size", "/ring-size/", "/gem-quiz", "/gem-quiz/", "/ring-builder", "/ring-builder/",
-    "/api/gem-quiz/submit", "/api/gem-quiz/submit/", "/api/ring-size/event", "/api/ring-builder/quote",
+    "/api/gem-quiz/submit", "/api/gem-balance/submit", "/api/gem-quiz/submit/", "/api/ring-size/event", "/api/ring-builder/quote",
     "/_next/static/chunks/main.js", "/_next/image",
     "/3j-logo.png", "/3j-logo.svg", "/favicon.ico", "/gem-quiz/og.png", "/ring-size/og.png", "/ring-size/3j-mark.png",
   ])("N4: %s → ไม่ redirect", async (p) => {
@@ -196,7 +196,7 @@ describe("redirects ชั้น (1) บน tools. — ผ่านฟังก�
 describe("regex 3 ก้อนต้องตรงกัน — allowlist (1) · matcher · mirror", () => {
   const CUSTOMER_PATHS = [
     "/ring-size", "/ring-size/", "/gem-quiz", "/gem-quiz/", "/ring-builder", "/ring-builder/",
-    "/api/gem-quiz/submit", "/api/ring-size/event", "/api/ring-builder/quote",
+    "/api/gem-quiz/submit", "/api/gem-balance/submit", "/api/ring-size/event", "/api/ring-builder/quote",
     "/_next/static/x.js", "/_next/image", "/3j-logo.png", "/favicon.ico", "/gem-quiz/og.png", "/ring-size/og.png", "/ring-size/3j-mark.png",
   ];
   it.each(CUSTOMER_PATHS)("%s อยู่ใน allowlist (ไม่ redirect บน tools.) และ exempt ใน matcher ด้วย", async (p) => {
@@ -318,7 +318,7 @@ const LAYER2_ONLY_PATHS = [
   "/dashboard", "/login", "/tools", "/tools/", "/favicon.ico",
 ];
 const ALLOWED_ON_TOOLS = [
-  "/ring-size", "/ring-size/", "/gem-quiz", "/gem-quiz/", "/ring-builder", "/ring-builder/", "/api/gem-quiz/submit", "/api/ring-size/event",
+  "/ring-size", "/ring-size/", "/gem-quiz", "/gem-quiz/", "/ring-builder", "/ring-builder/", "/gem-balance", "/gem-balance/", "/api/gem-quiz/submit", "/api/gem-balance/submit", "/api/ring-size/event",
   "/api/ring-builder/quote", "/_next/static/chunks/main.js", "/_next/image", "/3j-logo.png", "/gem-quiz/og.png", "/ring-size/og.png", "/ring-size/3j-mark.png",
 ];
 
@@ -411,10 +411,11 @@ describe("P2: redirects ชั้น (3) app. → tools.", () => {
     ["/ring-size", `${TOOLS_ORIGIN}/ring-size`],
     ["/gem-quiz", `${TOOLS_ORIGIN}/gem-quiz`],
     ["/ring-builder", `${TOOLS_ORIGIN}/ring-builder`],
+    ["/gem-balance", `${TOOLS_ORIGIN}/gem-balance`],
     ["/tools", `${TOOLS_ORIGIN}/`],
   ];
 
-  it("rule ของ app. มี 4 ตัวเท่านั้น · ทุกตัว 307 · ปลายทางเป็น literal https://tools.3jthailand.com (ไม่มี :param/* → ไม่เป็น open redirect) · source exact ไม่มี param", async () => {
+  it("rule ของ app. มี 5 ตัวเท่านั้น · ทุกตัว 307 · ปลายทางเป็น literal https://tools.3jthailand.com (ไม่มี :param/* → ไม่เป็น open redirect) · source exact ไม่มี param", async () => {
     const mod = (await import("../../next.config.mjs")) as unknown as { APP_HOST_REGEX: string };
     const r = (await cfg.redirects()).filter((x) => x.has?.[0]?.value === mod.APP_HOST_REGEX);
     expect(r.map((x) => x.source)).toEqual(PAGES.map(([p]) => p));
@@ -426,7 +427,7 @@ describe("P2: redirects ชั้น (3) app. → tools.", () => {
       expect(x.source).not.toMatch(/[:*(?]/);
     }
     // รวมทั้งหมด = 2 (tools.) + 4 (app.) — rule แปลกปลอมโผล่ = ตกที่นี่
-    expect(await cfg.redirects()).toHaveLength(6);
+    expect(await cfg.redirects()).toHaveLength(7);
   });
 
   it("APP_HOST_REGEX anchored: ตรง app. (รวม . ท้าย/ตัวพิมพ์ใหญ่/port ผ่าน matchHas ของ Next) · ไม่ตรง look-alike (T11)", async () => {
@@ -458,7 +459,7 @@ describe("P2: redirects ชั้น (3) app. → tools.", () => {
 
   it("ต้องไม่พัง: API · asset · subtree · หลังบ้านบน app. ไม่ถูก redirect (N1 N3)", async () => {
     for (const p of [
-      "/api/gem-quiz/submit", "/api/ring-size/event", "/api/ring-builder/quote", // API ยกเว้น — หน้าที่เปิดค้างบน app. ยัง submit ได้
+      "/api/gem-quiz/submit", "/api/gem-balance/submit", "/api/ring-size/event", "/api/ring-builder/quote", // API ยกเว้น — หน้าที่เปิดค้างบน app. ยัง submit ได้
       "/ring-size/og.png", "/gem-quiz/og.png", "/3j-logo.png", "/_next/static/chunks/x.js", // asset (การ์ด OG เก่าที่ LINE แคชไว้ยังชี้ app.)
       "/ring-size/x", "/gem-quiz/deep", "/ring-builders", "/toolsx", "/tools/x", // look-alike/subtree ไม่โดน (ยัง gate ตามเดิม)
       "/", "/dashboard", "/login", "/shop", "/stock/hero", `/w/${TOKEN}`, `/w/s/${TOKEN}`, "/api/webhooks/x", "/oem", "/catalog/x",

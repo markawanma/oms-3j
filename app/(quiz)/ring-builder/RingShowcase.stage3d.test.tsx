@@ -173,7 +173,7 @@ describe("D1.2a เลือกรายเม็ด → สีรายเม�
     await mounted();
     await u.click(screen.getByRole("radio", { name: "เลือกพลอยเอง" }));
     expect(lastTints().every((x) => x.cz)).toBe(true);
-    await u.click(within(screen.getByRole("radiogroup", { name: "เลือกพลอยให้เม็ดที่ 1" })).getByRole("radio", { name: "เพอริดอท" }));
+    await u.click(within(screen.getByRole("radiogroup", { name: "เลือกพลอยให้เม็ดที่ 1" })).getByRole("radio", { name: "เพริดอต" }));
     for (const [id, n] of [["bar7", 7], ["channel4", 4], ["scroll6", 6], ["trinity", 3]] as const) {
       await u.click(designRadio(id));
       expect(lastTints()).toHaveLength(n);

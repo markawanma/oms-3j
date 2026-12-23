@@ -18,6 +18,7 @@ import {
   SHOWCASE_PATH,
   SHOWCASE_SET_COUNT,
 } from "./config";
+import { WHITE_TOPAZ } from "../config";
 import { isCatalogDesignId, type ShowcaseCatalog } from "./catalog";
 import { findShowcaseSpec, isShowcaseDesignId, seedFromPair, type ShowcaseDesignId } from "./designs";
 
@@ -46,20 +47,27 @@ const LETTER_STONE: ReadonlyMap<string, GemQuizStoneCode> = new Map(
 );
 
 /**
- * ตัวเลือกต่อเม็ดในโหมดรายเม็ด (own-cz) = พลอย 5 ชนิด หรือ CZ ขาว ("cz") · URL ใช้ตัวอักษร `z`
- * ใช้กับ `c` — แบบแถว = ตัวอักษร (gacpbz) · แบบไขว้ = รหัสเต็ม (garnet / cz) · `t` / `g` ไม่รับ CZ (whitelist เดิม gacpb)
+ * ตัวเลือกต่อเม็ดในโหมดรายเม็ด (own-cz) = พลอย 5 ชนิด, โทแพซขาว (อักษร `w`) หรือ CZ ขาว ("cz" · อักษร `z`)
+ * ใช้กับ `c` — แบบแถว = ตัวอักษร (gacpbwz) · แบบไขว้ = รหัสเต็ม (garnet / cz) · `t` / `g` ไม่รับ CZ/โทแพซขาว (whitelist เดิม gacpb)
  */
-export type SlotCode = GemQuizStoneCode | "cz";
+export type SlotCode = GemQuizStoneCode | typeof WHITE_TOPAZ.code | "cz";
 export const CZ_SLOT = "cz" as const;
 export const CZ_SLOT_LETTER = "z";
 
 export function isSlotCode(code: unknown): code is SlotCode {
-  return code === CZ_SLOT || isStoneCode(code);
+  return code === CZ_SLOT || code === WHITE_TOPAZ.code || isStoneCode(code);
 }
 
-/** รหัสเม็ด → ตัวอักษรใน URL (gacpbz) */
+/** รหัสเม็ด → ตัวอักษรใน URL (gacpbwz) */
 export function slotLetter(code: SlotCode): string {
-  return code === CZ_SLOT ? CZ_SLOT_LETTER : STONE_LETTER[code];
+  if (code === CZ_SLOT) return CZ_SLOT_LETTER;
+  return code === WHITE_TOPAZ.code ? WHITE_TOPAZ.letter : STONE_LETTER[code];
+}
+
+/** ตัวอักษรใน URL → รหัสเม็ด · นอก whitelist = undefined */
+function letterSlot(letter: string): SlotCode | undefined {
+  if (letter === CZ_SLOT_LETTER) return CZ_SLOT;
+  return letter === WHITE_TOPAZ.letter ? WHITE_TOPAZ.code : LETTER_STONE.get(letter);
 }
 
 const TABLE_RE = /^[gacpb]{3}(\.[gacpb]{3}){5}$/;
@@ -109,7 +117,7 @@ export function parseIntentionParam(raw: unknown): GemQuizIntention | null {
 }
 
 /**
- * `c` ของไขว้ — `<บน>.<ล่าง>` รหัสเต็ม 2 ตัว: พลอย 5 ชนิด หรือ `cz` (CZ ขาว) ซ้ำกันได้ · ชนิดนอก whitelist / เม็ดเดียว / 3 เม็ด = null
+ * `c` ของไขว้ — `<บน>.<ล่าง>` รหัสเต็ม 2 ตัว: พลอย 5 ชนิด, `white_topaz` หรือ `cz` (CZ ขาว) ซ้ำกันได้ · ชนิดนอก whitelist / เม็ดเดียว / 3 เม็ด = null
  * `cz` ไม่ชนลิงก์เดิม: ก่อนหน้านี้ `cz` ถูกปฏิเสธ (null) เสมอ ไม่มีลิงก์ที่แชร์ไปแล้วใช้ค่านี้ · ลิงก์เดิม (พลอยล้วน) parse/สร้างได้ byte เดิม
  */
 export function parseOwnParam(raw: unknown): OwnGems | null {
@@ -127,8 +135,9 @@ function rowStoneCount(ring: unknown): number | null {
 }
 
 /**
- * `c` ของแบบแถว (D1.2a) — รหัส 1 ตัวอักษร (gacpbz · z = CZ ขาว) ต่อเม็ด ซ้าย→ขวา คั่น `.` · ยาว = จำนวนเม็ดของแบบเป๊ะ
- * ข้อยกเว้นเดียว: ยาว 2 (ลิงก์ preview D1.2 · รหัสเต็มหรือตัวอักษร) → ขยาย (เฉพาะแบบ ≥ 3 เม็ด — เม็ดเดี่ยวไม่เคยมีลิงก์แบบนี้ · D1.3 Z14) เม็ดกลาง = ตัวแรก ที่เหลือ = ตัวที่สอง
+ * `c` ของแบบแถว (D1.2a) — รหัส 1 ตัวอักษร (gacpbwz · w = โทแพซขาว · z = CZ ขาว) ต่อเม็ด ซ้าย→ขวา คั่น `.` · ยาว = จำนวนเม็ดของแบบเป๊ะ
+ * ตัวอักษรเดียว = เติมทุกเม็ดของแบบ (ลิงก์จากผลดวง `?c=<อักษร>&d=own&r=solitaire` — ถ้า solitaire ถูกปิด พลอยยังอยู่บนแบบเริ่มต้น)
+ * ข้อยกเว้น: ยาว 2 (ลิงก์ preview D1.2 · รหัสเต็มหรือตัวอักษร) → ขยาย (เฉพาะแบบ ≥ 3 เม็ด — เม็ดเดี่ยวไม่เคยมีลิงก์แบบนี้ · D1.3 Z14) เม็ดกลาง = ตัวแรก ที่เหลือ = ตัวที่สอง
  * ไขว้ / จำนวนอื่น / รหัสนอก whitelist / ตัวพิมพ์ใหญ่ / ยาวเกิน 64 / ไม่ใช่ string = null (ถือว่ายังไม่เลือก · ไม่ throw)
  */
 export function parseOwnSlotsParam(raw: unknown, ring: unknown): SlotCode[] | null {
@@ -138,17 +147,28 @@ export function parseOwnSlotsParam(raw: unknown, ring: unknown): SlotCode[] | nu
   if (parts.length === n) {
     const out: SlotCode[] = [];
     for (const p of parts) {
-      const code = p === CZ_SLOT_LETTER ? CZ_SLOT : LETTER_STONE.get(p);
+      const code = letterSlot(p);
       if (!code) return null;
       out.push(code);
     }
     return out;
+  }
+  if (parts.length === 1) {
+    const code = letterSlot(parts[0]);
+    return code ? Array.from({ length: n }, () => code) : null;
   }
   if (parts.length === 2 && n >= 3) {
     const [a, b] = parts.map((p) => (isStoneCode(p) ? p : LETTER_STONE.get(p)));
     return a && b ? seedFromPair(n, a, b) : null;
   }
   return null;
+}
+
+/** `c` อักษรเดียวบนแบบไขว้ = บน=ล่าง (แบบแถวจัดการใน parseOwnSlotsParam) */
+function singleLetterPair(raw: unknown, ring: unknown): OwnGems | null {
+  if (typeof raw !== "string" || findShowcaseSpec(ring)?.layout.kind !== "bypass") return null;
+  const code = letterSlot(raw);
+  return code ? { top: code, bottom: code } : null;
 }
 
 /** `d` — 1/2/3/own */
@@ -213,7 +233,7 @@ export function readShowcaseParams(searchParams: Readonly<Record<string, unknown
     table: intention ? table : null,
     intention,
     answered: intention && table ? parseIntentionParam(searchParams[SHOWCASE_PARAM_ANSWERED]) : null,
-    own: parseOwnParam(rawOwn),
+    own: parseOwnParam(rawOwn) ?? singleLetterPair(rawOwn, ring),
     ownSlots: parseOwnSlotsParam(rawOwn, ring),
     design: parseDesignParam(searchParams[SHOWCASE_PARAM_DESIGN]),
     ring,

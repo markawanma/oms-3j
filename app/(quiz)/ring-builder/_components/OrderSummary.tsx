@@ -13,8 +13,7 @@ import { copyText } from "@/lib/ring-builder/showcase/clipboard";
 import type { ShowcaseCatalog } from "@/lib/ring-builder/showcase/catalog";
 import type { ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
 import { buildShowcaseDetailRows, type ShowcaseEditTarget } from "@/lib/ring-builder/showcase/detail-rows";
-import { GEM_QUIZ_STONE_BY_CODE } from "@/lib/gem-quiz/config";
-import { czIconColors } from "@/lib/ring-builder/viewer/gem-colors";
+import { slotIconColors } from "@/lib/ring-builder/viewer/gem-colors";
 import type { CaptureFrontFn } from "@/lib/ring-builder/viewer/gl-renderer";
 import { buildShowcaseLineHref, buildShowcaseLineMessage, type ShowcaseChoice } from "@/lib/ring-builder/showcase/line-message";
 import { SaveImageButton } from "./SaveImageButton";
@@ -87,7 +86,7 @@ export function OrderSummary({
         // แถบสีเม็ด 1..N (ตกแต่ง — ข้อความด้านล่างคือข้อมูลจริง)
         <div aria-hidden="true" className="flex items-center justify-center gap-1.5">
           {choice.codes.map((c, i) => (
-            <GemIcon key={i} colors={c === "cz" ? czIconColors() : GEM_QUIZ_STONE_BY_CODE[c].colors} size={20} />
+            <GemIcon key={i} colors={slotIconColors(c)} size={20} />
           ))}
         </div>
       )}
