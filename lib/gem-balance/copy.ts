@@ -86,7 +86,7 @@ export function dayLines(r: Reading | null, q: Day, goal: Goal | null): string[]
     const me = TH[r.dayMaster.element];
     const half = (e: Element, helps?: boolean) => `ธาตุ${TH[e]}${helps ? "หนุนดวงคุณ" : r.useful.length ? "ไม่ใช่ธาตุที่หนุนดวงคุณ" : ""}`;
     lines.push(`ราศีบน ${q.day[0]} ${half(q.stem, q.stemHelps)} · ราศีล่าง ${q.day[1]} ${half(q.branch, q.branchHelps)}`);
-    if (!r.useful.length) lines.push(`ดวงคุณธาตุ${me}ค่อนข้างสมดุล ปฏิทินจึงดูจากการชงและการสมพงษ์เท่านั้น`);
+    if (!r.useful.length) lines.push(`ดวงคุณธาตุ${me}ค่อนข้างสมดุล ป้ายวันจึงดูจากการชงและการสมพงษ์ ส่วนคะแนนดูว่าวันนั้นเติมธาตุที่ดวงมีน้อยแค่ไหน`);
     const who = { year: `ปีเกิด (${ANIMALS[BRANCH_CHARS.indexOf(r.pillars.year[1])]})`, day: `ราศีล่างของวันเกิด (${r.pillars.day[1]})` };
     const animal = ANIMALS[BRANCH_CHARS.indexOf(q.day[1])];
     if (q.clash?.length) lines.push(`วัน${animal}ชงกับ${q.clash.map((k) => who[k]).join("และ")} ของคุณ ถ้ามีเรื่องสำคัญ เผื่อเวลาทบทวนอีกรอบ`);

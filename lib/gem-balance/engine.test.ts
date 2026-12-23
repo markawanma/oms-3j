@@ -41,7 +41,9 @@ describe("golden: engine.ts == engine.js ต้นแบบ", () => {
       for (const goal of goals) expect(read(b, goal), JSON.stringify({ b, goal })).toEqual(ref.read(b, goal));
       const natal = read(b, goals[i % goals.length]), refNatal = ref.read(b, goals[i % goals.length]);
       for (const [y, m, d] of [[2026, 12, 1 + (i % 28)], [2027, 2, 4], [2026, 1 + (i % 12), 6]]) {
-        expect(daily(natal, y, m, d), JSON.stringify({ b, y, m, d })).toEqual(ref.daily(refNatal, y, m, d));
+        // ดวงสมดุล: คะแนนใช้กติกาเพิ่มที่ต้นแบบไม่มี ส่วนอื่นของวันต้องเท่ากันทุก field
+        const got = daily(natal, y, m, d), want = ref.daily(refNatal, y, m, d);
+        expect(natal.useful.length ? got : { ...got, score: want.score }, JSON.stringify({ b, y, m, d })).toEqual(want);
       }
     });
   }, 120_000);
@@ -92,5 +94,21 @@ describe("ความรัก = ธาตุคู่ครอง", () => {
   it("ไม่ระบุเพศ (ฝั่ง server) = ผลดวงเดิม ไม่เดาเพศ", () => {
     expect(read(b, "love").goalElement).toBeNull();
     expect(read(b, "love").top).toEqual(read(b, "balance").top);
+  });
+});
+
+describe("คะแนนรายวันของดวงสมดุล", () => {
+  it("มีหลายค่า และยังอยู่ในช่วงของป้าย", () => {
+    const r = read({ y: 1978, m: 8, d: 8, hh: 10, mm: 30, lon: 98.98 }, "balance");
+    expect(r.useful).toEqual([]);
+    const scores = new Set<number>();
+    for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
+      const q = daily(r, 2027, m, d);
+      const [lo, hi] = CONFIG.dayScore[q.level!];
+      expect(q.score).toBeGreaterThanOrEqual(lo);
+      expect(q.score).toBeLessThanOrEqual(hi);
+      scores.add(q.score!);
+    }
+    expect(scores.size).toBeGreaterThan(10);
   });
 });

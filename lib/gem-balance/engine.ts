@@ -208,9 +208,16 @@ export function daily(natal: Reading | null, y: number, m: number, d: number): D
   const n = Number(stemHelps) + Number(branchHelps);
   const level: DayLevel = clashes.length ? "careful" : n === 2 || (combines.length && (n === 1 || !natal.useful.length)) ? "support" : "normal";
   // Day score (GEM BALANCE rule): the label picks the band, the share of supporting elements picks the place in it.
-  // Same day-pillar weights as strength(). A balanced chart has no supporting element, so it starts mid-band.
-  const hid = HIDDEN[z].split(""), helps = (s: string) => (natal.useful.includes(EL[STEM[s]]) ? 1 : 0);
-  const share = natal.useful.length ? (W.day[0] * helps(info.day[0]) + W.day[1] * hid.reduce((a, s, i) => a + helps(s) * SPLIT[hid.length][i], 0)) / (W.day[0] + W.day[1]) : 0.5;
+  // Same day-pillar weights as strength(). A balanced chart has no supporting element, so (owner's rule, not in the
+  // prototype) each element counts by how scarce it is in the chart: scarcest = 1, most plentiful = 0.
+  const all = Object.values(natal.shares), most = Math.max(...all), least = Math.min(...all);
+  const helps = (s: string) => {
+    const e = EL[STEM[s]];
+    if (natal.useful.length) return natal.useful.includes(e) ? 1 : 0;
+    return most === least ? 0.5 : (most - natal.shares[e]) / (most - least);
+  };
+  const hid = HIDDEN[z].split("");
+  const share = (W.day[0] * helps(info.day[0]) + W.day[1] * hid.reduce((a, s, i) => a + helps(s) * SPLIT[hid.length][i], 0)) / (W.day[0] + W.day[1]);
   const at = Math.min(1, Math.max(0, share + 0.2 * combines.length - 0.2 * Math.max(0, clashes.length - 1)));
   const [lo, hi] = CONFIG.dayScore[level];
   const score = Math.round(lo + (hi - lo) * at);
