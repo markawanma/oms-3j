@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   title: "Daily Gem Quiz — แบบทดสอบเลือกพลอยประจำวัน | 3J Jewelry",
   description:
     "ค้นหาพลอยที่เหมาะกับคุณสำหรับวันนี้ จากวันเกิด เป้าหมาย ความรู้สึก และสไตล์ที่คุณชอบ — 5 คำถาม ไม่ถึง 1 นาที ไม่เก็บข้อมูลส่วนตัว",
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   openGraph: {
     url: "/gem-quiz",
     title: "Daily Gem Quiz — แบบทดสอบเลือกพลอยประจำวัน | 3J Jewelry",

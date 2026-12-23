@@ -106,10 +106,10 @@ describe("LastSizeChip — empty/error/success", () => {
 });
 
 describe("metadata + โครงสร้าง", () => {
-  it("override ครบ ไม่หลุด '3J Insight' · noindex · ไม่ผูก metadataBase (P2)", () => {
+  it("override ครบ ไม่หลุด '3J Insight' · เปิด index · ไม่ผูก metadataBase (P2)", () => {
     expect(JSON.stringify(metadata)).not.toContain("3J Insight");
     expect(metadata.title).toBe(TOOLS_HUB_COPY.pageTitle);
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.robots).toEqual({ index: true, follow: true });
     expect(metadata.description).toBeTruthy();
   });
   it("ไฟล์ใต้ tools/ ไม่ใช้ next/link · ไม่มี use server · ไม่มี process.env · ไม่มี style inline", () => {

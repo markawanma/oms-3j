@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   title: TOOLS_HUB_COPY.pageTitle,
   description: TOOLS_HUB_COPY.pageDescription,
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   referrer: "strict-origin",
   openGraph: {
     type: "website",

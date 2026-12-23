@@ -40,14 +40,10 @@ describe.each(CASES)("%s", (name, md, path, file) => {
     const src = readFileSync(join(process.cwd(), "app", "(quiz)", file), "utf8");
     expect(src).not.toMatch(/app\.3jthailand\.com|process\.env\.(?:APP|SITE|NEXT_PUBLIC)/);
   });
-  // ring-size เปิด index แล้ว (e68bc79 · 10 ธ.ค. 69 เจ้าของสั่ง · NOINDEX=false) · อีก 3 หน้ายัง noindex
-  it(name === "ring-size" ? "index ตาม NOINDEX ของ ring-size (เปิด index แล้ว · เจ้าของสั่ง 10 ธ.ค. 69)" : "noindex คงเดิม (เจ้าของยังไม่สั่งเปิด index)", () => {
-    if (name === "ring-size") {
-      expect(NOINDEX).toBe(false);
-      expect(md.robots).toMatchObject({ index: !NOINDEX, follow: !NOINDEX });
-    } else {
-      expect(md.robots).toMatchObject({ index: false });
-    }
+  // ทุกหน้าลูกค้าเปิด index แล้ว (ring-size 10 ธ.ค. 69 · ที่เหลือเจ้าของสั่ง 23 ธ.ค. 69)
+  it("เปิด index", () => {
+    expect(NOINDEX).toBe(false);
+    expect(md.robots).toMatchObject({ index: true, follow: true });
   });
 });
 
