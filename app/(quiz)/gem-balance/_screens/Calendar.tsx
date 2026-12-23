@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef } from "react";
-import { DAY_LABEL, dayLines, ECOL, GOAL_NAME, MONTHS, TH, when } from "@/lib/gem-balance/copy";
+import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, MONTHS, TH, when } from "@/lib/gem-balance/copy";
 import type { Day, Reading } from "@/lib/gem-balance/engine";
 import { GEMS } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
@@ -41,6 +41,9 @@ export function CalendarScreen(props: {
   const natalGem = r?.gems.find((g) => g.id === q.gem);
   const list = (level: Day["level"]) => days.map((x, k) => (x.level === level ? k + 1 : 0)).filter(Boolean).join(", ") || "ไม่มี";
   const lines = dayLines(r, q, person?.goal ?? null);
+
+  const advice = r ? dayAdvice(q) : null;
+  const effect = r && natalGem ? gemEffect(r, person?.goal ?? "balance", natalGem.element, q.level) : null;
 
   return (
     <div className="grid gap-5 p-4 pb-10">
@@ -95,6 +98,18 @@ export function CalendarScreen(props: {
             <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนจึงเปลี่ยนเฉพาะวันที่ชงหรือสมพงษ์"}</span>
           </div>
         )}
+        {advice && (
+          <div className="grid gap-2.5">
+            <div className="rounded-[14px] bg-[#E4F1E8] p-3.5 text-[#1F5132]">
+              <h3 className="font-semibold">ควรทำ</h3>
+              <ul className="list-disc pl-5">{advice.ok.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+            <div className="rounded-[14px] bg-[#FFF1DA] p-3.5 text-[#6B4300]">
+              <h3 className="font-semibold">ควรเลี่ยง</h3>
+              <ul className="list-disc pl-5">{advice.no.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+          </div>
+        )}
         <p className={SOFT}>วัน <span lang="zh">{q.day}</span> · เดือน <span lang="zh">{q.month}</span> · ปี <span lang="zh">{q.year}</span> · จันทรคติจีน วันที่ {q.lunarDay} เดือน {q.lunarMonth}{q.leap ? " (เดือนอธิกมาส)" : ""}</p>
         {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
         {gem && natalGem && (
@@ -109,6 +124,12 @@ export function CalendarScreen(props: {
               </div>
             </div>
             <p className={SOFT}>{q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`}</p>
+            {effect && (
+              <dl className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
+                <div><dt className="inline font-semibold">เสริม: </dt><dd className="inline">เรื่อง{effect.boost}</dd></div>
+                <div><dt className="inline font-semibold">ปรับสมดุล: </dt><dd className="inline">{effect.fix}</dd></div>
+              </dl>
+            )}
           </>
         )}
       </section>

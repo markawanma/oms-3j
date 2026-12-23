@@ -2,6 +2,7 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { CONFIG, analyse, daily, read, type Birth, type Pillars } from "./engine";
+import { dayAdvice, gemEffect } from "./copy";
 import { PROVINCES } from "./provinces";
 import { GOAL, type Goal } from "./rank";
 
@@ -94,6 +95,21 @@ describe("ความรัก = ธาตุคู่ครอง", () => {
   it("ไม่ระบุเพศ (ฝั่ง server) = ผลดวงเดิม ไม่เดาเพศ", () => {
     expect(read(b, "love").goalElement).toBeNull();
     expect(read(b, "love").top).toEqual(read(b, "balance").top);
+  });
+});
+
+describe("ควรทำ/ควรเลี่ยง และผลของพลอยประจำวัน", () => {
+  it("ทุกวันมีครบ ทั้งดวงสมดุลและไม่สมดุล", () => {
+    for (const y of [1978, 1990]) {
+      const r = read({ y, m: y === 1978 ? 8 : 5, d: y === 1978 ? 8 : 15, hh: 10, mm: 30, lon: 98.98 }, "balance");
+      for (let d = 1; d <= 28; d++) {
+        const q = daily(r, 2027, 1, d), a = dayAdvice(q);
+        const e = gemEffect(r, "balance", r.gems.find((g) => g.id === q.gem)!.element, q.level);
+        expect(a.ok.length && a.no.length).toBeTruthy();
+        expect(e.boost).toBeTruthy();
+        expect(e.fix.includes("วันชง")).toBe(q.level === "careful");
+      }
+    }
   });
 });
 

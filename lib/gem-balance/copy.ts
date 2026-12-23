@@ -97,3 +97,23 @@ export function dayLines(r: Reading | null, q: Day, goal: Goal | null): string[]
   if (q.lunarDay === 1 || q.lunarDay === 15) lines.push("วันพระจีน");
   return lines;
 }
+
+// ควรทำ/ควรเลี่ยงของวัน: ตามเรื่องเด่นของวัน (role) + ป้ายวัน · ห้ามมีคำแนะนำการลงทุน/สุขภาพ
+const DO = ["นัดเพื่อน คุยกับทีม ช่วยกันทำ", "นำเสนอ เล่าความคิด ทำงานสร้างสรรค์", "จัดบัญชี วางแผนใช้จ่าย ตามเรื่องเงินที่ค้าง", "เคลียร์งานค้าง ทำตามที่รับปากไว้", "อ่าน เรียนรู้ ขอคำแนะนำจากผู้รู้"] as const;
+const AVOID = ["เอาตัวเองไปเทียบกับคนอื่น", "พูดเร็วโดยไม่ทันคิด", "ใช้จ่ายตามอารมณ์", "รับปากเกินกำลัง", "คิดวนจนไม่ได้ลงมือ"] as const;
+
+export function dayAdvice(q: Day): { ok: string[]; no: string[] } {
+  const k = q.role!;
+  if (q.level === "careful") return { ok: ["เก็บรายละเอียด ตรวจทานงานเดิม", "เผื่อเวลาเดินทางและนัดหมาย"], no: ["เริ่มเรื่องใหม่ที่สำคัญหรือตัดสินใจแบบรีบ", "โต้เถียงให้รู้ผลในวันนี้", AVOID[k]] };
+  if (q.level === "support") return { ok: ["เริ่มหรือเดินหน้าเรื่องที่ตั้งใจไว้", DO[k]], no: [AVOID[k]] };
+  return { ok: [DO[k]], no: [AVOID[k]] };
+}
+
+/** พลอยของวันเสริมอะไร และปรับอะไรในดวง (ความเชื่อ ไม่รับประกันผล) */
+export function gemEffect(r: Reading, goal: Goal, e: Element, level: Day["level"]): { boost: string; fix: string } {
+  const d = (EL.indexOf(e) - EL.indexOf(r.dayMaster.element) + 5) % 5;
+  const fix = r.useful.includes(e) ? elementAdvice(r, goal, e, true)
+    : r.strength.level === "balanced" ? "ดวงคุณสมดุลอยู่แล้ว ใส่เพื่อรักษาสมดุล ไม่ได้แก้จุดอ่อนใด"
+    : "เข้ากับฤดูเกิดของคุณ ช่วยปรับอุณหภูมิของดวง";
+  return { boost: ROLE[d], fix: level === "careful" ? `${fix} · วันนี้เป็นวันชง ใช้เป็นเครื่องเตือนใจให้ค่อยๆ คิด` : fix };
+}
