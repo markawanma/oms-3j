@@ -108,7 +108,7 @@ describe("describeOwn — ข้อความมาจาก config เท่�
   it("คู่ตรง → pair · เม็ดซ้ำ → same + keywords ครั้งเดียว · ไม่มีคู่ → singles จาก labelTh/keywords", () => {
     expect(describeOwn("garnet", "citrine")).toMatchObject({ kind: "pair" });
     expect(describeOwn("citrine", "garnet")).toMatchObject({ kind: "pair" });
-    expect(describeOwn("peridot", "peridot")).toEqual({ kind: "same", code: "peridot", label: "เพอริดอท", keywords: GEM_QUIZ_STONE_BY_CODE.peridot.keywords });
+    expect(describeOwn("peridot", "peridot")).toEqual({ kind: "same", code: "peridot", label: "เพริดอต", keywords: GEM_QUIZ_STONE_BY_CODE.peridot.keywords });
     expect(describeOwn("garnet", "amethyst")).toEqual({
       kind: "singles",
       top: { label: GEM_QUIZ_STONE_BY_CODE.garnet.labelTh, keywords: GEM_QUIZ_STONE_BY_CODE.garnet.keywords },

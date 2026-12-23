@@ -154,9 +154,9 @@ describe("D1.2a — เปิดครั้งแรกจากชุดแน
     expect(slot(3)).toHaveAccessibleName("เม็ดที่ 3 โกเมน");
     await u.click(designRadio("channel6"));
     await u.click(slot(1));
-    await u.click(gem(1, "เพอริดอท"));
+    await u.click(gem(1, "เพริดอต"));
     await u.click(designRadio("scroll6"));
-    expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 เพอริดอท");
+    expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 เพริดอต");
     await u.click(designRadio("bar7"));
     expect(slot(1)).toHaveAccessibleName("เม็ดที่ 1 อเมทิสต์"); // กลับมาจำนวนเดิม สีเดิมเป๊ะ
   });

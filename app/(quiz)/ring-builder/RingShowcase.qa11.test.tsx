@@ -104,7 +104,7 @@ describe("state ข้ามโหมด", () => {
     expect(window.location.search).toContain("c=peridot.amethyst");
     expect(window.location.search).not.toMatch(/d=/);
     await u.click(modeRadio("เลือกพลอยเอง"));
-    expect(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "เพอริดอท" })).toHaveAttribute("aria-checked", "true");
+    expect(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "เพริดอต" })).toHaveAttribute("aria-checked", "true");
     expect(gemRow("พลอยเสริม (เม็ดล่าง)").getByRole("radio", { name: "อเมทิสต์" })).toHaveAttribute("aria-checked", "true");
   });
   it("เข้าตรง แตะเม็ดแรกเป็นพลอยใดก็ได้ (ไม่ใช่แค่โกเมน) = ตั้งทั้งสองเม็ดเป็นพลอยนั้น · แตะล่างก่อนก็ตั้งทั้งสอง (own ไม่เคยครึ่งเดียว)", async () => {

@@ -14,7 +14,13 @@ export function StartScreen(props: { saved: Person | null; onFull: () => void; o
         <h1 tabIndex={-1} className="font-quiz-serif text-[30px] font-semibold leading-snug outline-none">พลอยที่เข้ากับธาตุในดวงของคุณ</h1>
         <p>เลือกได้ว่าจะเล่นแบบเร็ว หรืออ่านจากวัน เวลา และจังหวัดที่เกิดตามหลักปาจื้อ</p>
         <svg viewBox="0 0 320 320" role="img" aria-label="พลอยห้าธาตุเรียงตามวงจร ไม้ ไฟ ดิน ทอง น้ำ" className="w-full max-w-[250px] justify-self-center">
-          <circle cx="160" cy="160" r="112" fill="none" stroke="#E9BE86" strokeWidth="2" strokeDasharray="6 8" />
+          {/* ลูกศรวงจรธาตุ: โค้ง 24° ระหว่างพลอยแต่ละคู่ (ตามตัวทดลอง) */}
+          <marker id="gb-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#E9BE86" /></marker>
+          {WHEEL.map((id, i) => {
+            const [a, b] = [24, 48].map((d) => ((i * 72 - 90 + d) * Math.PI) / 180);
+            const p = (r: number) => `${(160 + 112 * Math.cos(r)).toFixed(1)} ${(160 + 112 * Math.sin(r)).toFixed(1)}`;
+            return <path key={id} d={`M${p(a)}A112 112 0 0 1 ${p(b)}`} fill="none" stroke="#E9BE86" strokeWidth="3" markerEnd="url(#gb-arrow)" />;
+          })}
           {WHEEL.map((id, i) => {
             const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
             return <image key={id} href={GEM_URI[id]} x={160 + 112 * Math.cos(a) - 38} y={160 + 112 * Math.sin(a) - 38} width="76" height="76" />;

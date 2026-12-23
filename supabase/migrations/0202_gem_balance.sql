@@ -5,13 +5,18 @@
 -- ทำไมตารางใหม่: คำถาม/สูตรต่างจาก gem_quiz_response (เกมเร็ว) ห้ามปนตัวเลขกัน
 -- 🔴 ห้ามเพิ่มคอลัมน์ วันเกิด/เวลา/จังหวัด/ชื่อ/IP/UA/cookie id — ข้อความบนฟอร์มสัญญาว่าไม่เก็บข้อมูลที่ระบุตัวตน
 --
--- ของเดิมที่แตะมีแถวเดียว: label_th ของ blue_topaz (สะกด "โทแพซ" ทั้งระบบ)
+-- ของเดิมที่แตะมี 2 แถว: label_th ของ blue_topaz ("โทแพซ") และ peridot ("เพริดอต" ตาม GIT) — สะกดให้ตรงกันทั้งระบบ
 -- grant: service_role เท่านั้น (สคีมา analytics ปิด anon/authenticated ตั้งแต่ 0123) · รันซ้ำได้
 
 update analytics.gem_quiz_stone
    set label_th = 'บลูโทแพซ'
  where code = 'blue_topaz'
    and label_th = 'บลูโทพาส';
+
+update analytics.gem_quiz_stone
+   set label_th = 'เพริดอต'
+ where code = 'peridot'
+   and label_th = 'เพอริดอท';
 
 create table if not exists analytics.gem_balance_result (
   id             uuid primary key default gen_random_uuid(),

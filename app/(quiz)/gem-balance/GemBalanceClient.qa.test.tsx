@@ -228,7 +228,7 @@ describe("QA: ปุ่มแหวนของพลอยทั้ง 6 → ri
     cleanup();
 
     for (const [id, , href] of links) {
-      // ชื่อฝั่งหน้าแหวน (เพริดอตสะกดต่างจากหน้าดวง — ดูรายงาน QA)
+      // ชื่อฝั่งหน้าแหวน
       const th = slotLabel(id as SlotCode);
       const q = Object.fromEntries(new URL(href, "https://x.invalid").searchParams);
       expect(readShowcaseParams(q, safeCatalog()).ownSlots, `safe ${id}`).toEqual([id]);

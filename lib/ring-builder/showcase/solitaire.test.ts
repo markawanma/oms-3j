@@ -56,7 +56,7 @@ describe("Z3-ใหม่ / Z13 / Z18 — LINE ของ solitaire ทุกโ�
     const m = buildShowcaseLineMessage({ designId: SOL, choice: { kind: "rec", index: 2, top: "citrine", bottom: "peridot" }, size: null }, SEED_CATALOG) as string;
     expect(m).toContain("พลอย: ชุด 2\n");
     expect(m).toContain("พลอยเม็ดเดี่ยว: ซิทริน");
-    expect(m).not.toContain("เพอริดอต");
+    expect(m).not.toContain("เพอริดอท");
     expect(m).not.toContain("พีริดอต");
   });
   it("Z3-ใหม่ ข้ามแบบ: ทุกแบบเห็นราคาของตัวเองเท่านั้น (790 ไม่หลุดไปแบบอื่น)", () => {

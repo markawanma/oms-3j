@@ -167,7 +167,7 @@ describe("โหมดเลือกพลอยเอง", () => {
   it("d=own + c → เริ่มที่เลือกเอง · d=own ไม่มี c → แบบแนะนำ", () => {
     const { unmount } = render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...QUIZ, own: { top: "peridot", bottom: "amethyst" }, design: "own" }} />);
     expect(modeRadio("เลือกพลอยเอง")).toHaveAttribute("aria-checked", "true");
-    expect(lineMessage()).toContain("พลอยหลัก (เม็ดบน): เพอริดอท · พลอยเสริม (เม็ดล่าง): อเมทิสต์");
+    expect(lineMessage()).toContain("พลอยหลัก (เม็ดบน): เพริดอต · พลอยเสริม (เม็ดล่าง): อเมทิสต์");
     unmount();
     render(<RingShowcaseClient catalog={SEED_CATALOG} params={{ ...QUIZ, design: "own" }} />);
     expect(modeRadio("แบบแนะนำ")).toHaveAttribute("aria-checked", "true");

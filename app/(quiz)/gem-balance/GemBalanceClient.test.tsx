@@ -27,7 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const PRIVACY = "วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ";
+const PRIVACY = "วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน";
 
 async function fill(user: ReturnType<typeof userEvent.setup>, opts: { unknown?: boolean; keep?: boolean; noConsent?: boolean } = {}) {
   await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));

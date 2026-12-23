@@ -115,7 +115,7 @@ export const GEM_QUIZ_STONES = [
   },
   {
     code: "peridot",
-    labelTh: "เพอริดอท",
+    labelTh: "เพริดอต",
     nameEn: "Peridot",
     core: "RENEWAL",
     keywords: "การเติบโต · การเริ่มต้นใหม่ · การเปลี่ยนแปลง",

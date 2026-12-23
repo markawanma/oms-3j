@@ -195,8 +195,8 @@ begin
 
   -- T12 สะกด + ต้องไม่พัง: แถวอื่นของ lookup คงเดิม
   select count(*) into v_n from analytics.gem_quiz_stone
-   where (code, label_th) in (('blue_topaz', 'บลูโทแพซ'), ('garnet', 'โกเมน'), ('amethyst', 'อเมทิสต์'), ('citrine', 'ซิทริน'), ('peridot', 'เพอริดอท'));
-  select count(*) into v_n2 from analytics.gem_quiz_stone where label_th like '%โทพาส%';
+   where (code, label_th) in (('blue_topaz', 'บลูโทแพซ'), ('garnet', 'โกเมน'), ('amethyst', 'อเมทิสต์'), ('citrine', 'ซิทริน'), ('peridot', 'เพริดอต'));
+  select count(*) into v_n2 from analytics.gem_quiz_stone where label_th like '%โทพาส%' or label_th = 'เพอริดอท';
   v_ok := v_n = 5 and v_n2 = 0;
   v_log := v_log || format('T12 %s label ตรง %s/5 · สะกดเก่าเหลือ %s', case when v_ok then 'PASS' else 'FAIL' end, v_n, v_n2) || E'\n';
   if not v_ok then v_fail := v_fail + 1; end if;
