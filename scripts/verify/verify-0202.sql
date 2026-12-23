@@ -193,6 +193,16 @@ begin
   v_log := v_log || format('T11 %s เพดาน -> %s', case when v_ok then 'PASS' else 'FAIL' end, v_state) || E'\n';
   if not v_ok then v_fail := v_fail + 1; end if;
 
+  -- T12b เรื่องความรักเขียนได้ (ลบแถวเพดานของ T11 ก่อน · ทั้งบล็อกถูก rollback)
+  delete from analytics.gem_balance_result where shop_id = v_shop and created_at > now() - interval '10 minutes';
+  v_state := 'ผ่าน';
+  begin
+    execute format(c_submit, v_shop, 'gb-0.5', 'love', 'wood', 'weak', '{peridot}', '{peridot}', 'direct', false);
+  exception when others then v_state := sqlstate || ' ' || sqlerrm; end;
+  v_ok := v_state = 'ผ่าน';
+  v_log := v_log || format('T12b %s goal love -> %s', case when v_ok then 'PASS' else 'FAIL' end, v_state) || E'\n';
+  if not v_ok then v_fail := v_fail + 1; end if;
+
   -- T12 สะกด + ต้องไม่พัง: แถวอื่นของ lookup คงเดิม
   select count(*) into v_n from analytics.gem_quiz_stone
    where (code, label_th) in (('blue_topaz', 'บลูโทแพซ'), ('garnet', 'โกเมน'), ('amethyst', 'อเมทิสต์'), ('citrine', 'ซิทริน'), ('peridot', 'เพริดอต'));

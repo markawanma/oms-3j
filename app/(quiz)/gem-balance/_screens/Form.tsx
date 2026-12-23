@@ -2,8 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { GOALS, MONTHS, pad2 } from "@/lib/gem-balance/copy";
 import { PROVINCES } from "@/lib/gem-balance/provinces";
-import type { Goal } from "@/lib/gem-balance/rank";
+import type { Goal, Sex } from "@/lib/gem-balance/rank";
 import { checkInput, FIRST_YEAR, type Input, type Person } from "@/lib/gem-balance/saved";
+import { SexPick } from "../_components/SexPick";
 import { BTN_GO, FOCUS, H1, H3, SMALL, SOFT, WARN } from "../_components/ui";
 
 const SELECT = `min-h-[50px] w-full min-w-0 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-2 disabled:opacity-50 ${FOCUS}`;
@@ -18,6 +19,7 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
   const [f, setF] = useState({ d: str(s?.d), m: str(s?.m), y: str(s?.y), hh: str(s?.hh), mm: str(s?.mm), pv: s?.pv ?? "" });
   const [unknown, setUnknown] = useState(s ? s.hh === null : false);
   const [goal, setGoal] = useState<Goal>(seed?.goal ?? "balance");
+  const [sex, setSex] = useState<Sex | undefined>(s?.sex);
   const [ok, setOk] = useState(false);
   const [keep, setKeep] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +44,7 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const input: Input = { y: num(f.y), m: num(f.m), d: num(f.d), hh: unknown ? null : num(f.hh), mm: unknown ? null : num(f.mm), pv: f.pv };
+    const input: Input = { y: num(f.y), m: num(f.m), d: num(f.d), hh: unknown ? null : num(f.hh), mm: unknown ? null : num(f.mm), pv: f.pv, sex };
     let msg = checkInput(input);
     if (!msg && !unknown && input.hh === null) msg = 'กรุณาเลือกเวลาเกิด หรือกด "ไม่ทราบเวลาเกิด"';
     if (!msg && !ok) msg = "กรุณากดยินยอมให้ใช้ข้อมูลเพื่อคำนวณผล";
@@ -53,6 +55,7 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
   return (
     <form noValidate onSubmit={submit} className="grid gap-6 p-4 pb-10">
       <h1 tabIndex={-1} className={H1}>ข้อมูลเกิดของคุณ</h1>
+      <SexPick value={sex} onPick={(x) => { setSex(x); setError(""); }} />
       <fieldset>
         <legend className="mb-1.5 font-semibold">วันเกิด</legend>
         <div className="grid grid-cols-[1fr_1.5fr_1.2fr] gap-2">
@@ -90,7 +93,7 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
       </fieldset>
       <div className="grid gap-1.5 rounded-2xl border border-[var(--gq-border)] px-4 py-3.5">
         <h2 className={H3}>ข้อมูลส่วนบุคคลของคุณ</h2>
-        <p className={SOFT}>วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน</p>
+        <p className={SOFT}>เพศ วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน</p>
         <label className={CHECK}>
           <input type="checkbox" className={BOX} checked={ok} onChange={(e) => { setOk(e.target.checked); setError(""); }} />
           <span>ฉันยินยอมให้ใช้ข้อมูลข้างต้นเพื่อคำนวณผล <b>(จำเป็น)</b></span>

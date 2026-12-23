@@ -7,7 +7,7 @@ import { GOAL, type Goal } from "./rank";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ref: any = createRequire(import.meta.url)("../../docs/3j-jewelry/analytics/gem-balance-prototype/engine.js");
-const goals = Object.keys(GOAL) as Goal[];
+const goals = (Object.keys(GOAL) as Goal[]).filter((g) => g !== "love"); // ต้นแบบไม่มีความรัก มีเทสแยกท้ายไฟล์
 const lons = PROVINCES.map((p) => p[1]);
 const EAST = Math.max(...lons), WEST = Math.min(...lons);
 
@@ -75,5 +75,22 @@ describe("golden: engine.ts == engine.js ต้นแบบ", () => {
   it("goal ที่ไม่รู้จัก (รวมชื่อจาก prototype chain) = throw", () => {
     const b = { y: 1990, m: 1, d: 1, hh: 1, mm: 0, lon: 100 };
     for (const g of ["money", "toString", "__proto__"]) expect(() => read(b, g as Goal)).toThrow();
+  });
+});
+
+describe("ความรัก = ธาตุคู่ครอง", () => {
+  const b = { y: 1990, m: 5, d: 15, hh: 10, mm: 30, lon: 98.98 };
+  it("ชาย = เหมือนการเงิน · หญิง = เหมือนการงาน (สถานะและธาตุเป้าหมาย)", () => {
+    const pick = (r: ReturnType<typeof read>) => [r.goalElement, r.gems.map((g) => [g.id, g.status])];
+    const statuses = (r: ReturnType<typeof read>) => Object.fromEntries(r.gems.map((g) => [g.id, g.status]));
+    for (const [sex, goal] of [["male", "wealth"], ["female", "career"]] as const) {
+      const love = read({ ...b, sex }, "love"), ref_ = read(b, goal);
+      expect(pick(love)[0]).toBe(pick(ref_)[0]);
+      expect(statuses(love)).toEqual(statuses(ref_));
+    }
+  });
+  it("ไม่ระบุเพศ (ฝั่ง server) = ผลดวงเดิม ไม่เดาเพศ", () => {
+    expect(read(b, "love").goalElement).toBeNull();
+    expect(read(b, "love").top).toEqual(read(b, "balance").top);
   });
 });

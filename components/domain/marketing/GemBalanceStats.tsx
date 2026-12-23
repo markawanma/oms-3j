@@ -75,7 +75,7 @@ export function GemBalanceStats({ stats }: { stats: Stats }) {
           <Table title="เรื่องที่อยากเสริม" head={["เรื่อง", "จำนวน"]} body={stats.goals.map((r) => [goalName(r.code), withPct(r.count)])} />
           <Table
             title="เรื่อง x พลอยอันดับต้นของเรื่องนั้น"
-            note={stats.goalAllTied.length ? `เท่ากันทุกชนิด (ไม่นับในตาราง): ${stats.goalAllTied.map((r) => `${goalName(r.code)} ${r.count}`).join(" · ")}` : undefined}
+            note={[stats.goalAllTied.length ? `เท่ากันทุกชนิด (ไม่นับในตาราง): ${stats.goalAllTied.map((r) => `${goalName(r.code)} ${r.count}`).join(" · ")}` : "", "ความรัก: ระบบไม่เก็บเพศ จึงนับตามพลอยที่เข้ากับดวง"].filter(Boolean).join(" · ")}
             head={["เรื่อง", "พลอย", "จำนวน"]}
             body={stats.goalGems.map((r) => [goalName(r.goal), gemName(r.code), r.count])}
           />

@@ -10,7 +10,7 @@ export const HAN: Record<Element, string> = { wood: "木", fire: "火", earth: "
 export const ECOL: Record<Element, string> = { wood: "#5E8C31", fire: "#C23B22", earth: "#B98312", metal: "#8B98A0", water: "#2C78B0" };
 export const GEM_COLOR: Record<GemId, string> = { peridot: "#8DB62F", garnet: "#A3162B", amethyst: "#8A55BF", citrine: "#E8A91E", white_topaz: "#DDE7EC", blue_topaz: "#3E9BD6" };
 export const MONTHS = "มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม".split(" ");
-export const GOALS: ReadonlyArray<readonly [Goal, string]> = [["balance", "สมดุลโดยรวม"], ["wealth", "การเงิน"], ["career", "การงาน"], ["expression", "การสื่อสาร"], ["learning", "การเรียนรู้"], ["confidence", "ความมั่นใจ กล้าลงมือ"], ["focus", "สติและสมาธิ"]];
+export const GOALS: ReadonlyArray<readonly [Goal, string]> = [["balance", "สมดุลโดยรวม"], ["love", "ความรัก"], ["wealth", "การเงิน"], ["career", "การงาน"], ["expression", "การสื่อสาร"], ["learning", "การเรียนรู้"], ["confidence", "ความมั่นใจ กล้าลงมือ"], ["focus", "สติและสมาธิ"]];
 export const GOAL_NAME = Object.fromEntries(GOALS) as Record<Goal, string>;
 export const STEM_CHARS = "甲乙丙丁戊己庚辛壬癸";
 export const BRANCH_CHARS = "子丑寅卯辰巳午未申酉戌亥";
@@ -91,7 +91,7 @@ export function dayLines(r: Reading | null, q: Day, goal: Goal | null): string[]
     const animal = ANIMALS[BRANCH_CHARS.indexOf(q.day[1])];
     if (q.clash?.length) lines.push(`วัน${animal}ชงกับ${q.clash.map((k) => who[k]).join("และ")} ของคุณ ถ้ามีเรื่องสำคัญ เผื่อเวลาทบทวนอีกรอบ`);
     if (q.combine?.length) lines.push(`วัน${animal}สมพงษ์กับ${q.combine.map((k) => who[k]).join("และ")} ของคุณ`);
-    lines.push(`เรื่องเด่นของวัน: ${ROLE[q.role!]}${GOAL[goal] === q.role ? ` ตรงกับเรื่อง${GOAL_NAME[goal]}ที่คุณอยากเสริม` : ""}`);
+    lines.push(`เรื่องเด่นของวัน: ${ROLE[q.role!]}${r.goalElement === q.stem ? ` ตรงกับเรื่อง${GOAL_NAME[goal]}ที่คุณอยากเสริม` : ""}`);
   }
   if (q.term) lines.push(`เปลี่ยนเดือนตามปฏิทินสุริยคติจีน (${q.term.name}) เวลา ${pad2(Math.floor(q.term.minute / 60))}:${pad2(q.term.minute % 60)} น. เวลาไทย`);
   if (q.lunarDay === 1 || q.lunarDay === 15) lines.push("วันพระจีน");

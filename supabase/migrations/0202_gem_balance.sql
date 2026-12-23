@@ -23,7 +23,7 @@ create table if not exists analytics.gem_balance_result (
   shop_id        uuid not null references public.shop (id) on delete cascade,
   created_at     timestamptz not null default now(),
   engine_version text not null check (engine_version ~ '^gb-[0-9]{1,3}\.[0-9]{1,3}$'),
-  goal           text not null check (goal in ('balance', 'wealth', 'career', 'expression', 'learning', 'confidence', 'focus')),
+  goal           text not null check (goal in ('balance', 'love', 'wealth', 'career', 'expression', 'learning', 'confidence', 'focus')),
   dm_element     text not null check (dm_element in ('wood', 'fire', 'earth', 'metal', 'water')),
   strength_level text not null check (strength_level in ('strong', 'balanced', 'weak')),
   -- cardinality ไม่ใช่ array_length: array_length ของ {} เป็น null ⇒ CHECK ผ่าน · รหัสซ้ำตรวจใน RPC (CHECK ใช้ subquery ไม่ได้)
@@ -83,7 +83,7 @@ begin
     raise exception 'gem_balance_submit: ทุกพารามิเตอร์เป็นค่าจำเป็น' using errcode = '22023';
   end if;
   if p_engine_version !~ '^gb-[0-9]{1,3}\.[0-9]{1,3}$'
-     or p_goal not in ('balance', 'wealth', 'career', 'expression', 'learning', 'confidence', 'focus')
+     or p_goal not in ('balance', 'love', 'wealth', 'career', 'expression', 'learning', 'confidence', 'focus')
      or p_dm not in ('wood', 'fire', 'earth', 'metal', 'water')
      or p_level not in ('strong', 'balanced', 'weak')
      or p_src not in ('card', 'share', 'live', 'direct') then

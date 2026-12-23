@@ -29,8 +29,12 @@ export const GEMS: readonly Gem[] = [
 
 // Intention -> element relative to the Day Master (0 peer, 1 output, 2 wealth, 3 officer, 4 resource)
 // null = no BaZi element is claimed for this goal
-export const GOAL = { balance: null, wealth: 2, career: 3, expression: 1, learning: 4, confidence: null, focus: null } as const;
+export const GOAL = { balance: null, love: null, wealth: 2, career: 3, expression: 1, learning: 4, confidence: null, focus: null } as const;
 export type Goal = keyof typeof GOAL;
+// ความรัก = ธาตุคู่ครองตามปาจื้อ (เจ้าของเลือก 23 ธ.ค. 69): ชาย = ธาตุทรัพย์ (2) · หญิง = ธาตุงาน (3)
+// 🔴 เพศใช้คำนวณในเครื่องเท่านั้น ห้ามส่ง/เก็บ — server เรียกไม่ใส่ sex ผลของ love จึงเท่าดวงเดิม
+export type Sex = "male" | "female";
+const SPOUSE: Record<Sex, number> = { male: 2, female: 3 };
 export const isGoal = (g: unknown): g is Goal => typeof g === "string" && Object.hasOwn(GOAL, g);
 
 // Goal -> which of two gems of the SAME element comes first. Never changes a status. (GEM BALANCE rule)
@@ -45,11 +49,11 @@ export interface RankedGem {
   lead: boolean;
 }
 
-export function rankBalanceGems(dm: number, level: Level, climate: Climate, goal: Goal) {
+export function rankBalanceGems(dm: number, level: Level, climate: Climate, goal: Goal, sex?: Sex) {
   if (!isGoal(goal)) throw new Error("unknown goal: " + goal);
   const roles = { strong: [1, 2, 3], weak: [4, 0], balanced: [] as number[] }[level];
   const useful: Element[] = roles.map((r) => EL[(dm + r) % 5]);
-  const rel = GOAL[goal];
+  const rel = goal === "love" && sex ? SPOUSE[sex] : GOAL[goal];
   const goalElement: Element | null = rel === null ? null : EL[(dm + rel) % 5];
   const gems: RankedGem[] = GEMS.map((g) => {
     const why: Reason[] = [];

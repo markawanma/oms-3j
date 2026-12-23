@@ -42,6 +42,7 @@ afterEach(() => {
 type U = ReturnType<typeof userEvent.setup>;
 const pick = (label: string, v: string) => fireEvent.change(screen.getByLabelText(label), { target: { value: v } });
 function fillForm(d = "15", m = "6", y = "1990", hh = "9", mm = "30") {
+  fireEvent.click(screen.getByRole("radio", { name: "ผู้ชาย" }));
   pick("วันที่", d);
   pick("เดือน", m);
   pick("ปี พ.ศ.", y);
@@ -139,7 +140,7 @@ describe("QA: flow เต็ม", () => {
 });
 
 describe("QA: วันเกิด / เวลา", () => {
-  const base = { y: 2000, m: 2, d: 29, hh: 0, mm: 0, pv: "เชียงใหม่" };
+  const base = { y: 2000, m: 2, d: 29, hh: 0, mm: 0, pv: "เชียงใหม่", sex: "male" as const };
   const now = new Date(2026, 11, 23, 12);
   it.each([
     [{}, true],

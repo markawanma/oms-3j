@@ -27,10 +27,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const PRIVACY = "วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน";
+const PRIVACY = "เพศ วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน";
 
 async function fill(user: ReturnType<typeof userEvent.setup>, opts: { unknown?: boolean; keep?: boolean; noConsent?: boolean } = {}) {
   await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
+  await user.click(screen.getByRole("radio", { name: "ผู้ชาย" }));
   await user.selectOptions(screen.getByLabelText("วันที่"), "15");
   await user.selectOptions(screen.getByLabelText("เดือน"), "6");
   await user.selectOptions(screen.getByLabelText("ปี พ.ศ."), "1990");
@@ -53,7 +54,7 @@ describe("GemBalanceClient", () => {
     await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
     expect(screen.getByText(PRIVACY)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
-    expect(screen.getByRole("alert").textContent).toBe("กรุณาเลือกวันเกิดให้ครบ");
+    expect(screen.getByRole("alert").textContent).toBe("กรุณาเลือกเพศ");
   });
 
   it("กรอกครบแต่ไม่ติ๊กยินยอม = ไม่ไปหน้าผล", async () => {
@@ -126,7 +127,7 @@ describe("GemBalanceClient", () => {
   });
 
   it("ข้อมูลที่จำไว้เสีย/ผิดช่วง = ไม่ใช้", () => {
-    const good = { y: 1990, m: 6, d: 15, hh: 9, mm: 30, pv: "เชียงใหม่" };
+    const good = { y: 1990, m: 6, d: 15, hh: 9, mm: 30, pv: "เชียงใหม่", sex: "female" };
     expect(parseSaved(JSON.stringify({ input: good, goal: "career" }))).not.toBeNull();
     for (const bad of [null, "x", "{}", JSON.stringify({ input: good, goal: "toString" }),
       ...[{ y: "1990" }, { m: 13 }, { hh: 99 }, { mm: null }, { pv: "<b>" }, { d: 31, m: 2 }].map((o) => JSON.stringify({ input: { ...good, ...o }, goal: "career" }))]) {
@@ -181,6 +182,7 @@ describe("GemBalanceClient — ส่งผลแบบไม่ระบุต�
     expect(bodies(f)[2].repeat).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await user.click(screen.getByRole("radio", { name: "ผู้หญิง" }));
     await user.selectOptions(screen.getByLabelText("วันที่"), "1");
     await user.selectOptions(screen.getByLabelText("เดือน"), "2");
     await user.selectOptions(screen.getByLabelText("ปี พ.ศ."), "1985");
@@ -219,5 +221,31 @@ describe("GemBalanceClient — ส่งผลแบบไม่ระบุต�
     await user.click(await screen.findByRole("button", { name: "ดูผลเดิม" }));
     await screen.findByText("สี่เสาของคุณ");
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("เพศ (ใช้กับเรื่องความรัก)", () => {
+  it("ไม่เลือกเพศ = ดูผลไม่ได้ · เลือกความรักแล้วเพศไม่อยู่ใน body ที่ส่ง", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({ status: 204 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<GemBalanceClient token="t" />);
+    await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
+    await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+    expect(screen.getByRole("alert").textContent).toBe("กรุณาเลือกเพศ");
+    await user.click(screen.getByRole("radio", { name: "ผู้หญิง" }));
+    await user.click(screen.getByRole("radio", { name: "ความรัก" }));
+    await user.selectOptions(screen.getByLabelText("วันที่"), "15");
+    await user.selectOptions(screen.getByLabelText("เดือน"), "6");
+    await user.selectOptions(screen.getByLabelText("ปี พ.ศ."), "1990");
+    await user.click(screen.getByLabelText("ไม่ทราบเวลาเกิด"));
+    await user.selectOptions(screen.getByLabelText("จังหวัดที่เกิด"), "เชียงใหม่");
+    await user.click(screen.getByLabelText(/ฉันยินยอม/));
+    await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+    await screen.findByText("สี่เสาของคุณ");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sent.goal).toBe("love");
+    expect(Object.keys(sent).sort()).toEqual(["climate", "dm", "engineVersion", "goal", "hp", "level", "repeat", "src", "token"]);
   });
 });

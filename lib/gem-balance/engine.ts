@@ -2,7 +2,7 @@
 // Layer A = published BaZi methods · Layer B = GEM BALANCE rules · Layer C = symbolic gem mapping.
 // 🔴 ฝั่ง client โหลดไฟล์นี้ด้วย import() เท่านั้น (ดึง lunar-javascript) — import type ได้ตามปกติ
 import { Solar } from "lunar-javascript";
-import { EL, ENGINE_VERSION, RANK, rankBalanceGems, type Climate, type Element, type GemId, type Goal, type Level, type RankedGem } from "./rank";
+import { EL, ENGINE_VERSION, RANK, rankBalanceGems, type Climate, type Element, type GemId, type Goal, type Level, type RankedGem, type Sex } from "./rank";
 
 export const CONFIG = Object.freeze({
   version: ENGINE_VERSION,
@@ -34,6 +34,7 @@ export interface Birth {
   mm?: number | null;
   lon: number;
   tz?: number;
+  sex?: Sex; // ใช้กับเรื่องความรักเท่านั้น
 }
 export interface Pillars {
   year: string;
@@ -119,9 +120,9 @@ function climate(p: Pillars): Climate { // simplified seasonal adjustment
   return null;
 }
 
-export function analyse(p: Pillars, goal: Goal) {
+export function analyse(p: Pillars, goal: Goal, sex?: Sex) {
   const dm = STEM[p.day[0]], s = strength(p), cl = climate(p);
-  const { useful, goalElement, gems, top } = rankBalanceGems(dm, s.level, cl, goal);
+  const { useful, goalElement, gems, top } = rankBalanceGems(dm, s.level, cl, goal, sex);
   return { version: CONFIG.version, pillars: p, dayMaster: { stem: p.day[0], element: EL[dm] },
     strength: s, shares: shares(p), climate: cl, useful, avoid: useful.length ? EL.filter((e) => !useful.includes(e)) : [], goalElement, gems, top };
 }
@@ -136,7 +137,7 @@ export interface Reading extends Omit<ReturnType<typeof analyse>, "strength"> {
 
 export function read(b: Birth, goal: Goal): Reading {
   if (b.hh !== undefined && b.hh !== null) {
-    const r = analyse(pillars(b), goal);
+    const r = analyse(pillars(b), goal, b.sex);
     const confidence = r.strength.special ? "low" : r.pillars.nearHourBoundary || !r.strength.crossCheck ? "medium" : "high";
     return { ...r, confidence };
   }
@@ -144,7 +145,7 @@ export function read(b: Birth, goal: Goal): Reading {
   const base = pillars(b), byLevel: Partial<Record<Level, ReturnType<typeof analyse>[]>> = {};
   for (let h = 0; h < 12; h++) {
     const stem = STEMS[((STEMS.indexOf(base.day[0]) % 5) * 2 + h) % 10];
-    const r = analyse({ ...base, hour: stem + BR[h] }, goal);
+    const r = analyse({ ...base, hour: stem + BR[h] }, goal, b.sex);
     (byLevel[r.strength.level] ??= []).push(r);
   }
   const best = Object.values(byLevel).sort((x, y) => y.length - x.length)[0];
