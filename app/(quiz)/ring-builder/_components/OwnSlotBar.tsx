@@ -6,11 +6,10 @@
 // grid ใช้ CSS variable (--n/--wrap) ผ่าน style — class ไดนามิกของ Tailwind ไม่ทำงานเพราะไม่ถูก scan
 import type { CSSProperties } from "react";
 import { useRef } from "react";
-import { GEM_QUIZ_STONE_BY_CODE } from "@/lib/gem-quiz/config";
 import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import { slotLabel } from "@/lib/ring-builder/showcase/own-slots";
 import type { SlotCode } from "@/lib/ring-builder/showcase/quiz-link";
-import { czIconColors } from "@/lib/ring-builder/viewer/gem-colors";
+import { slotIconColors } from "@/lib/ring-builder/viewer/gem-colors";
 import { GemIcon } from "../../gem-quiz/_components/GemIcon";
 import { handleRadioKeyDown } from "./radio-keys";
 
@@ -36,7 +35,7 @@ export function OwnSlotBar({
     >
       {codes.map((code, i) => {
         const checked = i === selected;
-        const iconColors = code === null ? null : code === "cz" ? czIconColors() : GEM_QUIZ_STONE_BY_CODE[code].colors;
+        const iconColors = code === null ? null : slotIconColors(code);
         return (
           <button
             key={i}

@@ -5,7 +5,7 @@
 // ค่าติดต่อ: ใช้ LINE_OA_URL เดิมเท่านั้น (เจ้าของยืนยัน 24 ต.ค. 69) · ไม่ใส่เบอร์/อีเมล/social อื่น
 import { GEM_QUIZ_PATH, RING_SIZE_PATH, SHOWCASE_PATH } from "@/lib/ring-builder/showcase/config";
 
-export type HubToolId = "ring-builder" | "gem-quiz" | "ring-size";
+export type HubToolId = "ring-builder" | "gem-quiz" | "ring-size" | "gem-balance";
 
 export interface HubTool {
   id: HubToolId;
@@ -44,6 +44,15 @@ export const HUB_TOOLS: readonly HubTool[] = [
     description: "เลือกแบบแหวน ลองสลับพลอยบนแหวน เลือกไซซ์ แล้วส่งให้แอดมินยืนยัน",
     meta: "พรีออเดอร์ · ดูภาพจำลองก่อนสั่ง",
     cta: "ดูแหวน",
+  },
+  // ต่อท้ายเพื่อคงลำดับ 3 ใบที่เจ้าของเคาะ · ข้อความลอกจากหน้า /gem-balance (ชื่อ/ลำดับ/ข้อความการ์ดนี้ [ต้องยืนยัน])
+  {
+    id: "gem-balance",
+    href: "/gem-balance",
+    title: "พลอยที่เข้ากับธาตุในดวงของคุณ",
+    description: "อ่านจากดวงสี่เสา ดูธาตุประจำตัว แล้วบอกว่าพลอยไหนเหมาะและไม่เหมาะ พร้อมเหตุผล",
+    meta: "ใช้วันเกิด เวลาเกิด และจังหวัด ไม่รู้เวลาเกิดก็ทำได้",
+    cta: "เริ่มแบบเต็ม",
   },
 ];
 

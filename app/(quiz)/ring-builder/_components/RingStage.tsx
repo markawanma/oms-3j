@@ -5,7 +5,6 @@
 // 🔴 D1.2 (Z6): รูปถ่ายแสดงเฉพาะแบบที่มีรูปจริงของแบบนั้น — photo เป็น optional · ไม่มีรูป = pictogram + ป้าย "ไม่ใช่ภาพจริง" ห้ามเอารูปแบบอื่นแทนในทุก state
 // สลับแบบ = viewer.setRing() บน context เดิม (sync · ไม่มีช่วงรอให้เห็น) จึงไม่มี state "กำลังโหลดแบบ …" — เฟรมเก่าไม่ค้าง (design §2 Bundle)
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import type { GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import type { SlotCode } from "@/lib/ring-builder/showcase/quiz-link";
 import { SHOWCASE_COPY } from "@/lib/ring-builder/showcase/config";
 import type { ShowcaseDesign, ShowcaseDesignId } from "@/lib/ring-builder/showcase/designs";
@@ -31,8 +30,8 @@ export function RingStage({
   onStageStatus,
 }: {
   design: ShowcaseDesign;
-  top: GemQuizStoneCode | null;
-  bottom: GemQuizStoneCode | null;
+  top: SlotCode | null;
+  bottom: SlotCode | null;
   /** D1.2a: สีรายเม็ด (แบบแถว · โหมดเลือกเองที่เลือกครบแล้ว) */
   slots?: readonly SlotCode[] | null;
   ariaLabel: string;

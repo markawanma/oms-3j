@@ -36,6 +36,9 @@ export const RING_BUILDER_BUCKET = "ring-builder";
 export const CODE_SECRET_ENV = "RING_BUILDER_CODE_SECRET";
 export const CODE_SECRET_MIN_LENGTH = 32;
 
+/** โทแพซขาว — เฉพาะหน้าแบบแหวน (showcase) · ไม่อยู่ใน GEM_QUIZ_STONES · ภาพ/สีใช้ชุดเดียวกับ CZ ขาว (มติเจ้าของ) ต่างกันที่ชื่อ */
+export const WHITE_TOPAZ = { code: "white_topaz", name: "โทแพซขาว", letter: "w" } as const;
+
 /** CZ ขาว = stone_no 0 · ค่าคงที่ ไม่มีแถวใน DB · ราคา 0 (รวมในตัวเรือน) · ห้ามเรียกว่าเพชร (กฎแบรนด์ข้อ 4) */
 export const CZ_WHITE = { stoneNo: 0, name: "CZ ขาว", shortName: "CZ ขาว", colorHex: "#FFFFFF" } as const;
 

@@ -1,0 +1,175 @@
+"use client";
+// app/(quiz)/gem-balance/GemBalanceClient.tsx — คุมจอ start / form / result / cal
+// ข้อมูลเกิดอยู่ใน state ของหน้าเท่านั้น (localStorage เฉพาะเมื่อติ๊ก "จำข้อมูล") · network: โหลด chunk ตัวคำนวณ + ส่งรหัสหยาบแบบไม่ระบุตัวตน (send-result.ts)
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
+import { loadPerson, storePerson, toBirth, wipePerson, type Person } from "@/lib/gem-balance/saved";
+import { loadEngine, type Engine } from "./_components/load-engine";
+import { sendResult, wasSent } from "./_components/send-result";
+import { EngineState, FOCUS } from "./_components/ui";
+import { CalendarScreen, type CalDate } from "./_screens/Calendar";
+import { FormScreen } from "./_screens/Form";
+import { ResultScreen } from "./_screens/Result";
+import { StartScreen } from "./_screens/Start";
+
+type View = "start" | "form" | "result" | "cal";
+
+const today = (): CalDate => {
+  const t = new Date();
+  return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+};
+
+export function GemBalanceClient({ token = null }: { token?: string | null }) {
+  const [view, setView] = useState<View>("start");
+  const [cur, setCur] = useState<Person | null>(null);
+  const [saved, setSaved] = useState<Person | null>(null);
+  const [seed, setSeed] = useState<Person | null>(null); // ค่าตั้งต้นของฟอร์ม
+  const [sel, setSel] = useState<GemId | null>(null);
+  const [cal, setCal] = useState<CalDate>({ y: 2000, m: 1, d: 1 });
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [failed, setFailed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  // ส่งสถิติเฉพาะรอบที่กด "ดูผลของฉัน" — รอจนคำนวณเสร็จ (ตัวคำนวณโหลดแบบ async)
+  const pending = useRef<{ person: Person; repeat: boolean } | null>(null);
+  const otherPerson = useRef(false); // ฟอร์มเปิดจาก "ทำของอีกคน" = ไม่ใช่การทำซ้ำ
+  const sentNow = useRef(false); // สำรองเมื่อ localStorage ถูกปิด
+  const hp = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
+
+  useEffect(() => {
+    if (view === "start" || engine || failed) return;
+    let alive = true;
+    loadEngine().then(
+      (e) => alive && setEngine(() => e),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [view, engine, failed]);
+
+  // เปลี่ยนจอ = เลื่อนขึ้นบน + ย้าย focus ไปหัวจอ (ไม่ทำตอนโหลดหน้าแรก)
+  useEffect(() => {
+    if (!moved.current) return;
+    window.scrollTo(0, 0);
+    root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+  }, [view]);
+  const go = (v: View) => {
+    moved.current = true;
+    setView(v);
+  };
+
+  const reading = useMemo(() => (engine && cur ? engine.read(toBirth(cur.input), cur.goal) : null), [engine, cur]);
+
+  useEffect(() => {
+    const p = pending.current;
+    if (!p || !reading || !token || view !== "result" || p.person !== cur) return;
+    pending.current = null;
+    sendResult(
+      token,
+      hp.current?.value ?? "",
+      { goal: p.person.goal, dm: reading.dayMaster.element, level: reading.strength.level, climate: reading.climate, repeat: p.repeat },
+      () => {
+        sentNow.current = true;
+      },
+    );
+  }, [reading, cur, view, token]);
+
+  const openForm = (prefill: Person | null, other = false) => {
+    otherPerson.current = other;
+    setSeed(prefill);
+    go("form");
+  };
+  const showResult = (p: Person) => {
+    setCur(p);
+    setSel(null);
+    go("result");
+  };
+  const submit = (p: Person, keep: boolean) => {
+    if (keep) {
+      storePerson(p, ENGINE_VERSION);
+      setSaved(loadPerson());
+    }
+    pending.current = { person: p, repeat: !otherPerson.current && (sentNow.current || wasSent()) };
+    showResult(p);
+  };
+  const changeGoal = (goal: Goal) => {
+    if (!cur) return;
+    const next = { input: cur.input, goal };
+    // อัปเดตข้อมูลที่จำไว้เฉพาะเมื่อเป็นของคนเดียวกัน
+    const s = loadPerson();
+    if (s && JSON.stringify(s.input) === JSON.stringify(cur.input)) {
+      storePerson(next, ENGINE_VERSION);
+      setSaved(next);
+    }
+    setCur(next);
+    setSel(null);
+  };
+  const wipe = () => {
+    wipePerson();
+    setSaved(null);
+    setCur(null);
+    setSeed(null);
+    go("start");
+  };
+  const openCal = (p: Person | null) => {
+    setCur(p);
+    setCal(today());
+    go("cal");
+  };
+
+  const waiting = <EngineState failed={failed} onRetry={() => setFailed(false)} />;
+
+  return (
+    <div ref={root} className="flex min-w-0 flex-col text-base leading-relaxed">
+      {/* honeypot: คนมองไม่เห็น bot ที่กรอกทุกช่องถูก server ทิ้งเงียบ */}
+      <input ref={hp} name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
+      <header className="flex items-center gap-3 border-b border-[var(--gq-divider)] px-4 py-2 text-sm">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/3j-logo.png" alt="3J Jewelry" className="h-10 w-auto" />
+        <span>GEM BALANCE</span>
+        {view !== "start" && (
+          <button type="button" className={`ml-auto min-h-11 px-2 font-semibold text-[var(--gq-burgundy)] ${FOCUS}`} onClick={() => go("start")}>
+            หน้าแรก
+          </button>
+        )}
+      </header>
+
+      {view === "start" && (
+        <StartScreen saved={saved} onFull={() => openForm(null)} onAgain={() => saved && showResult(saved)} onWipe={wipe} onCalendar={() => openCal(saved)} />
+      )}
+      {view === "form" && <FormScreen seed={seed} onSubmit={submit} />}
+      {view === "result" &&
+        (cur && reading ? (
+          <ResultScreen
+            person={cur}
+            r={reading}
+            sel={sel}
+            canWipe={saved !== null}
+            onSelect={setSel}
+            onGoal={changeGoal}
+            onCalendar={() => openCal(cur)}
+            onOther={() => {
+              setCur(null);
+              openForm(null, true);
+            }}
+            onEdit={() => openForm(cur)}
+            onWipe={wipe}
+          />
+        ) : (
+          waiting
+        ))}
+      {view === "cal" &&
+        (engine ? (
+          <CalendarScreen engine={engine} person={cur} r={reading} cal={cal} onCal={setCal} onToday={() => {
+            setCal(today());
+            window.scrollTo(0, 0);
+          }} onFull={() => openForm(null)} onBack={() => go("result")} />
+        ) : (
+          waiting
+        ))}
+    </div>
+  );
+}

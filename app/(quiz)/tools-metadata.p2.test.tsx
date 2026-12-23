@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { describe, expect, it } from "vitest";
 import { NOINDEX } from "@/lib/ring-size/config";
 import { TOOLS_ORIGIN } from "@/lib/site/hosts";
+import { metadata as gemBalance } from "./gem-balance/page";
 import { metadata as gemQuiz } from "./gem-quiz/page";
 import { metadata as ringBuilder } from "./ring-builder/page";
 import { metadata as ringSize } from "./ring-size/page";
@@ -14,6 +15,7 @@ import { metadata as hub } from "./tools/page";
 
 const CASES: Array<[string, Metadata, string, string]> = [
   ["hub", hub, "/", "tools/page.tsx"],
+  ["gem-balance", gemBalance, "/gem-balance", "gem-balance/page.tsx"],
   ["gem-quiz", gemQuiz, "/gem-quiz", "gem-quiz/page.tsx"],
   ["ring-builder", ringBuilder, "/ring-builder", "ring-builder/page.tsx"],
   ["ring-size", ringSize, "/ring-size", "ring-size/page.tsx"],

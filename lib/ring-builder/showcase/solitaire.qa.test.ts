@@ -95,7 +95,7 @@ describe("QA parser c — Z14 fuzz", () => {
 });
 
 describe("QA ต้องไม่พัง — ลิงก์เดิมของ 7 แบบ", () => {
-  it("แถว N ตัวอักษร / preview ยาว 2 ผลเดิม · ยาว 1 และ n+1 เป็น null", () => {
+  it("แถว N ตัวอักษร / preview ยาว 2 ผลเดิม · ยาว 1 เติมทุกเม็ด · n+1 เป็น null", () => {
     expect(parseOwnSlotsParam("g.a.c", "trinity")).toEqual(["garnet", "amethyst", "citrine"]);
     expect(parseOwnSlotsParam("g.a.c.p", "channel4")).toEqual(["garnet", "amethyst", "citrine", "peridot"]);
     expect(parseOwnSlotsParam("g.a.c.p.b.z", "scroll6")).toEqual(["garnet", "amethyst", "citrine", "peridot", "blue_topaz", "cz"]);
@@ -106,7 +106,7 @@ describe("QA ต้องไม่พัง — ลิงก์เดิมข�
       expect(preview, id).toHaveLength(n);
       expect(preview?.includes("garnet")).toBe(true);
       expect(parseOwnSlotsParam("garnet.amethyst", id), id).toHaveLength(n);
-      expect(parseOwnSlotsParam("g", id), `${id} ยาว 1 ต้อง null`).toBeNull();
+      expect(parseOwnSlotsParam("g", id), `${id} ยาว 1 เติมทุกเม็ด`).toEqual(Array(n).fill("garnet"));
       expect(parseOwnSlotsParam(Array(n + 1).fill("g").join("."), id), id).toBeNull();
     }
   });

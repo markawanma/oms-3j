@@ -126,7 +126,7 @@ export const GEM_QUIZ_STONES = [
   },
   {
     code: "blue_topaz",
-    labelTh: "บลูโทพาส",
+    labelTh: "บลูโทแพซ",
     nameEn: "Blue Topaz",
     core: "CLARITY",
     keywords: "การสื่อสาร · ความชัดเจน · ความสงบ",

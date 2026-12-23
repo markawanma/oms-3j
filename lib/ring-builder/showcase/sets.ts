@@ -40,13 +40,13 @@ export function findExactPair(a: GemQuizStoneCode, b: GemQuizStoneCode): GemQuiz
 
 export type OwnDescription =
   | { kind: "pair"; pair: GemQuizPair }
-  /** withCz = อีกเม็ดเป็น CZ ขาว (คำอธิบายเป็นของพลอยตัวเดียว ไม่ใช่ "ทั้งสองเม็ด") */
+  /** withCz = อีกเม็ดเป็น CZ ขาว หรือโทแพซขาว (ทั้งคู่ไม่มีคำอธิบาย · คำอธิบายเป็นของพลอยตัวเดียว ไม่ใช่ "ทั้งสองเม็ด") */
   | { kind: "same"; code: GemQuizStoneCode; label: string; keywords: string; withCz?: boolean }
   | { kind: "singles"; top: { label: string; keywords: string }; bottom: { label: string; keywords: string } };
 
 /** ข้อความอธิบายของคู่ที่เลือกเอง — ทุกข้อความมาจาก config (GEM_QUIZ_PAIRS / GEM_QUIZ_STONES) ไม่แต่งความหมายคู่ */
 export function describeOwn(top: GemQuizStoneCode, bottom: GemQuizStoneCode): OwnDescription;
-/** รับ CZ ขาวด้วย (ไขว้): พลอย + CZ = คำอธิบายพลอยตัวเดียว (withCz) · CZ ทั้งคู่ = null (ไม่มีคำอธิบาย/ความหมาย) */
+/** รับ CZ ขาวด้วย (ไขว้): พลอย + CZ = คำอธิบายพลอยตัวเดียว (withCz) · CZ ทั้งคู่ = null (ไม่มีคำอธิบาย/ความหมาย) · โทแพซขาวยังไม่มีคำอธิบายที่เจ้าของยืนยัน จึงปฏิบัติเหมือนกัน */
 export function describeOwn(top: SlotCode, bottom: SlotCode): OwnDescription | null;
 export function describeOwn(top: SlotCode, bottom: SlotCode): OwnDescription | null {
   if (!isStoneCode(top) || !isStoneCode(bottom)) {
@@ -86,7 +86,7 @@ export type OwnSlotsDescription =
  */
 export function describeOwnSlots(codes: readonly SlotCode[]): OwnSlotsDescription | null {
   if (codes.length === 0) return null;
-  // CZ ขาวไม่มีความหมาย/ความเชื่อ — ไม่นับเป็นชนิดพลอย (โกเมน+CZ = คำอธิบายโกเมนตัวเดียว · CZ ล้วน = null)
+  // โทแพซขาวยังไม่มีคำอธิบาย (ไม่แต่งเอง) · CZ ขาวไม่มีความหมาย/ความเชื่อ — ไม่นับเป็นชนิดพลอย (โกเมน+CZ = คำอธิบายโกเมนตัวเดียว · CZ ล้วน = null)
   const stones = codes.filter(isStoneCode);
   const withCz = stones.length !== codes.length;
   const kinds = [...new Set(stones)];

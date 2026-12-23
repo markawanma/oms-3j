@@ -80,7 +80,7 @@ describe("state ข้ามโหมด", () => {
     await u.click(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[2]); // แบบ 3
     expect(window.location.search).toContain("d=3");
     await u.click(modeRadio("เลือกพลอยเอง"));
-    await u.click(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "บลูโทพาส" }));
+    await u.click(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "บลูโทแพซ" }));
     await u.click(gemRow("พลอยเสริม (เม็ดล่าง)").getByRole("radio", { name: "โกเมน" }));
     expect(window.location.search).toContain("c=blue_topaz.garnet");
     expect(window.location.search).toContain("d=own");
@@ -90,7 +90,7 @@ describe("state ข้ามโหมด", () => {
     expect(window.location.search).not.toContain("d=own");
     expect(lineMessage()).toContain("พลอย: ชุด 3");
     await u.click(modeRadio("เลือกพลอยเอง"));
-    expect(lineMessage()).toContain("พลอยหลัก (เม็ดบน): บลูโทพาส · พลอยเสริม (เม็ดล่าง): โกเมน");
+    expect(lineMessage()).toContain("พลอยหลัก (เม็ดบน): บลูโทแพซ · พลอยเสริม (เม็ดล่าง): โกเมน");
     expect(lineMessage()).not.toMatch(/ชุด \d/);
     await u.click(modeRadio("แบบแนะนำ"));
     expect(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[2]).toHaveAttribute("aria-checked", "true");

@@ -111,12 +111,12 @@ describe("โหมดเลือกพลอยเอง", () => {
     const seeded = lineMessage();
     expect(seeded).toContain("พลอย: เลือกพลอยเอง");
     expect(seeded).not.toMatch(/ชุด \d/);
-    await u.click(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "บลูโทพาส" }));
+    await u.click(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "บลูโทแพซ" }));
     await u.click(modeRadio("แบบแนะนำ"));
     expect(within(screen.getByRole("radiogroup", { name: "พลอยที่คุณเลือกได้" })).getAllByRole("radio")[1]).toHaveAttribute("aria-checked", "true");
     expect(lineMessage()).toContain("พลอย: ชุด 2");
     await u.click(modeRadio("เลือกพลอยเอง"));
-    expect(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "บลูโทพาส" })).toHaveAttribute("aria-checked", "true");
+    expect(gemRow("พลอยหลัก (เม็ดบน)").getByRole("radio", { name: "บลูโทแพซ" })).toHaveAttribute("aria-checked", "true");
   });
   it("เข้าตรง: ว่างทั้งคู่ + คำแนะนำ · แตะเม็ดแรก = ตั้งทั้งสอง (บน=ล่างได้) · แล้วเปลี่ยนล่างได้ · สรุปและ LINE ตรงกัน 'CZ ขาว (ยังไม่ได้เลือกพลอยสี)' ตอนว่าง", async () => {
     const u = user();

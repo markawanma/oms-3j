@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ringHref } from "@/lib/gem-balance/copy";
+import { GEMS } from "@/lib/gem-balance/rank";
+import { parseSaved, STORAGE_KEY } from "@/lib/gem-balance/saved";
+import { readShowcaseParams, STONE_LETTER } from "@/lib/ring-builder/showcase/quiz-link";
+import { safeCatalog } from "@/lib/ring-builder/showcase/catalog";
+import { GemBalanceClient } from "./GemBalanceClient";
+
+const load = vi.hoisted(() => ({ fail: 0 }));
+vi.mock("./_components/load-engine", () => ({
+  loadEngine: () => (load.fail-- > 0 ? Promise.reject(new Error("chunk")) : import("@/lib/gem-balance/engine")),
+}));
+
+beforeAll(() => {
+  window.scrollTo = () => {};
+  HTMLCanvasElement.prototype.getContext = () => null; // jsdom ไม่มี canvas
+});
+beforeEach(() => {
+  load.fail = 0;
+  window.localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const PRIVACY = "วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ";
+
+async function fill(user: ReturnType<typeof userEvent.setup>, opts: { unknown?: boolean; keep?: boolean; noConsent?: boolean } = {}) {
+  await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
+  await user.selectOptions(screen.getByLabelText("วันที่"), "15");
+  await user.selectOptions(screen.getByLabelText("เดือน"), "6");
+  await user.selectOptions(screen.getByLabelText("ปี พ.ศ."), "1990");
+  if (opts.unknown) await user.click(screen.getByLabelText("ไม่ทราบเวลาเกิด"));
+  else {
+    await user.selectOptions(screen.getByLabelText("ชั่วโมง"), "9");
+    await user.selectOptions(screen.getByLabelText("นาที"), "30");
+  }
+  await user.selectOptions(screen.getByLabelText("จังหวัดที่เกิด"), "เชียงใหม่");
+  if (!opts.noConsent) await user.click(screen.getByLabelText(/ฉันยินยอม/));
+  if (opts.keep) await user.click(screen.getByLabelText(/จำข้อมูลไว้/));
+  await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+}
+
+describe("GemBalanceClient", () => {
+  it("ฟอร์ม: ข้อความ privacy ตรงตัว · กรอกไม่ครบ/ไม่ยินยอม = error", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    expect(screen.getByRole("link", { name: "เริ่มแบบเร็ว" }).getAttribute("href")).toBe("/gem-quiz");
+    await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
+    expect(screen.getByText(PRIVACY)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+    expect(screen.getByRole("alert").textContent).toBe("กรุณาเลือกวันเกิดให้ครบ");
+  });
+
+  it("กรอกครบแต่ไม่ติ๊กยินยอม = ไม่ไปหน้าผล", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user, { noConsent: true });
+    expect(screen.getByRole("alert").textContent).toBe("กรุณากดยินยอมให้ใช้ข้อมูลเพื่อคำนวณผล");
+    expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
+  });
+
+  it("ผล: ไม่มีส่วนผู้ตรวจดวง · สลับพลอย/เรื่อง · ลิงก์แหวน · การ์ดล้มแบบมีข้อความ · ไม่จำถ้าไม่ติ๊ก", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    expect(container.textContent).not.toMatch(/ผู้ตรวจดวง|ตัวทดลอง|ในระบบจริง/);
+    const gems = screen.getByRole("group", { name: /พลอยทั้ง 6/ });
+    expect(within(gems).getAllByRole("button")).toHaveLength(6);
+    await user.click(within(gems).getByRole("button", { name: /โทแพซขาว/ }));
+    expect(screen.getByRole("link", { name: "เลือกแบบแหวนโทแพซขาว" }).getAttribute("href")).toBe("/ring-builder?c=w&d=own&r=solitaire");
+    await user.click(screen.getByRole("radio", { name: "การเงิน" }));
+    expect((screen.getByRole("radio", { name: "การเงิน" }) as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText("ทำรูปไม่สำเร็จ")).toBeTruthy();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "ลบข้อมูลของฉัน" })).toBeNull();
+  });
+
+  it("จำข้อมูล → สลับเรื่องอัปเดต → ลบได้ · ไม่ทราบเวลา", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user, { keep: true, unknown: true });
+    await screen.findByText(/ไม่ทราบเวลาเกิด จึงลองคำนวณครบ 12 ยาม/);
+    await user.click(screen.getByRole("radio", { name: "การงาน" }));
+    expect(parseSaved(window.localStorage.getItem(STORAGE_KEY))?.goal).toBe("career");
+    await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(screen.queryByText("มีผลเดิมในเครื่องนี้")).toBeNull();
+  });
+
+  it("localStorage ถูกปิด ยังใช้ได้", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user, { keep: true });
+    expect(await screen.findByText("สี่เสาของคุณ")).toBeTruthy();
+  });
+
+  it("โหลดตัวคำนวณล้ม → ลองใหม่ได้", async () => {
+    load.fail = 1;
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await user.click(await screen.findByRole("button", { name: "ลองใหม่" }));
+    expect(await screen.findByText("สี่เสาของคุณ")).toBeTruthy();
+  });
+
+  it("ปฏิทินทั่วไป (ไม่มีดวง) และปฏิทินของฉัน (มีคะแนน)", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await user.click(screen.getByRole("button", { name: "เปิดปฏิทิน" }));
+    await screen.findByRole("heading", { name: "ปฏิทินปาจื้อ", level: 1 });
+    expect(screen.queryByText("คะแนนพลังงานของวัน")).toBeNull();
+    cleanup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await user.click(await screen.findByRole("button", { name: "ดูปฏิทินของฉัน" }));
+    await waitFor(() => expect(screen.getByText("คะแนนพลังงานของวัน")).toBeTruthy());
+    expect(screen.getByText("วันชงในเดือนนี้")).toBeTruthy();
+  });
+
+  it("ข้อมูลที่จำไว้เสีย/ผิดช่วง = ไม่ใช้", () => {
+    const good = { y: 1990, m: 6, d: 15, hh: 9, mm: 30, pv: "เชียงใหม่" };
+    expect(parseSaved(JSON.stringify({ input: good, goal: "career" }))).not.toBeNull();
+    for (const bad of [null, "x", "{}", JSON.stringify({ input: good, goal: "toString" }),
+      ...[{ y: "1990" }, { m: 13 }, { hh: 99 }, { mm: null }, { pv: "<b>" }, { d: 31, m: 2 }].map((o) => JSON.stringify({ input: { ...good, ...o }, goal: "career" }))]) {
+      expect(parseSaved(bad), String(bad)).toBeNull();
+    }
+  });
+
+  it("ลิงก์แหวน: 5 ชนิดใช้อักษรของ ring-builder และ parser ของ solitaire รับ", () => {
+    for (const g of GEMS.filter((x) => x.id !== "white_topaz")) {
+      const q = Object.fromEntries(new URL(ringHref(g.id), "https://x.invalid").searchParams);
+      expect(q.c).toBe(STONE_LETTER[g.id as keyof typeof STONE_LETTER]);
+      expect(readShowcaseParams(q, safeCatalog()).ownSlots).toEqual([g.id]);
+    }
+  });
+});
+
+describe("GemBalanceClient — ส่งผลแบบไม่ระบุตัวตน", () => {
+  const ok = () => vi.fn<(url: string, init: RequestInit) => Promise<{ status: number }>>().mockResolvedValue({ status: 204 });
+  const bodies = (f: ReturnType<typeof ok>) => f.mock.calls.map((c) => JSON.parse(c[1].body as string));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("กดดูผล = ส่ง 1 ครั้ง · body มีแค่รหัสหยาบ · สลับเรื่อง/ปฏิทินไม่ส่ง · แก้ข้อมูล = repeat · อีกคน = ไม่ repeat", async () => {
+    const f = ok();
+    vi.stubGlobal("fetch", f);
+    const user = userEvent.setup();
+    render(<GemBalanceClient token="t" />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    expect(f.mock.calls[0][0]).toBe("/api/gem-balance/submit");
+    expect(Object.keys(bodies(f)[0]).sort()).toEqual(["climate", "dm", "engineVersion", "goal", "hp", "level", "repeat", "src", "token"]);
+    expect(f.mock.calls[0][1].body).not.toMatch(/1990|เชียงใหม่/);
+    expect(bodies(f)[0]).toMatchObject({ goal: "balance", src: "direct", repeat: false });
+    expect(window.localStorage.getItem("gb:sent")).toBe("1");
+
+    await user.click(screen.getByRole("radio", { name: "การเงิน" }));
+    expect(f).toHaveBeenCalledTimes(1);
+
+    const resubmit = async () => {
+      await user.click(screen.getByLabelText(/ฉันยินยอม/));
+      await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+    };
+    await user.click(screen.getByRole("button", { name: "แก้ข้อมูลเกิด" }));
+    await resubmit();
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(2));
+    expect(bodies(f)[1].repeat).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await user.click(screen.getByRole("button", { name: "หน้าแรก" }));
+    await fill(user); // เปิดฟอร์มจากหน้าแรก = นับเป็นทำซ้ำ
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(3));
+    expect(bodies(f)[2].repeat).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await user.selectOptions(screen.getByLabelText("วันที่"), "1");
+    await user.selectOptions(screen.getByLabelText("เดือน"), "2");
+    await user.selectOptions(screen.getByLabelText("ปี พ.ศ."), "1985");
+    await user.click(screen.getByLabelText("ไม่ทราบเวลาเกิด"));
+    await user.selectOptions(screen.getByLabelText("จังหวัดที่เกิด"), "เชียงใหม่");
+    await resubmit();
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(4));
+    expect(bodies(f)[3].repeat).toBe(false);
+  });
+
+  it.each([
+    ["offline", () => Promise.reject(new Error("offline"))],
+    ["throw ทันที", () => { throw new Error("no fetch"); }],
+    ["500", () => Promise.resolve({ status: 500 })],
+    ["ถูก redirect ได้ 200", () => Promise.resolve({ status: 200, ok: true })],
+  ])("ส่งไม่สำเร็จ (%s) ผลยังแสดง และไม่จำว่าส่งแล้ว", async (_name, impl) => {
+    const f = vi.fn(impl);
+    vi.stubGlobal("fetch", f);
+    const user = userEvent.setup();
+    render(<GemBalanceClient token="t" />);
+    await fill(user);
+    expect(await screen.findByText("สี่เสาของคุณ")).toBeTruthy();
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem("gb:sent")).toBeNull();
+  });
+
+  it("ไม่มี token ไม่ส่ง · ดูผลเดิมไม่ส่ง", async () => {
+    const f = ok();
+    vi.stubGlobal("fetch", f);
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user, { keep: true });
+    await screen.findByText("สี่เสาของคุณ");
+    cleanup();
+    render(<GemBalanceClient token="t" />);
+    await user.click(await screen.findByRole("button", { name: "ดูผลเดิม" }));
+    await screen.findByText("สี่เสาของคุณ");
+    expect(f).not.toHaveBeenCalled();
+  });
+});

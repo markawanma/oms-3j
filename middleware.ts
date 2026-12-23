@@ -238,6 +238,8 @@ export const config = {
   // lib/auth/exempt-path.ts's header for why the FIVE below need the
   // explicit anchor instead.)
   //
+  // /gem-balance + /api/gem-balance/submit (23 ธ.ค. 69): หน้า GEM BALANCE สาธารณะ + รับผลแบบไม่ระบุตัวตน — exact path เท่านั้น (ดู exempt-path.ts)
+  //
   // Security review 2026-09-16 (H3): each alternative below is anchored
   // with `(?:/|$)` — a bare prefix like `shop` would ALSO match
   // "/shopee-import" (Next's negative-lookahead matcher only requires the
@@ -275,7 +277,7 @@ export const config = {
   // exempt-path.test.ts compiles this literal with Next's own matcher
   // compiler and fails on drift.
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|api/webhooks(?:/|$)|api/gem-quiz/submit/?$|api/ring-size/event/?$|api/ring-builder/quote/?$|shop(?:/|$)|gem-quiz/?$|ring-size/?$|ring-builder/?$|tools/?$|stock/hero(?:/|$)|w/[A-Za-z0-9_-]+/?$|w/s/[A-Za-z0-9_-]+/?$|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|gem-quiz/[^/]+\\.(?:svg|png|jpg|jpeg|webp)$|ring-size/[^/]+\\.(?:svg|png|jpg|jpeg|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|api/webhooks(?:/|$)|api/gem-quiz/submit/?$|api/gem-balance/submit/?$|api/ring-size/event/?$|api/ring-builder/quote/?$|shop(?:/|$)|gem-quiz/?$|ring-size/?$|ring-builder/?$|gem-balance/?$|tools/?$|stock/hero(?:/|$)|w/[A-Za-z0-9_-]+/?$|w/s/[A-Za-z0-9_-]+/?$|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|gem-quiz/[^/]+\\.(?:svg|png|jpg|jpeg|webp)$|ring-size/[^/]+\\.(?:svg|png|jpg|jpeg|webp)$).*)",
     // security M1 (18 พ.ย. 69): บน host tools. middleware ต้องรัน "ทุก path" — path ที่ exempt ข้างบน (/shop /stock/hero /w/* /api/webhooks) จะไม่ผ่านชั้น (2)
     // ถ้าไม่มีรายการนี้ และจะเหลือชั้น (1) ใน next.config.mjs ชั้นเดียว · มีผลเฉพาะ Host = tools. (matchHas: lowercase + ตัด :port · "." ท้ายต้องมี \\.? เอง)
     // → app./preview/localhost ไม่เปลี่ยนพฤติกรรม · literal host ต้องตรง TOOLS_HOST (lib/site/tools-host.test.ts) · string ตัวแรกคือ matcher ฝั่ง app. (test อื่นอ่านเฉพาะตัวนั้น)

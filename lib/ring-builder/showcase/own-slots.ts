@@ -3,11 +3,11 @@
 // helper เดียวกันใช้ทั้ง LINE · การ์ดสรุป · aria ของ stage (ไม่ให้ 3 ที่เล่าไม่ตรงกัน)
 import { GEM_QUIZ_STONE_BY_CODE, type GemQuizStoneCode } from "@/lib/gem-quiz/config";
 import { mainIndexes, seedFromPair } from "./designs";
-import { CZ_WHITE } from "../config";
+import { CZ_WHITE, WHITE_TOPAZ } from "../config";
 import { SHOWCASE_COPY } from "./config";
 import { CZ_SLOT, isSlotCode, type SlotCode } from "./quiz-link";
 
-/** รหัสต่อเม็ด = พลอย 5 ชนิด หรือ "cz" (CZ ขาว) */
+/** รหัสต่อเม็ด = พลอย 5 ชนิด, โทแพซขาว หรือ "cz" (CZ ขาว) */
 export type OwnSlots = readonly SlotCode[];
 
 /** รหัสทุกตัวผ่าน whitelist และยาวเท่า count (ค่าจากภายนอก type system) */
@@ -26,9 +26,10 @@ export function isAllCz(codes: OwnSlots): boolean {
   return codes.length > 0 && codes.every((c) => c === CZ_SLOT);
 }
 
-/** ชื่อไทยของเม็ด (พลอย หรือ CZ ขาว) */
+/** ชื่อไทยของเม็ด (พลอย, โทแพซขาว หรือ CZ ขาว) */
 export function slotLabel(code: SlotCode): string {
-  return code === CZ_SLOT ? CZ_WHITE.name : GEM_QUIZ_STONE_BY_CODE[code].labelTh;
+  if (code === CZ_SLOT) return CZ_WHITE.name;
+  return code === WHITE_TOPAZ.code ? WHITE_TOPAZ.name : GEM_QUIZ_STONE_BY_CODE[code].labelTh;
 }
 
 /**
