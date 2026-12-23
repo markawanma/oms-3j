@@ -95,7 +95,7 @@ export function CalendarScreen(props: {
             <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-[var(--gq-divider)]">
               <span className={`block h-full rounded-full ${BAR[q.level]}`} style={{ width: `${q.score}%` }} />
             </span>
-            <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนจึงเปลี่ยนเฉพาะวันที่ชงหรือสมพงษ์"}</span>
+            <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนดูจากธาตุที่ดวงมีน้อย การชง และการสมพงษ์"}</span>
           </div>
         )}
         {advice && (

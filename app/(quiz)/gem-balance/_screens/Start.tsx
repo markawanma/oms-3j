@@ -43,7 +43,7 @@ export function StartScreen(props: { saved: Person | null; onFull: () => void; o
         <div className={CARD_MAIN}>
           <h2 className={H2}>แบบเต็ม</h2>
           <p>อ่านจากดวงสี่เสา ดูธาตุประจำตัว แล้วบอกว่าพลอยไหนเหมาะและไม่เหมาะ พร้อมเหตุผล</p>
-          <p className={SOFT}>ใช้วันเกิด เวลาเกิด และจังหวัด ไม่รู้เวลาเกิดก็ทำได้</p>
+          <p className={SOFT}>ใช้เพศ วันเกิด เวลาเกิด และจังหวัด ไม่รู้เวลาเกิดก็ทำได้</p>
           <button type="button" className={BTN_GO} onClick={props.onFull}>เริ่มแบบเต็ม</button>
         </div>
         <div className={CARD}>
