@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/gem-balance" },
   title: TITLE,
   description: DESCRIPTION,
-  robots: { index: false, follow: false }, // จนกว่าเจ้าของสั่งเปิด
+  robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   openGraph: { url: "/gem-balance", title: TITLE, description: DESCRIPTION },
 };
 

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: SHOWCASE_COPY.pageTitle,
   description: SHOWCASE_COPY.pageDescription,
   // ยังเป็น demo — ไม่ให้ search engine เก็บ (เปิดเมื่อเจ้าของสั่ง)
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   // g อยู่ใน query — Referer ของ request ที่ออกจากหน้านี้ (LINE/ring-size) เหลือแค่ origin
   referrer: "strict-origin",
   openGraph: {
