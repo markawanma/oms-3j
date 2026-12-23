@@ -69,8 +69,8 @@ export function ResultCard({ r }: { r: Reading }) {
         </>
       ) : (
         <>
-          <button type="button" className={BTN_GO} disabled={card.state !== "ready"} onClick={() => card.state === "ready" && save(card)}>บันทึกรูป</button>
-          <p role="status" className={SMALL}>{card.state === "loading" ? "กำลังทำรูป…" : message || "หรือกดค้างที่รูป (คลิกขวาบนคอม) แล้วเลือกบันทึกหรือแชร์"}</p>
+          <button type="button" className={BTN_GO} disabled={card.state !== "ready"} onClick={() => card.state === "ready" && save(card)}>บันทึก / แชร์รูป</button>
+          <p role="status" className={SMALL}>{card.state === "loading" ? "กำลังทำรูป…" : message || "บนมือถือ เลือก “บันทึกภาพ” ในเมนูที่ขึ้นมา หรือกดค้างที่รูป (คลิกขวาบนคอม) แล้วเลือกบันทึก"}</p>
         </>
       )}
     </div>
