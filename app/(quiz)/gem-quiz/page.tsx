@@ -22,9 +22,8 @@ export const metadata: Metadata = {
   // P2 (18 พ.ย. 69): หน้านี้อยู่บน tools. — og:image/og:url/canonical resolve จาก origin นี้ ไม่พึ่ง fallback ของ Vercel (ค่าคงที่ ไม่ใช่ env)
   metadataBase: new URL(TOOLS_ORIGIN),
   alternates: { canonical: "/gem-quiz" },
-  title: "Daily Gem Quiz — แบบทดสอบเลือกพลอยประจำวัน | 3J Jewelry",
-  description:
-    "ค้นหาพลอยที่เหมาะกับคุณสำหรับวันนี้ จากวันเกิด เป้าหมาย ความรู้สึก และสไตล์ที่คุณชอบ — 5 คำถาม ไม่ถึง 1 นาที ไม่เก็บข้อมูลส่วนตัว",
+  title: "พลอยเสริมดวงจากวันเกิด แบบทดสอบ 5 ข้อ | 3J Jewelry", // ชื่อใน Google (เจ้าของเคาะ 23 ธ.ค. 69) · การ์ดแชร์ใช้ของเดิม
+  description: "แบบทดสอบพลอยเสริมดวงจากวันเกิด ตอบ 5 คำถาม ไม่ถึง 1 นาที ได้พลอยแนะนำสำหรับวันนี้ ไม่เก็บข้อมูลส่วนตัว เป็นความเชื่อส่วนบุคคล",
   robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   openGraph: {
     url: "/gem-quiz",

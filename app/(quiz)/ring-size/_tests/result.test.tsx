@@ -430,7 +430,7 @@ describe("page metadata", () => {
     const imgs = (metadata.openGraph?.images ?? []) as Array<{ url: string }>;
     expect(imgs.length).toBeGreaterThan(0);
     for (const i of imgs) expect(existsSync(join(process.cwd(), "public", new URL(i.url, "https://x.invalid").pathname))).toBe(true);
-    expect(String(metadata.title)).toBe("วัดไซส์แหวนด้วยมือถือ | 3J Jewelry");
+    expect(String(metadata.title)).toBe("วัดไซส์แหวนด้วยตัวเองผ่านมือถือ ฟรี | 3J Jewelry");
     expect(metadata.description).not.toMatch(/แม่นยำ|ใน 1 นาที|มาตรฐานสากล/);
   });
 });
