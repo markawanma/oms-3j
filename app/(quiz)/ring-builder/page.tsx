@@ -16,8 +16,8 @@ export const metadata: Metadata = {
   // P2 (18 พ.ย. 69): หน้านี้อยู่บน tools. · canonical/og:url ไม่มี query (t/i/q/c/d/r เป็น state ของผู้ใช้ ไม่ใช่ตัวตนของหน้า)
   metadataBase: new URL(TOOLS_ORIGIN),
   alternates: { canonical: "/ring-builder" },
-  title: SHOWCASE_COPY.pageTitle,
-  description: SHOWCASE_COPY.pageDescription,
+  title: "แหวนพลอย เลือกพลอยและไซซ์เอง | 3J Jewelry", // ชื่อใน Google (เจ้าของเคาะ 23 ธ.ค. 69) · การ์ดแชร์ใช้ของเดิม
+  description: "แหวนพลอย ลองสลับพลอยบนแบบแหวน เลือกพลอยและไซซ์เอง แล้วส่งให้แอดมินยืนยันทาง LINE",
   // ยังเป็น demo — ไม่ให้ search engine เก็บ (เปิดเมื่อเจ้าของสั่ง)
   robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   // g อยู่ใน query — Referer ของ request ที่ออกจากหน้านี้ (LINE/ring-size) เหลือแค่ origin

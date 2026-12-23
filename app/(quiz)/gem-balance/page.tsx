@@ -13,8 +13,8 @@ const DESCRIPTION = "อ่านธาตุประจำตัวจาก�
 export const metadata: Metadata = {
   metadataBase: new URL(TOOLS_ORIGIN),
   alternates: { canonical: "/gem-balance" },
-  title: TITLE,
-  description: DESCRIPTION,
+  title: "ดูดวงจีนปาจื้อ (ปาจื่อ) ฟรี หาธาตุประจำตัวและพลอยเสริมดวง | 3J Jewelry", // ชื่อใน Google (เจ้าของเคาะ 23 ธ.ค. 69) · การ์ดแชร์ใช้ของเดิม
+  description: "ดูดวงจีนปาจื้อ (ปาจื่อ) ฟรี หาธาตุประจำตัวจากวัน เวลา และจังหวัดเกิด แล้วดูพลอยเสริมดวงที่เข้ากับคุณ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ",
   robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   openGraph: { url: "/gem-balance", title: TITLE, description: DESCRIPTION },
 };

@@ -44,8 +44,8 @@ describe("OG metadata", () => {
   });
 
   it("og title/description = ของหน้า (ไม่ใช่คำอธิบายระบบภายในของ root layout) · type website · locale th_TH", () => {
-    expect(og.title).toBe(metadata.title);
-    expect(og.description).toBe(metadata.description);
+    expect(og.title).toBe("วัดไซส์แหวนด้วยมือถือ | 3J Jewelry"); // การ์ดแชร์คงเดิม · metadata.title = ชื่อใน Google
+    expect(og.description).toBe("วัดไซส์แหวนด้วยมือถือ ไม่ต้องไปร้าน ไม่ใช้กล้อง ไม่ต้องกรอกชื่อหรือเบอร์โทร");
     expect(String(og.title)).toContain("วัดไซส์แหวน");
     expect(String(og.description)).not.toMatch(/OMS|ระบบภายใน|3J Insight/);
     expect((og as { type?: string }).type).toBe("website");

@@ -24,8 +24,8 @@ const DESCRIPTION = "วัดไซส์แหวนด้วยมือถ�
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
-  title: TITLE,
-  description: DESCRIPTION,
+  title: "วัดไซส์แหวนด้วยตัวเองผ่านมือถือ ฟรี | 3J Jewelry", // ชื่อใน Google (เจ้าของเคาะ 23 ธ.ค. 69) · การ์ดแชร์ใช้ของเดิม
+  description: "วัดไซส์แหวนด้วยตัวเองผ่านมือถือ ฟรี ไม่ต้องไปร้าน ไม่ใช้กล้อง ไม่ต้องกรอกชื่อหรือเบอร์โทร",
   robots: { index: !NOINDEX, follow: !NOINDEX },
   alternates: { canonical: PAGE_PATH },
   // <meta name="referrer"> — Referer ของ request ที่ออกจากหน้านี้ (beacon สถิติ · ลิงก์ LINE/ร้าน/เกมพลอย) เหลือแค่ origin ไม่ติด query
