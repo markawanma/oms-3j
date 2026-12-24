@@ -29,6 +29,17 @@ describe("OemWebSettingSection", () => {
     expect(screen.queryByRole("button", { name: "บันทึกการตั้งค่าหน้าเว็บ" })).toBeNull();
   });
 
+  it("โหลดพังแล้วลองใหม่สำเร็จ ต้องเห็นค่าจริง ไม่ใช่ฟอร์มว่าง", () => {
+    const view = ui(null, "โหลดพัง");
+    view.rerender(
+      <ToastProvider>
+        <OemWebSettingSection setting={{ tiers: [{ minQty: 4, makingThbPerGram: 2 }], webPriceEnabled: true }} loadError={null} />
+      </ToastProvider>
+    );
+    expect((screen.getByLabelText("ตั้งแต่กี่ชิ้น (ขั้นที่ 1)") as HTMLInputElement).value).toBe("4");
+    expect((screen.getByRole("switch") as HTMLInputElement).checked).toBe(true);
+  });
+
   it("ขั้นไม่เรียงถูกกัน · ถูกต้องแล้วส่งพร้อมสวิตช์", async () => {
     save.mockResolvedValue({ ok: true });
     ui({ tiers: [], webPriceEnabled: false });

@@ -30,7 +30,7 @@ export function FlipPhotoCard({
     <a
       href="#estimate"
       onClick={() => sendPrefill({ metal, kind })}
-      className={`${styles.card} block overflow-hidden rounded-2xl border border-[var(--gq-border)] bg-white ${FOCUS} ${className}`}
+      className={`${styles.card} block overflow-clip rounded-2xl border border-[var(--gq-border)] bg-white ${FOCUS} ${className}`}
     >
       <span className={`${styles.stage} bg-[var(--gq-burgundy-soft)]`}>
         <span className="absolute inset-0 flex items-center justify-center text-[var(--gq-burgundy)]" aria-hidden="true">

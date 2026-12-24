@@ -64,7 +64,8 @@ export default async function OemQuotePage({ searchParams }: { searchParams: Pro
   const calculator = (
     <QuoteCalculatorClient
       // เปลี่ยนคำขอ (หรือกลับหน้าเปล่า) ต้องเริ่ม state ใหม่
-      key={prefill?.requestId ?? "new"}
+      // ผูกกับ URL ไม่ใช่ผลโหลด: refresh หลังบันทึกที่อ่านคำขอไม่ได้ชั่วคราว ต้องไม่ล้างฟอร์ม
+      key={typeof requestParam === "string" && requestParam ? requestParam : "new"}
       request={prefill}
       setting={settingResult.data}
       initialProducts={productsResult.ok ? productsResult.data : []}

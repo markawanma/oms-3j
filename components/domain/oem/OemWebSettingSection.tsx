@@ -14,7 +14,14 @@ import { useToast } from "@/components/ui/Toast";
 
 const inputCls = "min-h-11 w-full min-w-0 rounded-md border border-zinc-300 px-2.5 text-sm tabular-nums text-zinc-900";
 
-export function OemWebSettingSection({ setting, loadError }: { setting: OemWebSetting | null; loadError: string | null }) {
+type Props = { setting: OemWebSetting | null; loadError: string | null };
+
+// โหลดพังแล้วกด "ลองใหม่" (router.refresh เก็บ client state ไว้) ต้อง mount ใหม่ — ไม่งั้นฟอร์มว่างจะทับค่าจริงตอนบันทึก
+export function OemWebSettingSection(props: Props) {
+  return <WebSettingForm key={props.setting ? "loaded" : "failed"} {...props} />;
+}
+
+function WebSettingForm({ setting, loadError }: Props) {
   const router = useRouter();
   const toast = useToast();
   const initial = (setting?.tiers ?? []).map((t, i) => ({ key: i, minQty: String(t.minQty), rate: String(t.makingThbPerGram) }));
