@@ -7,6 +7,7 @@ import { effectiveDateBangkok } from "@/lib/tiktok/format";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RatesPageClient } from "@/components/domain/oem/RatesPageClient";
+import { getOemWebSetting } from "@/lib/actions/oem-requests";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +25,14 @@ export default async function OemRatesPage() {
     );
   }
 
-  let statusResult, settingResult, metalResult, sellerResult;
+  let statusResult, settingResult, metalResult, sellerResult, webResult;
   try {
-    [statusResult, settingResult, metalResult, sellerResult] = await Promise.all([
+    [statusResult, settingResult, metalResult, sellerResult, webResult] = await Promise.all([
       getRateStatus(),
       getOemSetting(),
       getMetalPrices(),
       getSellerProfile(),
+      getOemWebSetting(),
     ]);
   } catch (err) {
     return <ErrorState message={err instanceof Error ? err.message : "เกิดข้อผิดพลาดที่ไม่คาดคิด"} />;
@@ -74,6 +76,8 @@ export default async function OemRatesPage() {
       sellerProfile={sellerResult.ok ? sellerResult.data : EMPTY_SELLER_PROFILE}
       sellerLoadError={sellerResult.ok ? null : sellerResult.error}
       todayBkk={todayBkk}
+      webSetting={webResult.ok ? webResult.data : null}
+      webSettingError={webResult.ok ? null : webResult.error}
     />
   );
 }

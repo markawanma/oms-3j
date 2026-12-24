@@ -104,7 +104,7 @@ describe("OemSubNav", () => {
   it("มีแท็บ 'ใบแจ้งหนี้' ระหว่างใบเสนอราคากับใบเสร็จ · active เมื่ออยู่ /oem/invoices", () => {
     render(<OemSubNav />);
     const links = screen.getAllByRole("link").map((l) => l.textContent);
-    expect(links).toEqual(["ต้นทุน", "คิดราคา", "ใบเสนอราคา", "ใบแจ้งหนี้", "ใบเสร็จ"]);
+    expect(links).toEqual(["ต้นทุน", "คิดราคา", "คำขอจากเว็บ", "ใบเสนอราคา", "ใบแจ้งหนี้", "ใบเสร็จ"]);
     expect(screen.getByRole("link", { name: "ใบแจ้งหนี้" })).toHaveAttribute("href", "/oem/invoices");
     expect(screen.getByRole("link", { name: "ใบแจ้งหนี้" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "ใบเสร็จ" })).not.toHaveAttribute("aria-current");
