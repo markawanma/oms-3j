@@ -71,6 +71,8 @@
 | `content-silverbar-2pieces.md` | เนื้อหาพร้อม paste: ตารางแปลงหน่วย + วงจรเนื้อเงิน + FAQ ขายคืน |
 | `backups/wix-prices-usd-2026-08-29.tsv` | สำรองราคาส่งออก USD 122 ตัว (ตัวไฟล์ 28 ส.ค. มีแต่ header — ใช้ตัวนี้) |
 
+**หน้าในแอป (ไม่ใช่เว็บ Wix):** `web/oem-estimate-ux.md` — UX spec หน้า public `/oem-estimate` ประเมินราคางานสั่งผลิต (24 ธ.ค. 69 · backend 0204)
+
 ### ⚠️ เก่ากว่า — ใช้เฉพาะอ้างประวัติ อย่าใช้วางแผน
 `HANDOFF-wix.md` (ข้อมูล API ผิดหลายจุด — เคยพาพลาดมาแล้ว) · `audit-silver-pages.md` ·
 `content-plan-silver-bar.md` · `silver-bar-copy-batch1.md` (paste ไปแล้วบางส่วน) ·

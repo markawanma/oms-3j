@@ -412,10 +412,11 @@ describe("P2: redirects ชั้น (3) app. → tools.", () => {
     ["/gem-quiz", `${TOOLS_ORIGIN}/gem-quiz`],
     ["/ring-builder", `${TOOLS_ORIGIN}/ring-builder`],
     ["/gem-balance", `${TOOLS_ORIGIN}/gem-balance`],
+    ["/oem-estimate", `${TOOLS_ORIGIN}/oem-estimate`],
     ["/tools", `${TOOLS_ORIGIN}/`],
   ];
 
-  it("rule ของ app. มี 5 ตัวเท่านั้น · ทุกตัว 307 · ปลายทางเป็น literal https://tools.3jthailand.com (ไม่มี :param/* → ไม่เป็น open redirect) · source exact ไม่มี param", async () => {
+  it("rule ของ app. มี 6 ตัวเท่านั้น · ทุกตัว 307 · ปลายทางเป็น literal https://tools.3jthailand.com (ไม่มี :param/* → ไม่เป็น open redirect) · source exact ไม่มี param", async () => {
     const mod = (await import("../../next.config.mjs")) as unknown as { APP_HOST_REGEX: string };
     const r = (await cfg.redirects()).filter((x) => x.has?.[0]?.value === mod.APP_HOST_REGEX);
     expect(r.map((x) => x.source)).toEqual(PAGES.map(([p]) => p));
@@ -426,8 +427,8 @@ describe("P2: redirects ชั้น (3) app. → tools.", () => {
       expect(new URL(x.destination).pathname).not.toMatch(/[:*(]/); // ไม่มี param ในปลายทาง
       expect(x.source).not.toMatch(/[:*(?]/);
     }
-    // รวมทั้งหมด = 2 (tools.) + 4 (app.) — rule แปลกปลอมโผล่ = ตกที่นี่
-    expect(await cfg.redirects()).toHaveLength(7);
+    // รวมทั้งหมด = 2 (tools.) + 6 (app.) — rule แปลกปลอมโผล่ = ตกที่นี่
+    expect(await cfg.redirects()).toHaveLength(8);
   });
 
   it("APP_HOST_REGEX anchored: ตรง app. (รวม . ท้าย/ตัวพิมพ์ใหญ่/port ผ่าน matchHas ของ Next) · ไม่ตรง look-alike (T11)", async () => {
