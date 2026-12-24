@@ -509,6 +509,8 @@ export interface SaveQuoteInput {
   /** 0163: วันยืนราคา (YYYY-MM-DD) — ใช้เมื่อใบมีรายการเงินแท่งราคาพิเศษเท่านั้น
    * (บังคับตอน quoted · ไม่เกินวันนี้+30 · DB ตรวจ). ไม่มีราคาพิเศษ = ห้ามส่ง (DB ปฏิเสธ). */
   barValidUntil?: string | null;
+  /** 0203: ยอดสุทธิที่จอแสดงตอนกดออกใบ — บังคับเมื่อ status='quoted' · DB ไม่ออกใบถ้ายอดที่คำนวณใหม่ไม่ตรง */
+  expectedTotal?: number | null;
 }
 
 export interface SetQuoteStatusInput {

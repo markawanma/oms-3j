@@ -1379,7 +1379,9 @@ function mapQuoteItemRow(r: Record<string, unknown>): OemQuoteItemRow {
 const QUOTE_ITEM_COLUMNS =
   "id, shop_id, quote_id, seq, product_id, sku_snapshot, product_name_snapshot, input, calc, qty, cost_piece, price_per_piece, item_total, q_run, flask_count, plating_batch_count, margin_charged_pct, created_at, updated_at, quote_no";
 
-export async function saveQuote(input: SaveQuoteInput): Promise<ActionResult<{ quoteId: string }>> {
+export async function saveQuote(
+  input: SaveQuoteInput
+): Promise<ActionResult<{ quoteId: string }> | { ok: false; error: string; priceChanged: true }> {
   const gateErr = await requireOwnerAdmin();
   if (gateErr) return gateErr;
 
@@ -1410,6 +1412,11 @@ export async function saveQuote(input: SaveQuoteInput): Promise<ActionResult<{ q
   if (custContactErr) return { ok: false, error: custContactErr };
   const discountThb = toNum(input.discountThb) ?? 0;
   if (discountThb < 0) return { ok: false, error: "ส่วนลดต้องไม่ติดลบ" };
+  // 0203: ออกใบต้องบอกยอดที่จอแสดง — ไม่มี = ไม่ออก (ไม่ถอยไปใช้ RPC ที่ไม่ตรวจ)
+  const issuing = input.status === "quoted";
+  if (issuing && !Number.isFinite(input.expectedTotal)) {
+    return { ok: false, error: "ไม่ทราบยอดที่แสดงบนจอ โหลดหน้าใหม่แล้วลองอีกครั้ง" };
+  }
 
   try {
     const shopId = getDevShopId();
@@ -1430,11 +1437,11 @@ export async function saveQuote(input: SaveQuoteInput): Promise<ActionResult<{ q
     });
 
     const actorId = await getActorId();
-    const { data, error } = await supabase.schema(SCHEMA).rpc("oem_quote_save", {
+    const { data, error } = await supabase.schema(SCHEMA).rpc(issuing ? "oem_quote_issue_checked" : "oem_quote_save", {
       p_shop_id: shopId,
       p_items: pItems,
       p_quote_id: input.quoteId || null,
-      p_status: input.status || "draft",
+      ...(issuing ? { p_expected_total: input.expectedTotal } : { p_status: "draft" }),
       p_approval_note: input.approvalNote?.trim() || null,
       p_customer_name: input.customerName?.trim() || null,
       p_customer_contact: input.customerContact?.trim() || null,
@@ -1449,6 +1456,9 @@ export async function saveQuote(input: SaveQuoteInput): Promise<ActionResult<{ q
       // 22023 = our own controlled Thai validation messages (floor/margin/
       // incomplete-data gates in oem_quote_save) — safe to show verbatim.
       if ((error as { code?: string }).code === "22023") return { ok: false, error: error.message };
+      if ((error as { code?: string }).code === "OQ001") {
+        return { ok: false, error: "ราคาเปลี่ยนระหว่างที่เปิดหน้านี้ ยังไม่ได้ออกใบ", priceChanged: true };
+      }
       throw error;
     }
 
