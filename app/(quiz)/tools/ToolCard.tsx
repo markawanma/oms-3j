@@ -33,6 +33,13 @@ function Icon({ id }: { id: HubTool["id"] }) {
         <path d="M12 3v18M12 7.5a4.5 4.5 0 0 1 0 9" />
       </svg>
     );
+  if (id === "oem-estimate")
+    return (
+      <svg {...common}>
+        <path d="M4 20l1-4L16 5l3 3L8 19z" />
+        <path d="M14 7l3 3M12 20h8" />
+      </svg>
+    );
   if (id === "gem-quiz")
     return (
       <svg {...common}>

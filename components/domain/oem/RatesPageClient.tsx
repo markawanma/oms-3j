@@ -15,6 +15,8 @@ import type { BadgeTone } from "@/components/ui/Badge";
 import { RateCell } from "./RateCell";
 import { MetalPriceSection } from "./MetalPriceSection";
 import { OemPolicySection } from "./OemPolicySection";
+import { OemWebSettingSection } from "./OemWebSettingSection";
+import type { OemWebSetting } from "@/lib/oem-estimate/admin-types";
 import { SellerProfileSection } from "./SellerProfileSection";
 import { PaymentLinesSection } from "./PaymentLinesSection";
 
@@ -70,6 +72,8 @@ export function RatesPageClient({
   sellerProfile,
   sellerLoadError,
   todayBkk,
+  webSetting,
+  webSettingError,
 }: {
   rows: OemRateStatusRow[];
   readiness: OemReadiness | null;
@@ -77,6 +81,9 @@ export function RatesPageClient({
   metalPrices: OemMetalPriceMap;
   sellerProfile: SellerProfile;
   sellerLoadError?: string | null;
+  /** undefined = ไม่แสดงส่วนนี้ · null = โหลดไม่สำเร็จ */
+  webSetting?: OemWebSetting | null;
+  webSettingError?: string | null;
   /** Asia/Bangkok "today" for the stale-price label — prop-wired through to
    * MetalPriceSection; see getSilverPriceFreshness (M2) for the live gate. */
   todayBkk: string;
@@ -187,6 +194,7 @@ export function RatesPageClient({
 
       <MetalPriceSection prices={metalPrices} todayBkk={todayBkk} />
       <OemPolicySection setting={setting} />
+      {webSetting !== undefined && <OemWebSettingSection setting={webSetting} loadError={webSettingError ?? null} />}
 
       {/* G1a: ราคาพลอยอยู่หน้าแคตตาล็อกของตัวเอง (ข้อมูลโตเรื่อยๆ ต้องกรอง/ค้น/รวมชื่อ) — หน้านี้ไม่ขยับนอกจากการ์ดลิงก์ */}
       <Link

@@ -41,6 +41,15 @@ import { Button } from "@/components/ui/Button";
 import { QuoteJobItemCard } from "./QuoteJobItemCard";
 import { QuoteResultPanel } from "./QuoteResultPanel";
 
+/** เปิดจากคำขอหน้าเว็บ (/oem/quote?request=) — ค่าตั้งต้นของฟอร์ม + action ผูกใบกับคำขอ (ส่งเป็น prop จาก page.tsx) */
+export interface QuoteRequestPrefill {
+  requestId: string;
+  customerName: string;
+  customerContact: string;
+  jobs: JobForm[];
+  linkQuote: (requestId: string, quoteId: string) => Promise<{ ok: boolean }>;
+}
+
 function genKey(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2);
 }
@@ -63,23 +72,32 @@ export function QuoteCalculatorClient({
   productsError = null,
   prefixes = [],
   prefixesError = null,
+  request,
 }: {
   setting: OemSettingData;
   initialProducts?: OemProductOption[];
   productsError?: string | null;
   prefixes?: SkuPrefixRow[];
   prefixesError?: string | null;
+  request?: QuoteRequestPrefill;
 }) {
   const router = useRouter();
   const toast = useToast();
 
   const defaultMarginPct = roundTo(setting.marginTargetPct * 100, 2);
 
-  const [customerName, setCustomerName] = useState("");
-  const [customerContact, setCustomerContact] = useState("");
-  const [items, setItems] = useState<ItemState[]>(() => [
-    { key: genKey(), job: createJobForm(defaultMarginPct), collapsed: false, calc: null, calcLoading: false, calcError: null },
-  ]);
+  const [customerName, setCustomerName] = useState(request?.customerName ?? "");
+  const [customerContact, setCustomerContact] = useState(request?.customerContact ?? "");
+  const [items, setItems] = useState<ItemState[]>(() =>
+    (request?.jobs.length ? request.jobs : [createJobForm(defaultMarginPct)]).map((job) => ({
+      key: genKey(),
+      job,
+      collapsed: false,
+      calc: null,
+      calcLoading: false,
+      calcError: null,
+    }))
+  );
   const [discountThb, setDiscountThb] = useState("0");
   const [discountReason, setDiscountReason] = useState("");
   const [approvalNote, setApprovalNote] = useState("");
@@ -247,6 +265,18 @@ export function QuoteCalculatorClient({
     return items.some((it) => jobHasBarOverride(it.job)) && barValidUntil ? barValidUntil : null;
   }
 
+  // ผูกไม่สำเร็จ = เตือนเท่านั้น (ใบบันทึกแล้ว ห้ามรายงานว่าบันทึกไม่สำเร็จ)
+  async function linkRequest(savedQuoteId: string) {
+    if (!request) return;
+    let linked = false;
+    try {
+      linked = (await request.linkQuote(request.requestId, savedQuoteId)).ok;
+    } catch {
+      linked = false;
+    }
+    if (!linked) toast.push("บันทึกใบแล้ว แต่ผูกกับคำขอจากเว็บไม่สำเร็จ", "error");
+  }
+
   function handleSaveDraft() {
     const payloadItems = buildPayloadItems();
     if (!payloadItems) return;
@@ -269,6 +299,7 @@ export function QuoteCalculatorClient({
       }
       setQuoteId(result.data.quoteId);
       toast.push("บันทึกร่างแล้ว");
+      await linkRequest(result.data.quoteId);
       router.refresh();
     });
   }
@@ -302,6 +333,7 @@ export function QuoteCalculatorClient({
         return;
       }
       toast.push("ออกใบเสนอราคาแล้ว");
+      await linkRequest(result.data.quoteId);
       router.push(`/oem/quotes/${result.data.quoteId}`);
     });
   }

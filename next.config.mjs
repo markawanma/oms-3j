@@ -27,10 +27,13 @@ export const TOOLS_ALLOWLIST_ITEMS = [
   "gem-quiz/?$",
   "ring-builder/?$",
   "gem-balance/?$",
+  "oem-estimate/?$",
   "api/gem-quiz/submit/?$",
   "api/gem-balance/submit/?$",
   "api/ring-size/event/?$",
   "api/ring-builder/quote/?$",
+  "api/oem-estimate/price/?$",
+  "api/oem-estimate/submit/?$",
   "_next/static/",
   "_next/image/?$",
   "[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$",
@@ -57,6 +60,7 @@ export const APP_TO_TOOLS_REDIRECTS = [
   { source: "/gem-quiz", destination: `${TOOLS_ORIGIN_LITERAL}/gem-quiz` },
   { source: "/ring-builder", destination: `${TOOLS_ORIGIN_LITERAL}/ring-builder` },
   { source: "/gem-balance", destination: `${TOOLS_ORIGIN_LITERAL}/gem-balance` },
+  { source: "/oem-estimate", destination: `${TOOLS_ORIGIN_LITERAL}/oem-estimate` },
   { source: "/tools", destination: `${TOOLS_ORIGIN_LITERAL}/` },
 ].map((r) => ({ ...r, has: APP_HOST_HAS, permanent: false }));
 
@@ -116,6 +120,7 @@ nextConfig.headers = async () => [
   // ถ้าวันหน้าจะฝังใน Wix ต้องเปลี่ยนสองค่านี้ (และให้ security ตรวจ) ไม่ใช่ลบทิ้งเงียบๆ
   { source: "/gem-quiz", headers: HUB_FRAME_HEADERS },
   { source: "/gem-balance", headers: HUB_FRAME_HEADERS },
+  { source: "/oem-estimate", headers: HUB_FRAME_HEADERS },
 ];
 
 export default nextConfig;

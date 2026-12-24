@@ -111,3 +111,23 @@ describe("R-9: module graph ของหน้าสาธารณะ gem-quiz 
     expect(found.length).toBeGreaterThan(0);
   });
 });
+
+describe("oem-estimate (หน้าสาธารณะ): กราฟไม่แตะ lib/actions และโค้ดคิดราคาหลังบ้าน", () => {
+  it("app/(quiz)/oem-estimate/** ไม่ไปถึง lib/actions · lib/oem · server.ts/http.ts/notify.ts", () => {
+    const stack = listFiles(join(ROOT, "app", "(quiz)", "oem-estimate"));
+    expect(stack.length).toBeGreaterThan(8);
+    const seen = new Set<string>();
+    while (stack.length) {
+      const f = stack.pop() as string;
+      if (seen.has(f)) continue;
+      seen.add(f);
+      if (!/\.(tsx?|m?js)$/.test(f)) continue;
+      for (const m of readFileSync(f, "utf8").matchAll(IMPORT_RE)) {
+        const r = resolveSpec(f, (m[1] ?? m[2] ?? m[3]) as string);
+        if (r) stack.push(r);
+      }
+    }
+    const rels = [...seen].map((f) => relative(ROOT, f).split("\\").join("/"));
+    expect(rels.filter((f) => /^lib\/(actions|oem|supabase)\/|^lib\/oem-estimate\/(server|http|notify|admin-types)\.ts$/.test(f))).toEqual([]);
+  });
+});
