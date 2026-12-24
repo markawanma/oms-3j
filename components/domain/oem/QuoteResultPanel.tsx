@@ -80,7 +80,7 @@ export function QuoteResultPanel({
   barValidUntil: string;
   onBarValidUntilChange: (v: string) => void;
   onSaveDraft: () => void;
-  onIssueQuote: () => void;
+  onIssueQuote: (shownTotal: number) => void;
   savingDraft: boolean;
   savingQuote: boolean;
   saveError: string | null;
@@ -415,7 +415,7 @@ export function QuoteResultPanel({
         <Button type="button" variant="secondary" className="flex-1" loading={savingDraft} disabled={!allInputsValid} onClick={onSaveDraft}>
           บันทึกร่าง
         </Button>
-        <Button type="button" variant="primary" className="flex-1" loading={savingQuote} disabled={!canIssue} onClick={onIssueQuote}>
+        <Button type="button" variant="primary" className="flex-1" loading={savingQuote} disabled={!canIssue} onClick={() => onIssueQuote(preview.grandTotal)}>
           ออกใบเสนอราคา
         </Button>
       </div>

@@ -209,25 +209,42 @@ describe("calcPrice — อ่านผลที่มีราคาพิเ�
   });
 });
 
+describe("saveQuote — 0203 ยอดที่จอแสดง", () => {
+  it.each([undefined, null, Number.NaN, Number.POSITIVE_INFINITY])("ออกใบโดย expectedTotal = %s → ไม่เรียก RPC", async (bad) => {
+    const { saveQuote } = await import("./oem");
+    const r = await saveQuote({ items: [{ input: barInput() }], status: "quoted", expectedTotal: bad });
+    expect(r.ok).toBe(false);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("OQ001 → priceChanged", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { code: "OQ001", message: "x" } });
+    const { saveQuote } = await import("./oem");
+    const r = await saveQuote({ items: [{ input: barInput() }], status: "quoted", expectedTotal: 100 });
+    expect(r).toMatchObject({ ok: false, priceChanged: true });
+  });
+});
+
 describe("saveQuote — ราคาพิเศษ + วันยืนราคา", () => {
   const overrideItem = { input: barInput({ barPriceOverrideThb: 1100, barPriceOverrideReason: "bid งาน A" }) };
 
   it("มีวัน → ส่ง p_bar_valid_until · input ของ item มี override keys", async () => {
     rpcMock.mockResolvedValue({ data: "quote-1", error: null });
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [overrideItem], status: "quoted", barValidUntil: "2026-10-17" });
+    const r = await saveQuote({ items: [overrideItem], status: "quoted", expectedTotal: 100, barValidUntil: "2026-10-17" });
     expect(r).toEqual({ ok: true, data: { quoteId: "quote-1" } });
     const [fn, args] = rpcMock.mock.calls[0];
-    expect(fn).toBe("oem_quote_save");
+    expect(fn).toBe("oem_quote_issue_checked");
+    expect(args.p_expected_total).toBe(100);
     expect(args.p_bar_valid_until).toBe("2026-10-17");
     expect(args.p_items[0].input.bar_price_override_thb).toBe(1100);
     expect(args.p_items[0].input.bar_price_override_reason).toBe("bid งาน A");
   });
 
-  it("ไม่มีวัน (ใบปกติ/app เก่า) → ไม่มี key p_bar_valid_until เลย = 9 params เดิมเป๊ะ", async () => {
+  it("ไม่มีวัน (ใบปกติ/app เก่า) → ไม่มี key p_bar_valid_until เลย = ออกใบส่งยอดที่จอแสดง ไม่ส่ง p_status", async () => {
     rpcMock.mockResolvedValue({ data: "quote-2", error: null });
     const { saveQuote } = await import("./oem");
-    await saveQuote({ items: [{ input: barInput() }], status: "quoted" });
+    await saveQuote({ items: [{ input: barInput() }], status: "quoted", expectedTotal: 100 });
     expect(Object.keys(rpcMock.mock.calls[0][1]).sort()).toEqual(
       [
         "p_approval_note",
@@ -235,10 +252,10 @@ describe("saveQuote — ราคาพิเศษ + วันยืนรา�
         "p_customer_name",
         "p_discount_reason",
         "p_discount_thb",
+        "p_expected_total",
         "p_items",
         "p_quote_id",
         "p_shop_id",
-        "p_status",
       ].sort()
     );
     rpcMock.mockClear();
@@ -253,10 +270,10 @@ describe("saveQuote — ราคาพิเศษ + วันยืนรา�
     rpcMock.mockResolvedValue({ data: "quote-3", error: null });
     const { saveQuote } = await import("./oem");
     await saveQuote({ items: [overrideItem], status: "draft", barValidUntil: "2026-10-17" });
-    await saveQuote({ items: [overrideItem], quoteId: "quote-3", status: "quoted", barValidUntil: "2026-10-17" });
+    await saveQuote({ items: [overrideItem], quoteId: "quote-3", status: "quoted", expectedTotal: 100, barValidUntil: "2026-10-17" });
     const [draft, quoted] = rpcMock.mock.calls.map((c) => c[1]);
     expect(draft.p_status).toBe("draft");
-    expect(quoted.p_status).toBe("quoted");
+    expect(rpcMock.mock.calls[1][0]).toBe("oem_quote_issue_checked");
     expect(quoted.p_quote_id).toBe("quote-3");
     expect(quoted.p_items).toEqual(draft.p_items);
     expect(quoted.p_bar_valid_until).toBe(draft.p_bar_valid_until);
@@ -264,7 +281,7 @@ describe("saveQuote — ราคาพิเศษ + วันยืนรา�
 
   it.each(["17/10/2026", "2026-10-17T00:00:00Z", "tomorrow", "2026-1-7"])("วันรูปแบบผิด %s → ปฏิเสธก่อนถึง RPC", async (bad) => {
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [overrideItem], status: "quoted", barValidUntil: bad });
+    const r = await saveQuote({ items: [overrideItem], status: "quoted", expectedTotal: 100, barValidUntil: bad });
     expect(r.ok).toBe(false);
     expect(rpcMock).not.toHaveBeenCalled();
   });
@@ -283,7 +300,7 @@ describe("saveQuote — ราคาพิเศษ + วันยืนรา�
     const msg = "oem_quote_save: รายการที่ 1 — ราคาพิเศษต่ำกว่าทุน ออกใบเสนอราคาไม่ได้ ไม่มีทางลัด ต้องปรับราคาขึ้น";
     rpcMock.mockResolvedValue({ data: null, error: { code: "22023", message: msg } });
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [overrideItem], status: "quoted", barValidUntil: "2026-10-17" });
+    const r = await saveQuote({ items: [overrideItem], status: "quoted", expectedTotal: 100, barValidUntil: "2026-10-17" });
     expect(r).toEqual({ ok: false, error: msg });
   });
 

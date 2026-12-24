@@ -265,7 +265,7 @@ describe("saveQuote — รายการสินค้า", () => {
   it("22023 ของ DB ถูกส่งกลับผู้ใช้ตรงๆ (เช่น input.product_id ไม่ตรง item)", async () => {
     rpcMock.mockResolvedValue({ data: null, error: { code: "22023", message: "oem_quote_save: p_items[1] product_id ใน input ไม่ตรงกับ product_id ของรายการ" } });
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [{ input: catalogInput() }], status: "quoted" });
+    const r = await saveQuote({ items: [{ input: catalogInput() }], status: "quoted", expectedTotal: 100 });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain("ไม่ตรงกับ product_id");
   });

@@ -147,7 +147,7 @@ describe("saveQuote / renegotiateQuote — L2 รูปร่างเหตุ�
     ["ยาว 501", "ก".repeat(501)],
   ])("approval_note %s → ปฏิเสธก่อนถึง RPC", async (_n, note) => {
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", approvalNote: note });
+    const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", expectedTotal: 100, approvalNote: note });
     expect(r.ok).toBe(false);
     expect(rpcMock).not.toHaveBeenCalled();
   });
@@ -156,7 +156,7 @@ describe("saveQuote / renegotiateQuote — L2 รูปร่างเหตุ�
     rpcMock.mockResolvedValue({ data: "q-1", error: null });
     const { saveQuote } = await import("./oem");
     for (const note of ["ก".repeat(500), "ok " + cp(0x1f468, 0x200d, 0x1f469), "บรรทัด1" + cp(10) + "บรรทัด2"]) {
-      const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", approvalNote: note });
+      const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", expectedTotal: 100, approvalNote: note });
       expect(r.ok).toBe(true);
     }
     expect(rpcMock).toHaveBeenCalledTimes(3);
@@ -269,14 +269,14 @@ describe("0171 — as_of_date ไม่ไปกับ payload ใบผลิ�
     ["ยาว 501", "ก".repeat(501)],
   ])("saveQuote: discountReason %s → ปฏิเสธก่อนถึง RPC", async (_n, reason) => {
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", discountThb: 100, discountReason: reason });
+    const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", expectedTotal: 100, discountThb: 100, discountReason: reason });
     expect(r.ok).toBe(false);
     expect(rpcMock).not.toHaveBeenCalled();
   });
   it("saveQuote: discountReason ปกติผ่านถึง RPC (ต้องไม่พัง)", async () => {
     rpcMock.mockResolvedValue({ data: "q-1", error: null });
     const { saveQuote } = await import("./oem");
-    const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", discountThb: 100, discountReason: "ลูกค้าประจำ" });
+    const r = await saveQuote({ items: [{ input: prodInput() }], status: "quoted", expectedTotal: 100, discountThb: 100, discountReason: "ลูกค้าประจำ" });
     expect(r.ok).toBe(true);
   });
 });

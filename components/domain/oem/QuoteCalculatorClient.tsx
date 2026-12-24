@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { calcPrices, saveQuote } from "@/lib/actions/oem";
+import { formatTHB } from "@/lib/format";
 import type { SkuPrefixRow } from "@/lib/catalog/sku-prefix";
 import type { OemPriceCalcResult, OemProductOption, OemSettingData, SaveQuoteInput } from "@/lib/oem/types";
 import { OEM_BAR_SIZE_LABEL_TH } from "@/lib/oem/types";
@@ -88,6 +89,8 @@ export function QuoteCalculatorClient({
   const [quoteId, setQuoteId] = useState<string | null>(null);
   const [savingDraft, startDraft] = useTransition();
   const [savingQuote, startQuote] = useTransition();
+  // 0203: DB ปฏิเสธเพราะราคาเปลี่ยน -> บวกเลขนี้เพื่อให้ effect คำนวณใหม่ทั้งที่ input เดิม
+  const [priceRefresh, setPriceRefresh] = useState(0);
 
   // โหลดมาจาก page.tsx พร้อมหน้า — state เพราะ SKU ที่สร้างใหม่กลางคันถูกเติมเข้ารายการ (updateItemSku)
   const [products, setProducts] = useState<OemProductOption[]>(initialProducts);
@@ -221,7 +224,7 @@ export function QuoteCalculatorClient({
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(itemSnapshots)]);
+  }, [JSON.stringify(itemSnapshots), priceRefresh]);
 
   function buildPayloadItems(): SaveQuoteInput["items"] | null {
     const payload: SaveQuoteInput["items"] = [];
@@ -270,7 +273,7 @@ export function QuoteCalculatorClient({
     });
   }
 
-  function handleIssueQuote() {
+  function handleIssueQuote(shownTotal: number) {
     const payloadItems = buildPayloadItems();
     if (!payloadItems) return;
     setSaveError(null);
@@ -285,10 +288,16 @@ export function QuoteCalculatorClient({
         discountThb: Number(discountThb) || 0,
         discountReason: discountReason.trim() || null,
         barValidUntil: barValidUntilPayload(),
+        expectedTotal: shownTotal,
       });
       if (!result.ok) {
-        setSaveError(result.error);
-        toast.push(result.error, "error");
+        let message = result.error;
+        if ("priceChanged" in result) {
+          message = `${result.error} — เดิมแสดง ${formatTHB(shownTotal)} ตรวจยอดใหม่แล้วกด "ออกใบเสนอราคา" อีกครั้ง`;
+          setPriceRefresh((n) => n + 1);
+        }
+        setSaveError(message);
+        toast.push(message, "error");
         return;
       }
       toast.push("ออกใบเสนอราคาแล้ว");
