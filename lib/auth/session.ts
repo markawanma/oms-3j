@@ -41,12 +41,13 @@ export interface OwnerSession {
 /** Current Supabase Auth user for this request, or null if unauthenticated
  * or the session cookie is missing/invalid. Never throws on "no session" —
  * that is the expected, common case (every anonymous page load). */
-export async function getSessionUser(): Promise<SessionUser | null> {
+// cache(): one auth round trip per render — layout, role gate and action guards all ask.
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await getUserClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
   return { id: data.user.id, email: data.user.email ?? null };
-}
+});
 
 /**
  * shop_member row for a user, via the service client — same
@@ -65,7 +66,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
  * getServiceClient() bypassing RLS: without this filter, that other shop's
  * role would flow straight into getEffectiveRole().
  */
-export async function getMembership(userId: string): Promise<SessionMembership | null> {
+export const getMembership = cache(async (userId: string): Promise<SessionMembership | null> => {
   const supabase = getServiceClient();
   const { data, error } = await supabase
     .from("shop_member")
@@ -75,7 +76,7 @@ export async function getMembership(userId: string): Promise<SessionMembership |
     .maybeSingle();
   if (error || !data) return null;
   return { shopId: data.shop_id as string, role: data.role as ShopRole };
-}
+});
 
 /**
  * Throws unless the current request has a real Supabase Auth session AND
