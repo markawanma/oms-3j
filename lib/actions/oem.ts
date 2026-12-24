@@ -1187,6 +1187,8 @@ export async function calcPrice(input: OemPriceCalcInput): Promise<ActionResult<
 
 /** เท่าเพดานรายการต่อใบของ oem_quote_save (0171) */
 const MAX_CALC_ITEMS = 50;
+/** กันคำขอเดียวจอง connection ของ DB (มีตัวเดียว ไม่แยก prod/dev) มากเกินไป */
+const CALC_CONCURRENCY = 8;
 
 /** คิดหลายรายการในคำขอเดียว — Next.js ส่ง server action ทีละตัว การเรียก calcPrice ต่อรายการจึงต่อคิวกัน
  * (และเช็คสิทธิ์ซ้ำทุกรายการ) · ที่นี่เช็คสิทธิ์ครั้งเดียวแล้วยิง RPC ขนานกัน · ผลเรียงตาม inputs */
@@ -1197,7 +1199,11 @@ export async function calcPrices(inputs: OemPriceCalcInput[]): Promise<ActionRes
   if (!Array.isArray(inputs) || inputs.length > MAX_CALC_ITEMS) {
     return { ok: false, error: `คิดราคาได้ครั้งละไม่เกิน ${MAX_CALC_ITEMS} รายการ` };
   }
-  return { ok: true, data: await Promise.all(inputs.map(computePrice)) };
+  const data: ActionResult<OemPriceCalcResult>[] = [];
+  for (let i = 0; i < inputs.length; i += CALC_CONCURRENCY) {
+    data.push(...(await Promise.all(inputs.slice(i, i + CALC_CONCURRENCY).map(computePrice))));
+  }
+  return { ok: true, data };
 }
 
 /** ไม่ export — ทุก export ในไฟล์ "use server" คือ endpoint · ผู้เรียกต้องผ่าน requireOwnerAdmin แล้ว */
@@ -1220,7 +1226,8 @@ async function computePrice(input: OemPriceCalcInput): Promise<ActionResult<OemP
     const productErr = productInputIssue(input);
     if (productErr) return { ok: false, error: productErr };
   } else {
-    if (!input.itemKind?.trim() || !input.polishTier?.trim()) {
+    // typeof: ค่าที่ไม่ใช่สตริง (request ปลอม) ต้องตกเป็นรายการเดียว ไม่ throw จนล้มทั้ง batch
+    if (typeof input.itemKind !== "string" || !input.itemKind.trim() || typeof input.polishTier !== "string" || !input.polishTier.trim()) {
       return { ok: false, error: "กรุณาเลือกวัสดุ / ประเภทงาน / ระดับความยากขัด" };
     }
     if (!Number.isFinite(input.qty) || input.qty <= 0) return { ok: false, error: "จำนวนชิ้นต้องมากกว่า 0" };
