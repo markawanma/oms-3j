@@ -17,8 +17,6 @@
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import { getSessionUser } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/types";
 import type {
@@ -102,6 +100,7 @@ import { humanizeProductionError } from "@/lib/production/types";
 // (lib/tiktok/format.ts) — getSilverPriceFreshness below must not become a
 // 4th copy of the same Intl.DateTimeFormat call.
 import { effectiveDateBangkok } from "@/lib/tiktok/format";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 // T4-T6 routes (all `dynamic = "force-dynamic"`, so this is belt-and-braces
@@ -118,12 +117,7 @@ function revalidateOemPaths(): void {
 // calcPrice alone returns per-department labour rates, batch costs, NRE and
 // the margin actually charged, i.e. the entire cost structure this feature
 // exists to keep off competitors' desks (pricing-disclosure-policy.md §2.5).
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูหรือแก้ต้นทุน/ราคางาน OEM ได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูหรือแก้ต้นทุน/ราคางาน OEM ได้");
 
 /** 0165 M2: ผู้ลงมือ (p_actor_id ของ oem_quote_save / oem_quote_set_customer) — มาจาก session ฝั่ง server เท่านั้น
  * (getSessionUser) ห้ามรับจาก client/input (ไม่งั้นเป็นช่องปลอมตัว · SaveQuoteInput/SetQuoteCustomerInput ไม่มี field นี้และมีเทสต์ล็อก).

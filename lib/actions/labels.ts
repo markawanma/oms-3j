@@ -26,8 +26,6 @@ import { revalidatePath } from "next/cache";
 import { createHash } from "node:crypto";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import { fetchAllRows } from "@/lib/supabase/query-limits";
 import { isPostgrestInSafe } from "@/lib/import/source-types";
@@ -53,24 +51,15 @@ import {
 import { looksLikePdf, openPdf, extractPageTexts, extractSinglePageText, PdfExtractError } from "@/lib/labels/pdf";
 import { detectFormat, looksLikePackingSlipOnly } from "@/lib/labels/formats";
 import { matchProvince, type ProvinceCandidate } from "@/lib/labels/match";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
+import { chunkArray } from "@/lib/array";
 
 const SCHEMA = "analytics";
 const PARSER_VERSION = "labels-v1";
 const TRACKING_LOOKUP_CHUNK_SIZE = 200;
 const PAGE_INSERT_CHUNK_SIZE = 200;
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่จัดการใบปะหน้าพัสดุได้" };
-  }
-  return null;
-}
-
-function chunkArray<T>(arr: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่จัดการใบปะหน้าพัสดุได้");
 
 /** Storage path folder prefix — Asia/Bangkok for consistency with the rest of
  * the app's "business day" convention (skill 3j-migration-traps #6). This is

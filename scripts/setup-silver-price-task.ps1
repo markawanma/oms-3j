@@ -63,6 +63,7 @@ $action  = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\conhost.exe" `
   -Argument "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$guard`"" `
   -WorkingDirectory $repo
 
+# Changing this schedule? Update lib/catalog/silver-price-staleness.ts too.
 $weekdays = @("Monday","Tuesday","Wednesday","Thursday","Friday")
 
 $triggers = @(

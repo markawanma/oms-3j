@@ -18,14 +18,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { ProductForm } from "./ProductForm";
 import { ProductImport } from "./ProductImport";
+import { formatTHB } from "@/lib/format";
 
 // G1a: แม่แบบพลอยต่อชิ้นของ SKU — โหลดเมื่อกดปุ่มในแถวเท่านั้น (ไม่แตะ ProductForm · บันทึกคนละ RPC)
 const SkuGemBomDialog = lazy(() => import("./SkuGemBomDialog").then((m) => ({ default: m.SkuGemBomDialog })));
-
-function fmtBaht(n: number | null): string {
-  if (n == null) return "—";
-  return `฿${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 function MarginCell({ margin }: { margin: number | null }) {
   if (margin == null) return <span className="text-zinc-400">—</span>;
@@ -33,6 +29,8 @@ function MarginCell({ margin }: { margin: number | null }) {
   const tone = margin < 0.1 ? "red" : margin < 0.2 ? "amber" : "green";
   return <Badge tone={tone}>{pct}%</Badge>;
 }
+
+const fmtBaht = (n: number | null) => (n == null ? "—" : formatTHB(n));
 
 export function ProductsPageClient({
   products,

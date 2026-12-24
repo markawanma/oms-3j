@@ -23,8 +23,6 @@
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import {
   ImportParseError,
@@ -40,6 +38,8 @@ import {
 } from "@/lib/import/source-types";
 import { classifyOrphanRows, type OrphanOrderGroup } from "@/lib/import/orphan-backlog";
 import { analyzeSku, cleanSku, findingSeverity, type SkuHygieneFinding } from "@/lib/import/sku-hygiene";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
+import { chunkArray } from "@/lib/array";
 
 const SCHEMA = "analytics";
 const SOURCE_TYPE = LINE_ITEM_SOURCE_TYPE;
@@ -53,18 +53,7 @@ const STAGING_UPSERT_CHUNK_SIZE = 200;
 // always carries the true count regardless of how many findings are returned.
 const DIRTY_SKU_LIMIT = 200;
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่นำเข้ารายงานสินค้าในออเดอร์ได้" };
-  }
-  return null;
-}
-
-function chunkArray<T>(arr: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่นำเข้ารายงานสินค้าในออเดอร์ได้");
 
 /** Groups raw SKU-cell text (one per row, from StgOrderLineInsertRow.sku_cell_text)
  * into hygiene findings, exact-match on the raw text — two differently-dirty

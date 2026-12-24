@@ -35,6 +35,7 @@ import type {
   TrendSplits,
   WeekdayPoint,
 } from "@/lib/dashboard/types";
+import { isValidDateStr } from "@/lib/date";
 
 const SCHEMA = "analytics";
 
@@ -48,17 +49,6 @@ export interface GetDashboardParams {
   channel: string | null;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isValidDateStr(s: string): boolean {
-  if (!DATE_RE.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  // Round-trip guard: JS rolls "2026-13-45" over to a valid instant (2027-02-14),
-  // which passes the regex+NaN check but is not a real calendar date — Postgres
-  // would then reject the ::date cast and surface an error card. Requiring the
-  // parsed date to serialize back to the same string rejects those.
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-}
 
 interface ValidatedRange {
   from: string;

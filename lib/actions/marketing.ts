@@ -23,8 +23,6 @@ import { denyIfNotMember } from "@/lib/auth/action-guard";
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import type {
   AddPromoAttributionInput,
@@ -45,22 +43,12 @@ import { ARTIFACT_STATUSES } from "@/lib/marketing/campaign-types";
 import { CAMPAIGN_BOARD_SELECT, mapCampaignBoardRow } from "@/lib/marketing/campaign-board-mapper";
 import { fetchAllRows } from "@/lib/supabase/query-limits";
 import { readErrorCode, readErrorMessage } from "@/lib/supabase/postgrest-error";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
+import { isValidDateStr } from "@/lib/date";
 
 const SCHEMA = "analytics";
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-function isValidDateStr(s: string): boolean {
-  if (!DATE_RE.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime());
-}
-
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนการตลาดได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนการตลาดได้");
 
 // ============================================================================
 // /marketing/ad-spend — reads (0027 §2/§3)

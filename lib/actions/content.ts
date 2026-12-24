@@ -15,8 +15,6 @@
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import {
   PLATFORMS,
@@ -50,6 +48,7 @@ import { extractPostedAtFromTikTokVideoId } from "@/lib/marketing/tiktok-post-da
 import { fetchTikTokOEmbed } from "@/lib/marketing/tiktok-oembed";
 import { effectiveDateBangkok } from "@/lib/tiktok/format";
 import { readErrorCode, readErrorMessage, redactUrls } from "@/lib/supabase/postgrest-error";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
@@ -68,12 +67,7 @@ const POST_URL_TOO_LONG_ERROR = "ลิงก์ยาวผิดปกติ �
 // Not exported / not imported from calendar.ts or marketing.ts (both
 // module-private there too) — same gate, copied rather than shared so this
 // file has no cross-module dependency, matching the existing convention.
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนวัดผล content ได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนวัดผล content ได้");
 
 // ============================================================================
 // Read — analytics.content_type (0145 §1), global reference data

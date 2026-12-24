@@ -14,8 +14,6 @@ import { denyIfNotMember, requireWriteAccess } from "@/lib/auth/action-guard";
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import { fetchAllRows } from "@/lib/supabase/query-limits";
 import { BUCKET as PRODUCT_IMAGES_BUCKET } from "@/lib/images/constants";
@@ -34,15 +32,11 @@ import type {
   UpsertProductInput,
   UpsertShopSettingInput,
 } from "@/lib/catalog/types";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่แก้ไขสินค้า/ต้นทุนได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่แก้ไขสินค้า/ต้นทุนได้");
 
 // Every WRITE export below (upsert/delete/import) calls
 // requireWriteAccess(requireOwnerAdmin) FIRST. The read exports

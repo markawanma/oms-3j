@@ -13,11 +13,7 @@ import { PROMO_ATTRIBUTION_DEFAULT_CODE } from "@/lib/marketing/types";
 import type { CrmChannelOption } from "@/lib/crm/order-override";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { effectiveDateBangkok } from "@/lib/tiktok/format";
-
-function bangkokTodayISO(): string {
-  return effectiveDateBangkok(new Date().toISOString());
-}
+import { bangkokTodayISO } from "@/lib/date";
 
 export function PromoAttributionForm({ channels }: { channels: CrmChannelOption[] }) {
   const router = useRouter();

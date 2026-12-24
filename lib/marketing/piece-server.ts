@@ -11,14 +11,13 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import { describeRpcError, type RpcErrorOptions } from "@/lib/marketing/rpc-messages";
 import type { PieceResult } from "@/lib/marketing/piece-types";
 import { isUuid } from "@/lib/marketing/piece-input";
 
 export type { PieceResult };
 import { readErrorCode, readErrorMessage, redactUrls } from "@/lib/supabase/postgrest-error";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 export const SCHEMA = "analytics";
 
@@ -26,13 +25,8 @@ export const SCHEMA = "analytics";
 export { isUuid };
 
 /** บรรทัดแรกของทุก action (F2): staff ใช้ไม่ได้ · AUTH_GATE on ⇒ role มาจาก session จริง (lib/auth/role.ts) */
-export async function requireOwnerAdmin(): Promise<PieceResult<never> | null> {
-  // allowlist (security L2): role ที่ไม่รู้จัก/อนาคตต้องไม่ผ่านโดยปริยาย — เฉพาะ owner/admin
-  const role = await getEffectiveRole();
-  if (!isOwnerOrAdmin(role)) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนนี้ได้" };
-  }
-  return null;
+export function requireOwnerAdmin(): Promise<PieceResult<never> | null> {
+  return denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนนี้ได้");
 }
 
 export function shopId(): string {

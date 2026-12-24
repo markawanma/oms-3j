@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { getLabelFiles, parseLabelFile } from "@/lib/actions/labels";
 import type { LabelFileListItem, LabelParseSummary } from "@/lib/labels/types";
+import { messageFromError } from "@/lib/errors";
 
 const STATUS_TONE: Record<LabelFileListItem["status"], BadgeTone> = {
   uploaded: "blue",
@@ -41,11 +42,6 @@ function formatDateTimeTH(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
-}
-
-function messageFromError(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
 }
 
 type ReparseHint = { text: string; worthClicking: boolean };

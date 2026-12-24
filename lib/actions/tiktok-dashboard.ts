@@ -20,6 +20,7 @@ import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import type { BreakdownRow, DailyDashboardData, DashboardMeta } from "@/lib/tiktok/types";
 import { formatCount, formatTHBCompact, effectiveDateBangkok } from "@/lib/tiktok/format";
+import { isValidDateStr } from "@/lib/date";
 
 const SCHEMA = "analytics";
 
@@ -27,7 +28,6 @@ const SCHEMA = "analytics";
 // DashboardPageClient), so it's untrusted input by the time it reaches here —
 // same defensive validation as tiktok-sales.ts's isValidDateStr rather than
 // trusting an arbitrary string into the RPC's `date` param.
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 // "Day might be incomplete" cutoff (design handoff, date-picker chunk): a
 // business day is only treated as fully imported once the data-import
@@ -37,28 +37,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // import lands. 23 (not 24) because a same-day import at say 23:05 is close
 // enough to day-close to trust.
 const DAY_COMPLETE_HOUR = 23;
-
-// `s: unknown` (not `string`) because RegExp#test() coerces its argument to
-// a string — DATE_RE.test(["2026-08-21"]) is `true` at runtime even though
-// TS's `string` parameter type claims that can't happen (the caller's own
-// `dateISO?: string` type is only as honest as whatever produced it; see
-// searchParams handling in the dashboard page). The explicit `typeof`
-// check below is the actual guard; the type predicate lets callers narrow.
-//
-// The round-trip re-format (`toISOString().slice(0, 10) === s`) closes the
-// other hole: `new Date("2026-02-30T00:00:00Z")` rolls over to 2026-03-02
-// instead of returning NaN, so a naive Number.isNaN check alone would let
-// impossible calendar days (2026-02-30, 2026-04-31, 2026-06-31, ...) through
-// to the RPC, where they'd fail as a generic Postgres error instead of this
-// function's intended "วันที่ไม่ถูกต้อง" message.
-function isValidDateStr(s: unknown): s is string {
-  if (typeof s !== "string") return false;
-  if (!DATE_RE.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return false;
-  return d.toISOString().slice(0, 10) === s;
-}
-
 interface RawKpiPair {
   value: number;
   prev: number;

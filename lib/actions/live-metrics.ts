@@ -33,25 +33,20 @@ import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
 import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import {
   mapChannelFollowerUpsertRpcError,
   mapLiveSessionUpsertRpcError,
 } from "@/lib/marketing/live-metrics-errors";
 import { readErrorCode, readErrorMessage, redactUrls } from "@/lib/supabase/postgrest-error";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
 // Module-private เหมือน content.ts's requireOwnerAdmin — ก็อปแทนแชร์ ตาม
 // convention เดิมของทุก "use server" action file ในโปรเจกต์นี้ (ไม่มี
 // cross-module import ของ gate helper — ดูคอมเมนต์หัว content.ts's ตัวเอง).
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่บันทึกข้อมูลไลฟ์ได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่บันทึกข้อมูลไลฟ์ได้");
 
 export type ChannelCode = "line_oa" | "tiktok" | "facebook" | "instagram";
 

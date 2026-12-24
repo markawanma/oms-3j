@@ -30,10 +30,7 @@ import { Button } from "@/components/ui/Button";
 import { PurityPctInput } from "@/components/ui/PurityPctInput";
 import { useToast } from "@/components/ui/Toast";
 import { ProductImageSection } from "./ProductImageSection";
-
-function fmtBaht(n: number): string {
-  return `฿${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatTHB } from "@/lib/format";
 
 export function ProductForm({
   initial,
@@ -504,7 +501,7 @@ export function ProductForm({
       ) : (
         <div className="flex items-center justify-between rounded-md bg-zinc-50 px-3 py-2 text-sm">
           <span className="text-zinc-500">ต้นทุนที่คำนวณ</span>
-          <span className="font-semibold text-zinc-800">{preview.cost == null ? "—" : fmtBaht(preview.cost)}</span>
+          <span className="font-semibold text-zinc-800">{preview.cost == null ? "—" : formatTHB(preview.cost)}</span>
           <span className="text-zinc-300">·</span>
           <span className="text-zinc-500">margin</span>
           <span

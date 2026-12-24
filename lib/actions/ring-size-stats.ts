@@ -12,11 +12,11 @@
 // 🔴 error: log แค่ SQLSTATE (ห้ามก้อน error ของ supabase — PII; memory supabase-error-logging-trap) · ข้อความที่ส่งกลับเป็นข้อความคงที่
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
 import type { ActionResult } from "@/lib/types";
 import { readErrorCode } from "@/lib/supabase/postgrest-error";
 import { checkRingStatsRange } from "@/lib/marketing/ring-size-filters";
 import { parseRingSizeStats, type RingSizeStats } from "@/lib/marketing/ring-size-stats";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
@@ -31,15 +31,8 @@ export interface GetRingSizeStatsInput {
 
 const LOAD_FAILED = "โหลดสถิติไม่สำเร็จ ลองใหม่อีกครั้ง";
 
-// คัดลอกตามธรรมเนียม repo (module-private ทุกไฟล์ — ไม่ share ข้ามโมดูล)
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  // allowlist: มีแค่ owner/admin ที่ผ่าน — ค่าอื่นทุกชนิด (staff · undefined · null · ค่าประหลาด) ปฏิเสธ (fail-closed)
-  const role = await getEffectiveRole();
-  if (role !== "owner" && role !== "admin") {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูสถิติไซส์แหวนได้" };
-  }
-  return null;
-}
+// ด่านจริงอยู่ที่ lib/auth/owner-admin-guard.ts
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูสถิติไซส์แหวนได้");
 
 export async function getRingSizeStats(input: GetRingSizeStatsInput): Promise<ActionResult<RingSizeStats>> {
   const gateErr = await requireOwnerAdmin();

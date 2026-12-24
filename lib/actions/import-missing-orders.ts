@@ -73,7 +73,6 @@ import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
 import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import {
   mapMissingOrdersRpcError,
@@ -87,6 +86,7 @@ import {
   type MissingOrdersWriteStatus,
   type RestoreDeletedOrdersResult,
 } from "@/lib/import/missing-orders-types";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
@@ -96,12 +96,7 @@ const SCHEMA = "analytics";
 // (e.g. "เลือกได้สูงสุด N รายการ" copy) — the DB is the one enforcing it.
 const DELETE_IDS_MAX = 200;
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ตรวจ/ลบ/กู้คืนออเดอร์ที่หายไปได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ตรวจ/ลบ/กู้คืนออเดอร์ที่หายไปได้");
 
 // C-2 (security review 12 ก.ย. 69 · 0117 14 ก.ย. 69 · **แก้ 17 ก.ย. 69**):
 // ย่อหน้านี้เคยเขียนว่า production เปิดสาธารณะและ requireOwnerAdmin() อ่าน

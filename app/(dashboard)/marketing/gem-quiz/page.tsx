@@ -1,3 +1,4 @@
+import { bangkokTodayISO } from "@/lib/date";
 import { Lock } from "lucide-react";
 import { getGemQuizStats } from "@/lib/actions/gem-quiz-stats";
 import { getEffectiveRole } from "@/lib/auth/role";
@@ -18,16 +19,6 @@ export const dynamic = "force-dynamic";
 // ใน try -> ErrorState, filter ผ่าน searchParams (bookmarkable URL, เหมือน
 // /crm/orders's from/to convention).
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function bangkokTodayISO(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(
-    new Date()
-  );
-  const y = parts.find((p) => p.type === "year")!.value;
-  const m = parts.find((p) => p.type === "month")!.value;
-  const d = parts.find((p) => p.type === "day")!.value;
-  return `${y}-${m}-${d}`;
-}
 
 function addDaysISO(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00Z`);

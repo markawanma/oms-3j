@@ -14,10 +14,7 @@ import type { CrmProvinceOption } from "@/lib/crm/order-override";
 import { PROVINCE_SOURCE_LABEL, isRealProvinceCode, orderDateChannelLine, provinceNameByCode } from "@/lib/labels/ui-format";
 import { ProvinceSelect } from "./ProvinceSelect";
 import { LabelReasonSelect } from "./LabelReasonSelect";
-
-function messageFromError(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
-}
+import { messageFromError } from "@/lib/errors";
 
 /**
  * ProvinceFixRow — หนึ่งออเดอร์ในผลค้นหาของ ProvinceFixPanel ด้านล่าง

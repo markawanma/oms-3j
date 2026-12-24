@@ -13,22 +13,15 @@
 // ห้ามตัดออกโดยคิดว่า RPC จะกันแทนให้ได้
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import { readErrorCode, readErrorMessage, redactUrls } from "@/lib/supabase/postgrest-error";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
 // ไม่ import จาก lib/actions/content.ts (module-private เหมือนกัน) — ด่านเดียว
-// กัน แต่คัดลอกตามธรรมเนียมเดิมของ repo (content.ts's header เขียนไว้ชัดว่า
-// "คัดลอกไม่ใช่ share" เพื่อไม่ให้ไฟล์นี้มี cross-module dependency)
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูสถิติแบบทดสอบพลอยได้" };
-  }
-  return null;
-}
+// ด่านจริงอยู่ที่ lib/auth/owner-admin-guard.ts
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูสถิติแบบทดสอบพลอยได้");
 
 export type GemQuizSrc = "card" | "share" | "live" | "direct";
 
