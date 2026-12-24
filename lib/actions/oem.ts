@@ -1185,7 +1185,8 @@ export async function calcPrice(input: OemPriceCalcInput): Promise<ActionResult<
   return computePrice(input);
 }
 
-const MAX_CALC_ITEMS = 100;
+/** เท่าเพดานรายการต่อใบของ oem_quote_save (0171) */
+const MAX_CALC_ITEMS = 50;
 
 /** คิดหลายรายการในคำขอเดียว — Next.js ส่ง server action ทีละตัว การเรียก calcPrice ต่อรายการจึงต่อคิวกัน
  * (และเช็คสิทธิ์ซ้ำทุกรายการ) · ที่นี่เช็คสิทธิ์ครั้งเดียวแล้วยิง RPC ขนานกัน · ผลเรียงตาม inputs */

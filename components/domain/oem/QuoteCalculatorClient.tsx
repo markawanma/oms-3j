@@ -4,17 +4,17 @@
 // collapsible (QuoteJobItemCard). Right: whole-quote summary + discount +
 // save actions (QuoteResultPanel). This file owns form/orchestration state
 // only — every displayed price/margin number comes from
-// analytics.oem_price_calc via calcPrice()/saveQuote(); no arithmetic here
+// analytics.oem_price_calc via calcPrices()/saveQuote(); no arithmetic here
 // (QuoteResultPanel's aggregate preview sums already-computed numbers only,
 // see lib/oem/quoteForm.ts).
 //
-// SKU picker (T-next): products are fetched once on mount via
-// getOemProducts() and handed down to every QuoteJobItemCard. Selecting a
+// SKU picker (T-next): page.tsx loads products with
+// getOemProducts() and they are handed down to every QuoteJobItemCard. Selecting a
 // SKU only sets productId/skuSnapshot/productNameSnapshot on that item's
 // JobForm — it is deliberately excluded from buildJobInput()'s
 // OemPriceCalcInput (see quoteForm.ts), so changing/clearing a SKU never
 // touches itemSnapshots and therefore never re-triggers the debounced
-// calcPrice() call below.
+// calcPrices() call below.
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";

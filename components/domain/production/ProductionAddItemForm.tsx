@@ -287,7 +287,7 @@ export function ProductionAddItemForm({
         seed={{ weightG: null, purity: null, category: null }}
         onCreated={(product) => {
           setSelected({ productId: product.productId, sku: product.sku, name: product.name });
-          setText(`${product.sku} · ${product.name}`);
+          setText(skuOptionLabel(product));
         }}
       />
 

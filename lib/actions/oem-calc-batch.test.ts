@@ -27,7 +27,7 @@ describe("calcPrices", () => {
     role = "staff";
     expect((await calcPrices([bar])).ok).toBe(false);
     role = "owner";
-    expect((await calcPrices(Array(101).fill(bar))).ok).toBe(false);
+    expect((await calcPrices(Array(51).fill(bar))).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
 });

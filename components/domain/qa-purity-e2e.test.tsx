@@ -43,7 +43,7 @@ vi.mock("@/lib/actions/catalog-sku", async (orig) => {
     ...actual,
     listSkuPrefixes: async () => ({
       ok: true,
-      data: [{ id: "pf-1", kindLabel: "แหวน", workType: "oem" as never, prefix: "R", lastNo: null, padWidth: 3, createdAt: "2026-01-01" }],
+      data: [{ id: "pf-1", kindLabel: "แหวน", workType: "plain", prefix: "R", lastNo: null, padWidth: 3, createdAt: "2026-01-01" }],
     }),
   };
 });
@@ -141,7 +141,7 @@ function renderQuote() {
       {/* หน้า /oem/quote โหลด prefix ฝั่ง server แล้วส่งเป็น prop */}
       <QuoteCalculatorClient
         setting={setting}
-        prefixes={[{ id: "pf-1", kindLabel: "แหวน", workType: "oem" as never, prefix: "R", lastNo: null, padWidth: 3, createdAt: "2026-01-01" }]}
+        prefixes={[{ id: "pf-1", kindLabel: "แหวน", workType: "plain", prefix: "R", lastNo: null, padWidth: 3, createdAt: "2026-01-01" }]}
       />
     </ToastProvider>
   );
