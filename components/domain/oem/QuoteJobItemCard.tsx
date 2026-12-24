@@ -32,15 +32,10 @@ import { OemBarCalcSummary } from "./OemBarCalcSummary";
 import { OemCalcBreakdown } from "./OemCalcBreakdown";
 import { OemProductCalcSummary } from "./OemProductCalcSummary";
 import { CreateSkuDialog } from "./CreateSkuDialog";
+import { skuOptionLabel } from "@/lib/catalog/sku-label";
 
 const inputCls = "min-h-11 w-full rounded-md border border-zinc-300 px-2.5 text-sm text-zinc-900";
 const labelCls = "flex flex-col gap-1 text-xs font-semibold text-zinc-600";
-
-/** Formats one option's <datalist> display text — the only string
- * handleSkuTextChange matches back against, so keep this in sync with it. */
-function skuOptionLabel(p: OemProductOption): string {
-  return `${p.sku} · ${p.name}`;
-}
 
 function SkuPicker({
   index,

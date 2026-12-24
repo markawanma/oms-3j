@@ -19,8 +19,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { calcPrice, getOemProducts, saveQuote } from "@/lib/actions/oem";
-import { listSkuPrefixes } from "@/lib/actions/catalog-sku";
+import { calcPrices, saveQuote } from "@/lib/actions/oem";
 import type { SkuPrefixRow } from "@/lib/catalog/sku-prefix";
 import type { OemPriceCalcResult, OemProductOption, OemSettingData, SaveQuoteInput } from "@/lib/oem/types";
 import { OEM_BAR_SIZE_LABEL_TH } from "@/lib/oem/types";
@@ -57,7 +56,19 @@ interface ItemState {
 const inputCls = "min-h-11 w-full rounded-md border border-zinc-300 px-2.5 text-sm text-zinc-900";
 const labelCls = "flex flex-col gap-1 text-xs font-semibold text-zinc-600";
 
-export function QuoteCalculatorClient({ setting }: { setting: OemSettingData }) {
+export function QuoteCalculatorClient({
+  setting,
+  initialProducts = [],
+  productsError = null,
+  prefixes = [],
+  prefixesError = null,
+}: {
+  setting: OemSettingData;
+  initialProducts?: OemProductOption[];
+  productsError?: string | null;
+  prefixes?: SkuPrefixRow[];
+  prefixesError?: string | null;
+}) {
   const router = useRouter();
   const toast = useToast();
 
@@ -78,55 +89,8 @@ export function QuoteCalculatorClient({ setting }: { setting: OemSettingData }) 
   const [savingDraft, startDraft] = useTransition();
   const [savingQuote, startQuote] = useTransition();
 
-  // Fetched once — shared read-only list across every QuoteJobItemCard's SKU
-  // picker (no per-item fetch, no dependency on which item is open).
-  const [products, setProducts] = useState<OemProductOption[]>([]);
-  const [productsLoading, setProductsLoading] = useState(true);
-  const [productsError, setProductsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setProductsLoading(true);
-    setProductsError(null);
-    getOemProducts().then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        setProductsError(result.error);
-        setProductsLoading(false);
-        return;
-      }
-      setProducts(result.data);
-      setProductsLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Fetched once — shared across every card's "+ สินค้าใหม่" dialog
-  // (CreateSkuDialog), same pattern as `products` above.
-  const [prefixes, setPrefixes] = useState<SkuPrefixRow[]>([]);
-  const [prefixesLoading, setPrefixesLoading] = useState(true);
-  const [prefixesError, setPrefixesError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setPrefixesLoading(true);
-    setPrefixesError(null);
-    listSkuPrefixes().then((result) => {
-      if (cancelled) return;
-      if (!result.ok) {
-        setPrefixesError(result.error);
-        setPrefixesLoading(false);
-        return;
-      }
-      setPrefixes(result.data);
-      setPrefixesLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // โหลดมาจาก page.tsx พร้อมหน้า — state เพราะ SKU ที่สร้างใหม่กลางคันถูกเติมเข้ารายการ (updateItemSku)
+  const [products, setProducts] = useState<OemProductOption[]>(initialProducts);
 
   function addItem() {
     setItems((prev) => [
@@ -215,8 +179,9 @@ export function QuoteCalculatorClient({ setting }: { setting: OemSettingData }) 
   const itemSnapshots = useMemo(() => items.map((it) => ({ key: it.key, input: buildJobInput(it.job) })), [items]);
   const allInputsValid = itemSnapshots.every((s) => s.input != null);
 
-  // Debounced live preview — 300ms, cancels the previous timer on every
-  // change. Recomputes every item with a valid input in parallel.
+  // Debounced live preview — 300ms. Every change cancels the previous timer AND
+  // drops any response still in flight, so an older price can never land on
+  // newer input. All valid items go in one request.
   useEffect(() => {
     const withInput = itemSnapshots.filter((s) => s.input != null);
     if (withInput.length === 0) {
@@ -231,20 +196,30 @@ export function QuoteCalculatorClient({ setting }: { setting: OemSettingData }) 
       })
     );
 
+    let cancelled = false;
     const timer = setTimeout(async () => {
-      const results = await Promise.all(
-        withInput.map(async (s) => ({ key: s.key, result: await calcPrice(s.input!) }))
-      );
+      const failed = (error: string) => ({ ok: false as const, error });
+      let batch: Awaited<ReturnType<typeof calcPrices>>;
+      try {
+        batch = await calcPrices(withInput.map((s) => s.input!));
+      } catch {
+        batch = failed("คำนวณราคาไม่สำเร็จ — ตรวจการเชื่อมต่อแล้วลองใหม่อีกครั้ง");
+      }
+      if (cancelled) return;
       setItems((prev) =>
         prev.map((it) => {
-          const r = results.find((x) => x.key === it.key);
-          if (!r) return it; // this item had no valid input — already cleared above
-          if (!r.result.ok) return { ...it, calc: null, calcLoading: false, calcError: r.result.error };
-          return { ...it, calc: r.result.data, calcLoading: false, calcError: null };
+          const idx = withInput.findIndex((s) => s.key === it.key);
+          if (idx < 0) return it; // this item had no valid input — already cleared above
+          const result = batch.ok ? batch.data[idx] : failed(batch.error);
+          if (!result.ok) return { ...it, calc: null, calcLoading: false, calcError: result.error };
+          return { ...it, calc: result.data, calcLoading: false, calcError: null };
         })
       );
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(itemSnapshots)]);
 
@@ -366,10 +341,10 @@ export function QuoteCalculatorClient({ setting }: { setting: OemSettingData }) 
                   calcLoading={it.calcLoading}
                   calcError={it.calcError}
                   products={products}
-                  productsLoading={productsLoading}
+                  productsLoading={false}
                   productsError={productsError}
                   prefixes={prefixes}
-                  prefixesLoading={prefixesLoading}
+                  prefixesLoading={false}
                   prefixesError={prefixesError}
                   onChange={(field, value) => updateItemField(it.key, field, value)}
                   onSelectSku={(product) => updateItemSku(it.key, product)}

@@ -39,6 +39,7 @@ import { CreateSkuDialog } from "@/components/domain/oem/CreateSkuDialog";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { MetalSpecFields } from "./MetalSpecFields";
+import { skuOptionLabel } from "@/lib/catalog/sku-label";
 
 const inputCls = "min-h-11 w-full rounded-md border border-zinc-300 px-2.5 text-base text-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-400";
 const labelCls = "block text-sm font-medium text-zinc-700";
@@ -46,10 +47,6 @@ const labelCls = "block text-sm font-medium text-zinc-700";
 type AddMode = "sku" | "nosku";
 type Selected = { productId: string; sku: string; name: string };
 type PrefillState = { s: "idle" } | { s: "loading" } | { s: "error"; message: string } | { s: "ready"; data: ProductionItemPrefill };
-
-function optionLabel(o: ProductionSkuOption): string {
-  return `${o.sku} · ${o.name}`;
-}
 
 const EMPTY_DRAFT: ItemDraft = { metal: "silver", purityText: defaultPurityText("silver"), weightText: "", qtyText: "1", isNewDesign: false };
 
@@ -159,7 +156,7 @@ export function ProductionAddItemForm({
 
   function handleTextChange(value: string) {
     setText(value);
-    const match = skuOptions.find((o) => optionLabel(o) === value);
+    const match = skuOptions.find((o) => skuOptionLabel(o) === value);
     setSelected(match ? { productId: match.productId, sku: match.sku, name: match.name } : null);
     setAttempted(false);
     setError(null);
@@ -317,7 +314,7 @@ export function ProductionAddItemForm({
           />
           <datalist id={`${idBase}-sku-options`}>
             {skuOptions.map((o) => (
-              <option key={o.productId} value={optionLabel(o)} />
+              <option key={o.productId} value={skuOptionLabel(o)} />
             ))}
           </datalist>
           {!skuOptionsError && skuOptions.length === 0 && (

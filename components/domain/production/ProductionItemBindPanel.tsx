@@ -13,11 +13,10 @@ import type { ProductionOrderItemRow, ProductionOrderRow, ProductionSkuOption } 
 import { PRODUCTION_METAL_LABEL_TH } from "@/lib/production/types";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { skuOptionLabel } from "@/lib/catalog/sku-label";
 
 const inputCls = "mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-white px-2.5 text-base text-zinc-900 disabled:bg-zinc-100";
 const labelCls = "block text-sm font-medium text-zinc-700";
-
-const optionLabel = (o: ProductionSkuOption): string => `${o.sku} · ${o.name}`;
 
 export function ProductionItemBindPanel({
   order,
@@ -51,8 +50,8 @@ export function ProductionItemBindPanel({
   // ชื่อแบบเปลี่ยนจริงจากเซิร์ฟเวอร์ (หลัง refresh) → ซิงก์ช่อง
   useEffect(() => setLabelDraft(row.pendingProductLabel ?? ""), [row.pendingProductLabel]);
 
-  const selected = available.find((o) => optionLabel(o) === text) ?? null;
-  const duplicate = !selected && skuOptions.some((o) => optionLabel(o) === text && usedProductIds.has(o.productId));
+  const selected = available.find((o) => skuOptionLabel(o) === text) ?? null;
+  const duplicate = !selected && skuOptions.some((o) => skuOptionLabel(o) === text && usedProductIds.has(o.productId));
   const labelTrim = labelDraft.replace(/\s+/g, " ").trim();
   const labelChanged = labelTrim !== "" && labelTrim !== (row.pendingProductLabel ?? "");
 
@@ -138,7 +137,7 @@ export function ProductionItemBindPanel({
           />
           <datalist id={`${uid}-opts`}>
             {available.map((o) => (
-              <option key={o.productId} value={optionLabel(o)} />
+              <option key={o.productId} value={skuOptionLabel(o)} />
             ))}
           </datalist>
           {duplicate && (
@@ -152,7 +151,7 @@ export function ProductionItemBindPanel({
       {confirming && selected ? (
         <div role="alertdialog" aria-label="ยืนยันผูก SKU" className="space-y-2 rounded-md border border-amber-400 bg-white p-3">
           <p className="text-sm text-zinc-900">
-            ผูก <strong>{optionLabel(selected)}</strong> กับ &quot;{row.pendingProductLabel ?? "รายการนี้"}&quot; ?
+            ผูก <strong>{skuOptionLabel(selected)}</strong> กับ &quot;{row.pendingProductLabel ?? "รายการนี้"}&quot; ?
           </p>
           <p className="text-xs text-zinc-700">ผูกแล้วแก้ไม่ได้ · โลหะ/เนื้อ/น้ำหนักที่หน้างานกรอกไว้ไม่เปลี่ยน · ใบงานที่เปิดไว้จะได้รหัสสินค้านี้ด้วย</p>
           <div className="flex flex-wrap gap-2">

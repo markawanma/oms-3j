@@ -1182,6 +1182,25 @@ export async function calcPrice(input: OemPriceCalcInput): Promise<ActionResult<
   const gateErr = await requireOwnerAdmin();
   if (gateErr) return gateErr;
 
+  return computePrice(input);
+}
+
+const MAX_CALC_ITEMS = 100;
+
+/** คิดหลายรายการในคำขอเดียว — Next.js ส่ง server action ทีละตัว การเรียก calcPrice ต่อรายการจึงต่อคิวกัน
+ * (และเช็คสิทธิ์ซ้ำทุกรายการ) · ที่นี่เช็คสิทธิ์ครั้งเดียวแล้วยิง RPC ขนานกัน · ผลเรียงตาม inputs */
+export async function calcPrices(inputs: OemPriceCalcInput[]): Promise<ActionResult<ActionResult<OemPriceCalcResult>[]>> {
+  const gateErr = await requireOwnerAdmin();
+  if (gateErr) return gateErr;
+
+  if (!Array.isArray(inputs) || inputs.length > MAX_CALC_ITEMS) {
+    return { ok: false, error: `คิดราคาได้ครั้งละไม่เกิน ${MAX_CALC_ITEMS} รายการ` };
+  }
+  return { ok: true, data: await Promise.all(inputs.map(computePrice)) };
+}
+
+/** ไม่ export — ทุก export ในไฟล์ "use server" คือ endpoint · ผู้เรียกต้องผ่าน requireOwnerAdmin แล้ว */
+async function computePrice(input: OemPriceCalcInput): Promise<ActionResult<OemPriceCalcResult>> {
   if (!input?.metal) return { ok: false, error: "กรุณาเลือกวัสดุ" };
 
   if (input.metal === "silver999") {
