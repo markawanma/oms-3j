@@ -6,6 +6,7 @@
 // this component filters + exports client-side.
 
 import { useMemo, useState } from "react";
+import { PAGE_SIZE, ShowMoreButton } from "@/components/ui/ShowMoreButton";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Download, Users } from "lucide-react";
 import type { AudienceRow, ProductAffinity } from "@/lib/marketing/types";
 import { AUDIENCE_AFFINITY_LABEL_TH, AUDIENCE_SEGMENTS, audienceSegmentLabel } from "@/lib/marketing/types";
@@ -132,7 +133,10 @@ export function AudiencePageClient({ rows }: { rows: AudienceRow[] }) {
   // ค่าเริ่มต้น: ยอดซื้อ มาก→น้อย (คนที่น่าสนใจที่สุดขึ้นก่อน) — เปลี่ยน filter ไม่รีเซ็ตค่านี้
   const [sort, setSort] = useState<SortState>({ key: "revenueSum", dir: -1 });
 
+  const [shown, setShown] = useState(PAGE_SIZE); // วาดทีละชุด — CSV ยังได้ครบทุกแถว
+
   function handleSort(key: SortKey) {
+    setShown(PAGE_SIZE);
     setSort((prev) => {
       if (prev.key === key) return { key, dir: (prev.dir * -1) as 1 | -1 }; // กดซ้ำคอลัมน์เดิม -> สลับทิศ
       const col = SORT_COLUMNS.find((c) => c.key === key)!;
@@ -183,7 +187,10 @@ export function AudiencePageClient({ rows }: { rows: AudienceRow[] }) {
             <button
               key={s}
               type="button"
-              onClick={() => setSegment(s)}
+              onClick={() => {
+                setSegment(s);
+                setShown(PAGE_SIZE);
+              }}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 active ? "bg-primary-600 text-white" : "bg-white text-zinc-600 border border-zinc-300 hover:bg-zinc-50"
               }`}
@@ -201,7 +208,10 @@ export function AudiencePageClient({ rows }: { rows: AudienceRow[] }) {
             <button
               key={f}
               type="button"
-              onClick={() => setAffinity(f)}
+              onClick={() => {
+                setAffinity(f);
+                setShown(PAGE_SIZE);
+              }}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 active ? "bg-zinc-800 text-white" : "bg-white text-zinc-500 border border-zinc-200 hover:bg-zinc-50"
               }`}
@@ -254,7 +264,7 @@ export function AudiencePageClient({ rows }: { rows: AudienceRow[] }) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((r) => (
+              {sorted.slice(0, shown).map((r) => (
                 <tr key={r.customerId} className="border-b border-zinc-100 last:border-0">
                   <td className="py-2 pr-3 font-medium text-zinc-800">{r.displayName}</td>
                   <td className="py-2 pr-3 text-zinc-500">{audienceSegmentLabel(r.segment)}</td>
@@ -271,6 +281,7 @@ export function AudiencePageClient({ rows }: { rows: AudienceRow[] }) {
             </tbody>
           </table>
         </div>
+        <ShowMoreButton shown={shown} total={sorted.length} onClick={() => setShown(shown + PAGE_SIZE)} />
       </div>
     </div>
   );
