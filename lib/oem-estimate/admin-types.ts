@@ -33,6 +33,8 @@ export interface OemRequestSummary {
   emailStatus: OemRequestEmailStatus;
   shownTotal: number | null;
   quoteId: string | null;
+  /** ถูกจองไว้ลบแล้วแต่ยังลบไม่จบ — ผูกใบไม่ได้ กดลบอีกครั้ง */
+  deleting: boolean;
   itemCount: number;
   hasGems: boolean;
 }
@@ -45,6 +47,38 @@ export interface OemRequestDetail extends OemRequestSummary {
   priceNote: string | null;
   /** signed URL อายุสั้น · null = สร้างลิงก์ของรูปนั้นไม่สำเร็จ */
   photoUrls: (string | null)[];
+}
+
+export const OEM_REQUEST_DELETING_TH = "กำลังลบ กดลบอีกครั้ง";
+export const OEM_WEB_MARGIN_NOTE_TH = "margin ของรายการที่เติมราคาเว็บยังไม่หักต้นทุนค่าแบบ";
+
+const PRICE_NOTE_TH: Record<string, string> = {
+  no_weight: "ลูกค้าไม่ทราบน้ำหนัก จึงไม่แสดงราคา",
+  disabled: "สวิตช์แสดงราคาปิดอยู่",
+  metal_not_priced: "โลหะนี้ไม่แสดงราคาหน้าเว็บ",
+  no_tiers: "ยังไม่ได้ตั้งขั้นค่ากำเหน็จ",
+  below_tier: "จำนวนต่ำกว่าขั้นแรก",
+  below_min_weight: "น้ำหนักต่ำกว่า 0.5 กรัม",
+  stale_price: "ราคาเงินเก่าเกินกำหนด",
+  incomplete: "เรตต้นทุนยังไม่ครบ",
+  plating_delta: "ส่วนเพิ่มค่าชุบคำนวณผิดปกติ",
+  no_total: "คำนวณยอดไม่ได้",
+  below_floor: "ต่ำกว่า margin ขั้นต่ำ จึงไม่แสดงราคา",
+  floor_job_value: "ต่ำกว่ามูลค่างานขั้นต่ำ จึงไม่แสดงราคา",
+  floor_metal_weight: "น้ำหนักโลหะรวมต่ำกว่าขั้นต่ำ",
+  below_floor_exact: "แสดงราคาแล้ว แต่สเปกจริงต่ำกว่า margin ขั้นต่ำ ตรวจก่อนยืนยันราคา",
+  job_value_exact: "แสดงราคาแล้ว แต่สเปกจริงต่ำกว่ามูลค่างานขั้นต่ำ ตรวจก่อนยืนยันราคา",
+};
+
+/** price_note ("1:no_weight,2:error:22023") → ข้อความไทยรายแบบ · รหัสที่ไม่รู้จักยังบอกว่าต้องตรวจเอง */
+export function priceNoteLines(note: string | null): string[] {
+  if (!note) return [];
+  return note.split(",").map((part) => {
+    const at = part.indexOf(":");
+    const code = part.slice(at + 1);
+    const text = PRICE_NOTE_TH[code] ?? (code.startsWith("error:") ? "ระบบคิดราคาขัดข้อง" : "ต้องตรวจราคาเอง");
+    return `แบบที่ ${part.slice(0, at)}: ${text}`;
+  });
 }
 
 export const OEM_WEB_TIERS_MAX = 5;

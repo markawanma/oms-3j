@@ -11,6 +11,9 @@ import {
   OEM_REQUEST_LIST_LIMIT,
   OEM_REQUEST_STATUSES,
   OEM_REQUEST_STATUS_TH,
+  OEM_REQUEST_DELETING_TH,
+  OEM_WEB_MARGIN_NOTE_TH,
+  priceNoteLines,
   type OemRequestDetail,
   type OemRequestStatus,
 } from "@/lib/oem-estimate/admin-types";
@@ -18,6 +21,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { OemRequestDeleteButton } from "@/components/domain/oem/OemRequestDeleteButton";
+import { webUnitPrice } from "@/lib/oem/requestPrefill";
 import { OemRequestItems } from "@/components/domain/oem/OemRequestItems";
 import { OemRequestStatusButtons } from "@/components/domain/oem/OemRequestStatusButtons";
 
@@ -45,7 +49,17 @@ function Detail({ request }: { request: OemRequestDetail }) {
       </dl>
       <OemRequestItems items={request.items} />
       <p className="text-sm font-semibold text-zinc-800">ยอดรวมที่ระบบคิดตอนส่ง: {total(request.shownTotal)}</p>
-      {request.priceNote && <p className="text-xs text-zinc-500">หมายเหตุราคาภายใน: {request.priceNote}</p>}
+      {priceNoteLines(request.priceNote).map((line) => (
+        <p key={line} className="text-xs text-zinc-600">
+          {line}
+        </p>
+      ))}
+      {request.items.some((item) => webUnitPrice(item) !== null) && <p className="text-xs text-amber-800">{OEM_WEB_MARGIN_NOTE_TH}</p>}
+      {request.deleting && (
+        <p role="alert" className="text-sm font-semibold text-red-700">
+          {OEM_REQUEST_DELETING_TH}
+        </p>
+      )}
 
       <div>
         <h3 className="text-sm font-bold text-zinc-800">รูปแนบ ({request.photoUrls.length})</h3>
@@ -81,7 +95,7 @@ function Detail({ request }: { request: OemRequestDetail }) {
               ดูใบเสนอราคาที่ผูกไว้
             </Link>
           </>
-        ) : (
+        ) : request.deleting ? null : (
           <Link href={`/oem/quote?request=${request.id}`} className="inline-flex min-h-11 items-center rounded-md bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">
             เปิดในหน้าคิดราคา
           </Link>
@@ -143,6 +157,7 @@ export default async function OemRequestsPage({ searchParams }: { searchParams: 
                       {r.hasGems && <Badge tone="amber">มีพลอย</Badge>}
                       {r.emailStatus === "failed" && <Badge tone="red">อีเมลล้ม</Badge>}
                       {r.quoteId && <Badge tone="green">มีใบแล้ว</Badge>}
+                      {r.deleting && <Badge tone="red">{OEM_REQUEST_DELETING_TH}</Badge>}
                     </span>
                     <span className="mt-0.5 block text-xs text-zinc-500">
                       {when(r.createdAt)} · {r.itemCount} แบบ · {total(r.shownTotal)}

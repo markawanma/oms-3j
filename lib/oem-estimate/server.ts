@@ -43,9 +43,9 @@ export async function estimatePrice(ipHash: string | null, items: EstimateItem[]
   return { kind: "ok", body: { items: out, totalThb } };
 }
 
-/** โควตารูปรวมทั้งร้านต่อวัน (ตัดสินที่ DB) · เช็คไม่ได้ = ไม่เก็บรูป คำขอยังสำเร็จ */
-async function photoQuota(shopId: string, want: number): Promise<number> {
-  const { data, code } = await rpc("oem_web_photo_take", { p_shop_id: shopId, p_want: want });
+/** โควตารูปต่อวัน (ต่อ IP และทั้งร้าน) (ตัดสินที่ DB) · เช็คไม่ได้ = ไม่เก็บรูป คำขอยังสำเร็จ */
+async function photoQuota(shopId: string, ipHash: string | null, want: number): Promise<number> {
+  const { data, code } = await rpc("oem_web_photo_take", { p_shop_id: shopId, p_ip_hash: ipHash, p_want: want });
   if (code) console.error("oem-estimate photo quota failed", { code });
   return typeof data === "number" && data > 0 ? Math.min(data, want) : 0;
 }
@@ -96,7 +96,7 @@ export async function submitRequest(input: {
   // กดซ้ำหลังอัปโหลดรอบแรกล้ม: ยังไม่มีรูปเลย = ลองใหม่ได้ · มีแล้วไม่ทับ
   let photosSaved = typeof data.photo_count === "number" ? data.photo_count : 0;
   if (photosSaved === 0 && input.photos.length > 0) {
-    const allowed = await photoQuota(shopId, input.photos.length);
+    const allowed = await photoQuota(shopId, input.ipHash, input.photos.length);
     const saved = await uploadPhotos(shopId, id, input.photos.slice(0, allowed));
     if (saved.length > 0) await mark(shopId, id, null, saved);
     photosSaved = saved.length;

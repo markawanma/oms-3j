@@ -97,7 +97,7 @@ function WebSettingForm({ setting, loadError }: Props) {
             เปิดแสดงราคาบนเว็บ
           </label>
           <p className="text-xs text-zinc-500">
-            ปิดอยู่ = ลูกค้ายังส่งคำขอได้ แต่ไม่เห็นตัวเลขราคา · นโยบายเปิดราคาเดิมห้ามแสดงราคา OEM ในที่สาธารณะ เปิดเมื่อเจ้าของยืนยันข้อยกเว้นแล้วเท่านั้น
+            ปิดอยู่ = ลูกค้ายังส่งคำขอได้ แต่ไม่เห็นตัวเลขราคา
           </p>
           {error && (
             <p role="alert" className="text-xs text-red-600">

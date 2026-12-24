@@ -79,4 +79,19 @@ describe("QuoteCalculatorClient + request", () => {
     await screen.findByText(/ผูกกับคำขอจากเว็บไม่สำเร็จ/);
     expect(screen.getByText("บันทึกร่างแล้ว")).toBeTruthy();
   });
+
+  it("บันทึกร่าง → แก้ → บันทึกอีกครั้ง = ใบเดิม (quoteId เดิม) และผูกใบเดิมซ้ำ", async () => {
+    const linkQuote = vi.fn().mockResolvedValue({ ok: true });
+    ui({ requestId: "r-1", customerName: "คุณเอ", customerContact: "tester", jobs: [jobFormFromRequest(input, item, 30)], linkQuote });
+    await waitFor(() => expect(calcPrices).toHaveBeenCalled(), { timeout: 3000 });
+    const save = () => screen.getByRole("button", { name: /บันทึกร่าง/ }) as HTMLButtonElement;
+    fireEvent.click(save());
+    await waitFor(() => expect(linkQuote).toHaveBeenCalledTimes(1));
+    fireEvent.change(nameBox(), { target: { value: "คุณบี" } });
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    await waitFor(() => expect(linkQuote).toHaveBeenCalledTimes(2));
+    expect(saveQuote.mock.calls[1][0]).toMatchObject({ quoteId: "q-1" });
+    expect(linkQuote.mock.calls).toEqual([["r-1", "q-1"], ["r-1", "q-1"]]);
+  });
 });

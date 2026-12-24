@@ -33,7 +33,7 @@ const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้า�
 
 const SCHEMA = "analytics";
 const PHOTO_URL_TTL_S = 15 * 60;
-const LIST_COLUMNS = "id, created_at, name, phone, line_id, status, email_status, shown_total, quote_id, items";
+const LIST_COLUMNS = "id, created_at, name, phone, line_id, status, email_status, shown_total, quote_id, purge_claimed_at, items";
 const DETAIL_COLUMNS = `${LIST_COLUMNS}, email, detail, price_note, photos`;
 
 type Raw = Record<string, unknown>;
@@ -63,6 +63,7 @@ function toSummary(r: Raw): OemRequestSummary {
     emailStatus: r.email_status as OemRequestSummary["emailStatus"],
     shownTotal: num(r.shown_total),
     quoteId: str(r.quote_id),
+    deleting: r.purge_claimed_at != null,
     itemCount: Array.isArray(r.items) ? r.items.length : 0,
     hasGems: Array.isArray(r.items) && (r.items as OemRequestItem[]).some(requestItemHasGems),
   };

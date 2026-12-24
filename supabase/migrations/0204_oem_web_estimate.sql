@@ -176,14 +176,17 @@ begin
 end;
 $f$;
 
--- รูปแนบรวมทั้งร้าน 150 รูป/วัน · เกินแล้วยังรับคำขอ แค่ไม่เก็บรูป
-create or replace function analytics.oem_web_photo_take(p_shop_id uuid, p_want int)
+-- รูปแนบ 15 รูป/วัน/IP และ 150 รูป/วันทั้งร้าน · เกินแล้วยังรับคำขอ แค่ไม่เก็บรูป (IP ก่อน — IP ที่เกินไม่กินโควตาร้าน)
+create or replace function analytics.oem_web_photo_take(p_shop_id uuid, p_ip_hash text, p_want int)
  returns int
  language sql
  security definer
  set search_path to 'public', 'analytics', 'extensions', 'pg_temp'
 as $f$
-  select analytics.oem_web_daily_take('oemw:day:ph:' || p_shop_id::text, 150, least(greatest(coalesce(p_want, 0), 0), 3))
+  select analytics.oem_web_daily_take('oemw:day:ph:' || p_shop_id::text, 150,
+           analytics.oem_web_daily_take('oemw:day:phi:'
+             || case when p_ip_hash ~ '^[0-9a-f]{64}$' then left(p_ip_hash, 32) else 'unknown' end,
+             15, least(greatest(coalesce(p_want, 0), 0), 3)))
 $f$;
 
 -- ============================================================================
@@ -456,6 +459,11 @@ begin
     if not analytics.oem_web_rate_ok(p_shop_id, p_ip_hash, 's', 5, 60) then
       return jsonb_build_object('status', 'rate_limited');
     end if;
+    -- เพดานรายวันต่อ IP: submit คืนยอดเงินเหมือนกัน จึงต้องจำกัดการเก็บตัวอย่างราคาทางนี้ด้วย
+    if analytics.oem_web_daily_take('oemw:day:s:'
+         || case when p_ip_hash ~ '^[0-9a-f]{64}$' then left(p_ip_hash, 32) else 'unknown' end, 30, 1) = 0 then
+      return jsonb_build_object('status', 'rate_limited');
+    end if;
 
     if p_contact is null or jsonb_typeof(p_contact) <> 'object' then return jsonb_build_object('status', 'invalid'); end if;
     if exists (select 1 from jsonb_each(p_contact) c
@@ -571,15 +579,16 @@ begin
   if p_quote_id is not null and not exists (select 1 from analytics.oem_quote q where q.id = p_quote_id and q.shop_id = p_shop_id) then
     raise exception 'oem_web_request_update: ไม่พบใบเสนอราคาของร้านนี้' using errcode = '22023';
   end if;
-  -- ผูกใบ: ห้ามเขียนทับใบเดิม และห้ามผูกกับแถวที่ถูกจองไว้ลบ
+  -- ผูกใบ: ทับใบเดิมได้เฉพาะเมื่อใบเดิมยังเป็นร่าง (ใบที่ออกแล้วห้ามทับ) · ห้ามผูกกับแถวที่ถูกจองไว้ลบ
   update analytics.oem_web_request r set
-    status = coalesce(p_status, r.status), quote_id = coalesce(r.quote_id, p_quote_id),
+    status = coalesce(p_status, r.status), quote_id = coalesce(p_quote_id, r.quote_id),
     updated_by = coalesce(auth.uid(), p_actor_id), updated_at = now()
   where r.id = p_id and r.shop_id = p_shop_id
-    and (p_quote_id is null or (r.purge_claimed_at is null and (r.quote_id is null or r.quote_id = p_quote_id)));
+    and (p_quote_id is null or (r.purge_claimed_at is null and (r.quote_id is null or r.quote_id = p_quote_id
+         or exists (select 1 from analytics.oem_quote q where q.id = r.quote_id and q.status = 'draft'))));
   if not found then
     if exists (select 1 from analytics.oem_web_request r where r.id = p_id and r.shop_id = p_shop_id) then
-      raise exception 'oem_web_request_update: คำขอนี้ผูกใบอื่นแล้วหรือกำลังถูกลบ' using errcode = '22023';
+      raise exception 'oem_web_request_update: คำขอนี้ผูกใบที่ออกแล้วหรือกำลังถูกลบ' using errcode = '22023';
     end if;
     raise exception 'oem_web_request_update: ไม่พบคำขอ' using errcode = 'P0002';
   end if;
@@ -663,7 +672,7 @@ grant execute on function analytics.oem_web_request_update(uuid, uuid, text, uui
 revoke execute on function analytics.oem_web_request_claim(uuid, uuid, int) from public, anon, authenticated;
 grant execute on function analytics.oem_web_request_claim(uuid, uuid, int) to service_role;
 revoke execute on function analytics.oem_web_daily_take(text, int, int) from public, anon, authenticated, service_role;
-revoke execute on function analytics.oem_web_photo_take(uuid, int) from public, anon, authenticated;
-grant execute on function analytics.oem_web_photo_take(uuid, int) to service_role;
+revoke execute on function analytics.oem_web_photo_take(uuid, text, int) from public, anon, authenticated;
+grant execute on function analytics.oem_web_photo_take(uuid, text, int) to service_role;
 revoke execute on function analytics.oem_web_request_delete(uuid, uuid[], boolean) from public, anon, authenticated;
 grant execute on function analytics.oem_web_request_delete(uuid, uuid[], boolean) to service_role;

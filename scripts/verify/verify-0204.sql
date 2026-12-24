@@ -269,10 +269,24 @@ begin
   end loop;
   v_txt := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item)) ->> 'status'
            || ' ' || (analytics.oem_web_estimate(v_shop, repeat('e', 64), jsonb_build_array(v_item)) ->> 'status');
-  for v_i in 1..49 loop perform analytics.oem_web_photo_take(v_shop, 3); end loop;
-  v_txt := v_txt || ' ' || analytics.oem_web_photo_take(v_shop, 2) || ' ' || analytics.oem_web_photo_take(v_shop, 3)
-           || ' ' || analytics.oem_web_photo_take(v_shop, 3) || ' ' || analytics.oem_web_photo_take(v_shop, -5);
-  if v_txt = 'rate_limited ok 2 1 0 0' then v_log := v_log || E'T7b PASS เพดานรายวัน\n';
+  -- รูป: 15/IP (ครั้งที่ 6 ได้ 0 ไม่กินโควตาร้าน) · ร้าน 150 ให้เท่าที่เหลือ
+  for v_i in 1..5 loop perform analytics.oem_web_photo_take(v_shop, v_ip, 3); end loop;
+  v_txt := v_txt || ' ' || analytics.oem_web_photo_take(v_shop, v_ip, 3) || ' ' || analytics.oem_web_photo_take(v_shop, v_ip, -5);
+  select hits into v_n from analytics.worker_rate_limit where key = 'oemw:day:ph:' || v_shop;
+  v_txt := v_txt || ' ' || v_n;
+  update analytics.worker_rate_limit set hits = 148 where key = 'oemw:day:ph:' || v_shop;
+  v_txt := v_txt || ' ' || analytics.oem_web_photo_take(v_shop, repeat('f', 64), 3)
+           || ' ' || analytics.oem_web_photo_take(v_shop, repeat('1', 64), 3);
+  -- submit 30/วัน/IP (ล้างถัง 10 นาทีระหว่างรอบ) · IP อื่นยังส่งได้
+  for v_i in 1..30 loop
+    v_r := analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_item));
+    delete from analytics.worker_rate_limit where key like 'oemw:s:%';
+  end loop;
+  v_txt := v_txt || ' ' || (v_r ->> 'status') || ' '
+           || (analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_item)) ->> 'status') || ' '
+           || (analytics.oem_web_request_submit(v_shop, gen_random_uuid(), repeat('e', 64), v_contact, jsonb_build_array(v_item)) ->> 'status');
+  delete from analytics.oem_web_request where shop_id = v_shop;
+  if v_txt = 'rate_limited ok 0 0 15 2 0 ok rate_limited ok' then v_log := v_log || E'T7b PASS เพดานรายวัน\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T7b FAIL %s\n', v_txt); end if;
 
   -- T8 submit: บันทึก + ราคาคิดใหม่ฝั่ง DB · กดซ้ำ = 1 แถว ยอดเดิมแม้ราคาเปลี่ยน
@@ -343,15 +357,21 @@ begin
   delete from analytics.worker_rate_limit where key like 'oemw:%';
   for v_i in 1..5 loop v_r := analytics.oem_web_request_submit(v_shop, v_key, v_ip, v_contact, jsonb_build_array(v_item)); end loop;
   v_txt := (v_r ->> 'status') || ' ' || (analytics.oem_web_request_submit(v_shop, v_key, v_ip, v_contact, jsonb_build_array(v_item)) ->> 'status');
+  -- ร่าง A → ร่าง B ทับได้ · B ออกแล้ว → C ทับไม่ได้
   v_bad := to_jsonb(analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base))));
   perform analytics.oem_web_request_update(v_shop, v_id, null, (v_bad #>> '{}')::uuid);
+  v_bad := to_jsonb(analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base))));
+  perform analytics.oem_web_request_update(v_shop, v_id, null, (v_bad #>> '{}')::uuid);
+  select (quote_id = (v_bad #>> '{}')::uuid)::text into v_fail_txt from analytics.oem_web_request where id = v_id;
+  v_txt := v_txt || ' ' || v_fail_txt;
+  update analytics.oem_quote set status = 'quoted' where id = (v_bad #>> '{}')::uuid;
   perform analytics.oem_web_request_update(v_shop, v_id, null, (v_bad #>> '{}')::uuid);
   begin
     perform analytics.oem_web_request_update(v_shop, v_id, null, analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base))));
     v_txt := v_txt || ' overwritten';
   exception when others then v_txt := v_txt || ' ' || sqlstate; end;
-  if v_txt = 'ok rate_limited 22023' and exists (select 1 from analytics.oem_web_request where id = v_id and quote_id = (v_bad #>> '{}')::uuid)
-  then v_log := v_log || E'T12b PASS จำกัดส่งซ้ำ + ห้ามทับใบ\n';
+  if v_txt = 'ok rate_limited true 22023' and exists (select 1 from analytics.oem_web_request where id = v_id and quote_id = (v_bad #>> '{}')::uuid)
+  then v_log := v_log || E'T12b PASS จำกัดส่งซ้ำ + ทับได้เฉพาะใบร่าง\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T12b FAIL %s\n', v_txt); end if;
 
   -- T13 ช่องตั้งค่า: tiers ผิดทุกแบบต้องถูกปฏิเสธ (22023) · ค่าเดิมไม่เปลี่ยน · oem_setting_upsert เดิมไม่ล้างค่า web
@@ -440,7 +460,7 @@ begin
       'select analytics.oem_web_request_mark(null,null)',
       'select analytics.oem_web_request_update(null,null)',
       'select analytics.oem_web_request_claim(null)',
-      'select analytics.oem_web_photo_take(null,null)',
+      'select analytics.oem_web_photo_take(null,null,null)',
       'select analytics.oem_web_request_delete(null,null)',
       'select analytics.oem_setting_set_web(null,null,null)',
       'select analytics.oem_web_price_items(null,null)'] loop

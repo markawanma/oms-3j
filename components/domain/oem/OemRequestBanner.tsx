@@ -1,6 +1,6 @@
 // OemRequestBanner — แถบบนหน้าคิดราคาเมื่อเปิดจากคำขอหน้าเว็บ
 import Link from "next/link";
-import { requestItemHasGems, type OemRequestDetail } from "@/lib/oem-estimate/admin-types";
+import { OEM_REQUEST_DELETING_TH, OEM_WEB_MARGIN_NOTE_TH, priceNoteLines, requestItemHasGems, type OemRequestDetail } from "@/lib/oem-estimate/admin-types";
 import { formatTHB } from "@/lib/format";
 import { webUnitPrice } from "@/lib/oem/requestPrefill";
 import { OemRequestItems } from "./OemRequestItems";
@@ -36,6 +36,17 @@ export function OemRequestBanner({ request }: { request: OemRequestDetail }) {
         </p>
       ))}
       <OemRequestItems items={request.items} />
+      {priceNoteLines(request.priceNote).map((line) => (
+        <p key={line} className="text-sm text-amber-900">
+          {line}
+        </p>
+      ))}
+      {prefilled > 0 && <p className="text-sm font-medium text-amber-900">{OEM_WEB_MARGIN_NOTE_TH}</p>}
+      {request.deleting && (
+        <p role="alert" className="text-sm font-semibold text-red-700">
+          {OEM_REQUEST_DELETING_TH}
+        </p>
+      )}
       {request.detail && <p className="whitespace-pre-wrap break-words text-sm text-zinc-700">รายละเอียด: {request.detail}</p>}
       <p className="text-xs text-zinc-500">
         ตรวจยอดรวมเทียบกับราคาที่ระบบคิดตอนส่งก่อนออกใบ (ต้นทุนเป็นของวันนี้)

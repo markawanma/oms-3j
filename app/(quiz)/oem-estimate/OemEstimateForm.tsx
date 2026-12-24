@@ -136,6 +136,12 @@ export function OemEstimateForm() {
     setDesigns((prev) =>
       prev.map((d, i) => (i === 0 && !d.touched ? { ...d, metal: prefill.metal ?? d.metal, kind: prefill.kind ?? d.kind } : d))
     );
+    // การ์ดเติมค่าให้แล้ว: ข้อความ "เลือกโลหะ/ประเภท" ของแบบแรกต้องหาย
+    const first = designs[0];
+    if (first && !first.touched) {
+      if (prefill.metal) clearError(designFieldId(first.key, "metal"));
+      if (prefill.kind) clearError(designFieldId(first.key, "kind"));
+    }
     setTimeout(() => headingRef.current?.focus({ preventScroll: true }), 0);
   }, [prefill]);
 
