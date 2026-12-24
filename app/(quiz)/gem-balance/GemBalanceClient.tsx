@@ -1,6 +1,7 @@
 "use client";
 // app/(quiz)/gem-balance/GemBalanceClient.tsx — คุมจอ start / form / result / cal
 // ข้อมูลเกิดอยู่ใน state ของหน้าเท่านั้น (localStorage เฉพาะเมื่อติ๊ก "จำข้อมูล") · network: โหลด chunk ตัวคำนวณ + ส่งรหัสหยาบแบบไม่ระบุตัวตน (send-result.ts)
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import { loadPerson, storePerson, toBirth, wipePerson, type Person } from "@/lib/gem-balance/saved";
@@ -12,7 +13,9 @@ import { FormScreen } from "./_screens/Form";
 import { ResultScreen } from "./_screens/Result";
 import { StartScreen } from "./_screens/Start";
 
-type View = "start" | "form" | "result" | "cal";
+const DeepScreen = dynamic(() => import("./_screens/Deep"), { ssr: false, loading: () => <EngineState failed={false} onRetry={() => {}} /> });
+
+type View = "start" | "form" | "result" | "cal" | "deep";
 
 const today = (): CalDate => {
   const t = new Date();
@@ -151,6 +154,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onSelect={setSel}
             onGoal={changeGoal}
             onCalendar={() => openCal(cur)}
+            onDeep={() => go("deep")}
             onOther={() => {
               setCur(null);
               openForm(null, true);
@@ -161,12 +165,14 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
         ) : (
           waiting
         ))}
+      {view === "deep" &&
+        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => go("result")} onCalendar={() => openCal(cur)} /> : waiting)}
       {view === "cal" &&
         (engine ? (
           <CalendarScreen engine={engine} person={cur} r={reading} cal={cal} onCal={setCal} onToday={() => {
             setCal(today());
             window.scrollTo(0, 0);
-          }} onFull={() => openForm(null)} onBack={() => go("result")} />
+          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => go("result")} />
         ) : (
           waiting
         ))}

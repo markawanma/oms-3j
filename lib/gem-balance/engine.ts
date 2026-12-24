@@ -198,13 +198,12 @@ export interface Day extends ReturnType<typeof dayInfo> {
   gemWhy?: "natal" | "stem" | "branch";
 }
 
-export function daily(natal: Reading | null, y: number, m: number, d: number): Day { // natal = result of read(), or null for the general calendar
-  const info = dayInfo(y, m, d), stem = EL[STEM[info.day[0]]], branch = EL[STEM[HIDDEN[info.day[1]][0]]];
-  if (!natal) return { ...info, stem, branch };
-  const z = info.day[1], p = natal.pillars;
+// คะแนนของเสาใดเสาหนึ่ง (วัน เดือน ปี หรือวัยจร) เทียบกับดวง
+export function rate(natal: Reading, gz: string) {
+  const z = gz[1], p = natal.pillars;
   const hit = (f: (a: string, b: string) => boolean) => (["year", "day"] as const).filter((k) => f(z, p[k][1]));
   const clashes = hit(clash), combines = hit(combine);
-  const stemHelps = natal.useful.includes(stem), branchHelps = natal.useful.includes(branch);
+  const stemHelps = natal.useful.includes(EL[STEM[gz[0]]]), branchHelps = natal.useful.includes(EL[STEM[HIDDEN[z][0]]]);
   const n = Number(stemHelps) + Number(branchHelps);
   const level: DayLevel = clashes.length ? "careful" : n === 2 || (combines.length && (n === 1 || !natal.useful.length)) ? "support" : "normal";
   // Day score (GEM BALANCE rule): the label picks the band, the share of supporting elements picks the place in it.
@@ -217,14 +216,32 @@ export function daily(natal: Reading | null, y: number, m: number, d: number): D
     return most === least ? 0.5 : (most - natal.shares[e]) / (most - least);
   };
   const hid = HIDDEN[z].split("");
-  const share = (W.day[0] * helps(info.day[0]) + W.day[1] * hid.reduce((a, s, i) => a + helps(s) * SPLIT[hid.length][i], 0)) / (W.day[0] + W.day[1]);
+  const share = (W.day[0] * helps(gz[0]) + W.day[1] * hid.reduce((a, s, i) => a + helps(s) * SPLIT[hid.length][i], 0)) / (W.day[0] + W.day[1]);
   const at = Math.min(1, Math.max(0, share + 0.2 * combines.length - 0.2 * Math.max(0, clashes.length - 1)));
   const [lo, hi] = CONFIG.dayScore[level];
   const score = Math.round(lo + (hi - lo) * at);
+  return { clash: clashes, combine: combines, stemHelps, branchHelps, level, score };
+}
+
+export function daily(natal: Reading | null, y: number, m: number, d: number): Day { // natal = result of read(), or null for the general calendar
+  const info = dayInfo(y, m, d), stem = EL[STEM[info.day[0]]], branch = EL[STEM[HIDDEN[info.day[1]][0]]];
+  if (!natal) return { ...info, stem, branch };
+  const { clash: clashes, combine: combines, stemHelps, branchHelps, level, score } = rate(natal, info.day);
   const role = (EL.indexOf(stem) - EL.indexOf(natal.dayMaster.element) + 5) % 5; // same numbering as GOAL
   // The day may only reorder gems that already suit the natal chart.
   const ok = natal.gems.filter((g) => RANK[g.status] <= 1);
   const pick = ok.find((g) => g.element === stem) || ok.find((g) => g.element === branch);
   return { ...info, stem, branch, clash: clashes, combine: combines, stemHelps, branchHelps, level, score, role,
     gem: (pick || ok[0]).id, gemWhy: !pick ? "natal" : pick.element === stem ? "stem" : "branch" };
+}
+
+// วัยจร 10 ปี (大運) ตามปฏิทินของ lunar-javascript · ไม่ทราบเวลาเกิด = ใช้เที่ยง (ปีเริ่มอาจคลาดได้)
+export function luckPillars(b: Birth): { from: number; to: number; gz: string }[] {
+  const tz = b.tz === undefined ? 7 : b.tz;
+  const wall = Date.UTC(b.y, b.m - 1, b.d, b.hh ?? 12, b.hh === undefined || b.hh === null ? 0 : b.mm || 0);
+  return eightChar(wall + (8 - tz) * 60 * MIN)
+    .getYun(b.sex === "female" ? 0 : 1)
+    .getDaYun()
+    .filter((x) => x.getGanZhi())
+    .map((x) => ({ from: x.getStartYear(), to: x.getStartYear() + 9, gz: x.getGanZhi() }));
 }
