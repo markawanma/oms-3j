@@ -1,6 +1,7 @@
-// lib/oem-estimate/notify.ts — แจ้งร้านทางอีเมลเมื่อมีคำขอใหม่ (Resend · plain text)
-// 🔴 เนื้อเมลมี PII ของลูกค้า: ห้าม log เนื้อเมล/ผู้รับ/response body · log เฉพาะ status
-// Idempotency-Key = request id และเนื้อเมลสร้างจากแถวที่บันทึกเท่านั้น ⇒ กดซ้ำได้ payload เดิม Resend ไม่ส่งสองฉบับ
+// lib/oem-estimate/notify.ts — แจ้งร้านทาง LINE เมื่อมีคำขอใหม่ (Messaging API push จาก LINE OA ของร้าน)
+// 🔴 ข้อความมี PII ของลูกค้า: ห้าม log ข้อความ/ผู้รับ/response body · log เฉพาะ status
+// X-Line-Retry-Key = request id (uuid) ⇒ ยิงซ้ำ LINE ไม่ส่งสองรอบ (ตอบ 409)
+// push นับโควตาข้อความของ OA ต่อผู้รับ (ส่งเข้ากลุ่ม = นับตามจำนวนคนในกลุ่ม)
 import "server-only";
 import { VAT_INCLUDED_NOTE } from "./copy";
 import { stripInvisibleText } from "@/lib/text/invisible";
@@ -19,9 +20,10 @@ export interface NotifyRecord {
 
 export type EmailStatus = "sent" | "skipped" | "failed";
 
-const RESEND_URL = "https://api.resend.com/emails";
-const FROM = "onboarding@resend.dev";
+const LINE_PUSH_URL = "https://api.line.me/v2/bot/message/push";
 const TIMEOUT_MS = 5000;
+const MAX_TEXT = 5000; // เพดานข้อความ text ของ LINE
+const ADMIN_URL = "https://app.3jthailand.com/oem/requests";
 
 const thb = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? `${v.toLocaleString("th-TH")} บาท` : "ยังไม่มีราคา");
 
@@ -72,17 +74,20 @@ export function buildNotifyText(r: NotifyRecord): { subject: string; text: strin
 }
 
 export async function notifyNewRequest(record: NotifyRecord): Promise<EmailStatus> {
-  const key = process.env.RESEND_API_KEY?.trim();
-  const to = process.env.OEM_REQUEST_NOTIFY_TO?.trim();
-  if (!key || !to) return "skipped";
+  const token = process.env.LINE_CHANNEL_ACCESS_TOKEN?.trim();
+  const to = process.env.OEM_REQUEST_LINE_TO?.trim();
+  if (!token || !to) return "skipped";
+  const { subject, text } = buildNotifyText(record);
+  // ลิงก์หลังบ้านอยู่บรรทัดบน — ข้อความยาวถูกตัดท้ายก็ยังกดเข้าไปดูเต็มได้
+  const message = `${subject}\nดูในหลังบ้าน: ${ADMIN_URL}\n\n${text}`.slice(0, MAX_TEXT);
   try {
-    const res = await fetch(RESEND_URL, {
+    const res = await fetch(LINE_PUSH_URL, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": record.id },
-      body: JSON.stringify({ from: FROM, to: [to], ...buildNotifyText(record) }),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Line-Retry-Key": record.id },
+      body: JSON.stringify({ to, messages: [{ type: "text", text: message }] }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (res.ok) return "sent";
+    if (res.ok || res.status === 409) return "sent";
     console.error("oem-estimate notify failed", { status: res.status });
     return "failed";
   } catch {

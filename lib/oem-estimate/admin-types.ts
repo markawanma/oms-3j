@@ -9,10 +9,10 @@ export const OEM_REQUEST_STATUS_TH: Record<OemRequestStatus, string> = { new: "�
 
 export type OemRequestEmailStatus = "pending" | "sent" | "skipped" | "failed";
 export const OEM_REQUEST_EMAIL_TH: Record<OemRequestEmailStatus, string> = {
-  pending: "อีเมลแจ้งร้าน: รอส่ง",
-  sent: "อีเมลแจ้งร้าน: ส่งแล้ว",
-  skipped: "อีเมลแจ้งร้าน: ไม่ได้ตั้งค่า",
-  failed: "อีเมลแจ้งร้าน: ส่งไม่สำเร็จ",
+  pending: "แจ้งเตือน LINE: รอส่ง",
+  sent: "แจ้งเตือน LINE: ส่งแล้ว",
+  skipped: "แจ้งเตือน LINE: ไม่ได้ตั้งค่า",
+  failed: "แจ้งเตือน LINE: ส่งไม่สำเร็จ",
 };
 
 export const OEM_REQUEST_LIST_LIMIT = 100;

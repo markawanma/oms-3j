@@ -10,8 +10,8 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubEnv("RESEND_API_KEY", "test-key");
-  vi.stubEnv("OEM_REQUEST_NOTIFY_TO", "owner@example.test");
+  vi.stubEnv("LINE_CHANNEL_ACCESS_TOKEN", "test-token");
+  vi.stubEnv("OEM_REQUEST_LINE_TO", "test-recipient");
   vi.spyOn(console, "error").mockImplementation(() => {});
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 200 });
 });
@@ -22,30 +22,36 @@ afterEach(() => {
 });
 
 describe("notifyNewRequest", () => {
-  it.each(["RESEND_API_KEY", "OEM_REQUEST_NOTIFY_TO"])("ไม่มี %s = skipped ไม่ยิง", async (name) => {
+  it.each(["LINE_CHANNEL_ACCESS_TOKEN", "OEM_REQUEST_LINE_TO"])("ไม่มี %s = skipped ไม่ยิง", async (name) => {
     vi.stubEnv(name, "");
     await expect(notifyNewRequest(record)).resolves.toBe("skipped");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("ส่ง plain text พร้อม Idempotency-Key = request id และมี timeout", async () => {
+  it("ส่ง plain text พร้อม X-Line-Retry-Key = request id และมี timeout", async () => {
     await expect(notifyNewRequest(record)).resolves.toBe("sent");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://api.resend.com/emails");
-    expect(init.headers).toMatchObject({ Authorization: "Bearer test-key", "Idempotency-Key": "req-1" });
+    expect(url).toBe("https://api.line.me/v2/bot/message/push");
+    expect(init.headers).toMatchObject({ Authorization: "Bearer test-token", "X-Line-Retry-Key": "req-1" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ from: "onboarding@resend.dev", to: ["owner@example.test"] });
-    expect(body.html).toBeUndefined();
-    expect(body.text).toContain("ไม่ทราบน้ำหนัก");
+    expect(body).toMatchObject({ to: "test-recipient", messages: [{ type: "text" }] });
+    expect(body.messages[0].text).toContain("ไม่ทราบน้ำหนัก");
+    expect(body.messages[0].text).toContain("https://app.3jthailand.com/oem/requests");
   });
 
-  it("Resend ตอบ error / network ล่ม = failed ไม่ throw และ log ไม่มี PII", async () => {
+  it("LINE ตอบ error / network ล่ม = failed ไม่ throw และ log ไม่มี PII", async () => {
     fetchMock.mockResolvedValueOnce({ ok: false, status: 500 });
     await expect(notifyNewRequest(record)).resolves.toBe("failed");
     fetchMock.mockRejectedValueOnce(new Error(`boom ${record.phone}`));
     await expect(notifyNewRequest(record)).resolves.toBe("failed");
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(record.phone);
+  });
+
+  it("409 (retry key ซ้ำ) = ส่งไปแล้ว · ข้อความยาวถูกตัดที่ 5000", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 409 });
+    await expect(notifyNewRequest({ ...record, detail: "x".repeat(9000) })).resolves.toBe("sent");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).messages[0].text).toHaveLength(5000);
   });
 
   it("detail ของลูกค้า: ทุกบรรทัดขึ้นต้น \"> \" และตัด bidi/ล่องหน", () => {
@@ -65,7 +71,7 @@ describe("notifyNewRequest", () => {
     for (const part of ["เงิน 925", "10 คู่", "2 กรัม/ข้าง", "มีพลอยฝัง (ราคาไม่รวมพลอยและค่าฝัง)"]) expect(text).toContain(part);
   });
 
-  it("เนื้อเมลคงที่สำหรับแถวเดิม (ใช้กับ Idempotency-Key)", () => {
+  it("ข้อความคงที่สำหรับแถวเดิม (ใช้กับ retry key)", () => {
     expect(buildNotifyText(record)).toEqual(buildNotifyText({ ...record }));
   });
 });
