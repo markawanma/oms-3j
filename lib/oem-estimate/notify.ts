@@ -2,6 +2,8 @@
 // 🔴 เนื้อเมลมี PII ของลูกค้า: ห้าม log เนื้อเมล/ผู้รับ/response body · log เฉพาะ status
 // Idempotency-Key = request id และเนื้อเมลสร้างจากแถวที่บันทึกเท่านั้น ⇒ กดซ้ำได้ payload เดิม Resend ไม่ส่งสองฉบับ
 import "server-only";
+import { VAT_INCLUDED_NOTE } from "./copy";
+import { stripInvisibleText } from "@/lib/text/invisible";
 
 export interface NotifyRecord {
   id: string;
@@ -22,6 +24,13 @@ const FROM = "onboarding@resend.dev";
 const TIMEOUT_MS = 5000;
 
 const thb = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? `${v.toLocaleString("th-TH")} บาท` : "ยังไม่มีราคา");
+
+// ข้อความจากลูกค้า: ตัด bidi/ล่องหน และขึ้นต้นทุกบรรทัดด้วย "> " — ปลอมเป็นบรรทัดของระบบ (ยอดเงิน ฯลฯ) ไม่ได้
+const quote = (s: string) =>
+  s
+    .split(/\r\n|[\r\n\u000B\u000C\u0085\u2028\u2029]/)
+    .map((line) => `> ${stripInvisibleText(line)}`)
+    .join("\n");
 
 function itemLine(raw: unknown, i: number): string {
   const it = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
@@ -51,12 +60,13 @@ export function buildNotifyText(r: NotifyRecord): { subject: string; text: strin
       `อีเมล: ${r.email ?? "-"}`,
       "",
       "รายละเอียด:",
-      r.detail ?? "-",
+      quote(r.detail ?? "-"),
       "",
       "แบบที่ขอ:",
       ...items.map(itemLine),
       "",
-      `ราคาประมาณรวมที่ลูกค้าเห็น: ${thb(r.totalThb)}`,
+      `ราคาประมาณรวมที่ระบบคิดตอนส่ง: ${thb(r.totalThb)}`,
+      ...(items.some((it) => typeof (it as { estimateThb?: unknown } | null)?.estimateThb === "number") ? [`ราคาข้างต้น${VAT_INCLUDED_NOTE}`] : []),
     ].join("\n"),
   };
 }

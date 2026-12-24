@@ -46,13 +46,15 @@ const saved = (patch: Record<string, unknown> = {}) => ({
 });
 const calls = (name: string) => rpc.mock.calls.filter((c) => c[0] === name).map((c) => c[1]);
 let submitResult = saved();
+let quota = 3;
 
 beforeEach(() => {
   vi.stubEnv("DEV_SHOP_ID", "shop-1");
   vi.spyOn(console, "error").mockImplementation(() => {});
   submitResult = saved();
+  quota = 3;
   afterTasks.length = 0;
-  rpc.mockReset().mockImplementation(async (name: string) => (name === "oem_web_request_submit" ? submitResult : { data: null, error: null }));
+  rpc.mockReset().mockImplementation(async (name: string) => (name === "oem_web_request_submit" ? submitResult : { data: name === "oem_web_photo_take" ? quota : null, error: null }));
   upload.mockReset().mockResolvedValue({ error: null });
   notify.mockReset().mockResolvedValue("sent");
 });
@@ -64,10 +66,10 @@ afterEach(() => {
 describe("POST /api/oem-estimate/submit", () => {
   it("ลบคำขอหมดอายุหลังตอบลูกค้า · ล้มแล้วไม่โยน · ส่งไม่สำเร็จ = ไม่เก็บกวาด", async () => {
     expect((await POST(await req())).status).toBe(200);
-    expect(calls("oem_web_request_expired")).toEqual([]);
+    expect(calls("oem_web_request_claim")).toEqual([]);
     rpc.mockResolvedValue({ data: null, error: { code: "boom" } });
     await expect(afterTasks[0]()).resolves.toBeUndefined();
-    expect(calls("oem_web_request_expired")).toHaveLength(1);
+    expect(calls("oem_web_request_claim")).toHaveLength(1);
     afterTasks.length = 0;
     expect((await POST(await req())).status).toBe(500);
     expect(afterTasks).toHaveLength(0);
@@ -82,6 +84,23 @@ describe("POST /api/oem-estimate/submit", () => {
     expect(upload.mock.invocationCallOrder[1]).toBeLessThan(notify.mock.invocationCallOrder[0]);
     expect(upload.mock.calls.map((c) => c[0])).toEqual(["shop-1/req-1/1.jpg", "shop-1/req-1/2.jpg"]);
     expect(calls("oem_web_request_mark").map((a) => a.p_email_status)).toEqual([null, "sent"]);
+  });
+
+  it("โควตารูปรายวันหมด/เหลือไม่ครบ: คำขอยังสำเร็จ เก็บเท่าที่ได้", async () => {
+    quota = 1;
+    expect(await (await POST(await req({ photos: [JPEG, JPEG] }))).json()).toEqual({ ok: true, totalThb: null, photosSaved: 1 });
+    quota = 0;
+    upload.mockClear();
+    expect(await (await POST(await req({ photos: [JPEG] }))).json()).toEqual({ ok: true, totalThb: null, photosSaved: 0 });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("มิติรูปเกินเพดาน = ปฏิเสธ ไม่แตะ DB · ขอบ 1608 รับ", async () => {
+    // byte 7-8 = สูง, 9-10 = กว้าง ของ SOF0 ใน fixture
+    const sized = (px: number) => Uint8Array.from(JPEG, (b, i) => (i === 9 ? px >> 8 : i === 10 ? px & 0xff : b));
+    expect((await POST(await req({ photos: [sized(1609)] }))).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+    expect((await POST(await req({ photos: [sized(1608)] }))).status).toBe(200);
   });
 
   it("รูปและเมลล้ม: คำขอยังสำเร็จ", async () => {

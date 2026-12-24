@@ -2,11 +2,11 @@
 // ด่าน: same-origin → body <= 4 MB → multipart → honeypot → schema strict → รูป (magic bytes + ตัด metadata) → RPC บันทึก → รูป/อีเมล
 import { after, type NextRequest, type NextResponse } from "next/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { MAX_BYTES } from "@/lib/images/constants";
-import { cleanJpegForStorage, looksLikeJpeg } from "@/lib/images/server";
+import { JOB_PHOTO_DIM_SLACK_PX, MAX_BYTES } from "@/lib/images/constants";
+import { cleanJpegForStorage, extractJpegDimensions, looksLikeJpeg } from "@/lib/images/server";
 import { purgeExpiredOemRequests } from "@/lib/oem-estimate/purge";
 import { failure, isSameOrigin, readBodyLimited, requestIpHash, respond } from "@/lib/oem-estimate/http";
-import { MAX_PHOTOS, SUBMIT_MAX_BODY_BYTES, parseClientKey, parseSubmitPayload, type SubmitResponse } from "@/lib/oem-estimate/schema";
+import { MAX_PHOTOS, PHOTO_MAX_PX, SUBMIT_MAX_BODY_BYTES, parseClientKey, parseSubmitPayload, type SubmitResponse } from "@/lib/oem-estimate/schema";
 import { submitRequest } from "@/lib/oem-estimate/server";
 
 export const maxDuration = 60;
@@ -60,6 +60,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!looksLikeJpeg(bytes)) return failure("invalid_photo");
     const clean = cleanJpegForStorage(bytes, MAX_BYTES);
     if (!clean.ok) return failure(clean.reason === "too_large" ? "photo_too_large" : "invalid_photo");
+    // ไฟล์เล็กแต่ประกาศมิติมหาศาล = ระเบิดหน่วยความจำของคนเปิดดู
+    const dims = extractJpegDimensions(clean.bytes);
+    if (!dims || Math.max(dims.width, dims.height) > PHOTO_MAX_PX + JOB_PHOTO_DIM_SLACK_PX) return failure("invalid_photo");
     photos.push(clean.bytes);
   }
 

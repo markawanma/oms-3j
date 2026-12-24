@@ -9,6 +9,8 @@ export const PLATINGS = ["ทอง", "โรเดียม", "พิงค์�
 
 export const MAX_ITEMS = 5;
 export const MAX_PHOTOS = 3;
+/** ด้านยาวของรูปแนบ: ฟอร์มย่อเหลือเท่านี้ · server รับเกินได้เท่า JOB_PHOTO_DIM_SLACK_PX (ปัดเศษของ encoder) */
+export const PHOTO_MAX_PX = 1600;
 export const PRICE_MAX_BODY_BYTES = 8 * 1024;
 export const SUBMIT_MAX_BODY_BYTES = 4 * 1024 * 1024;
 export const NAME_MAX = 80;

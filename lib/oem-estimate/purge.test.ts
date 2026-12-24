@@ -13,14 +13,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   remove.mockImplementation(async () => (calls.push("remove"), { error: null }));
-  rpc.mockImplementation(async (name: string) => (calls.push(name), { data: name.endsWith("expired") ? ["a", "b"] : 2, error: null }));
+  rpc.mockImplementation(async (name: string) => (calls.push(name), { data: name.endsWith("claim") ? ["a", "b"] : 2, error: null }));
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("purgeExpiredOemRequests", () => {
-  it("ลบรูปผ่าน Storage ก่อนลบแถว และให้ DB ลบเฉพาะที่หมดอายุ", async () => {
+  it("จองก่อน → ลบรูป → ลบแถว เฉพาะที่หมดอายุ", async () => {
     await purgeExpiredOemRequests("s");
-    expect(calls).toEqual(["oem_web_request_expired", "remove", "oem_web_request_delete"]);
+    expect(calls).toEqual(["oem_web_request_claim", "remove", "oem_web_request_delete"]);
     expect(from).toHaveBeenCalledWith(PHOTO_BUCKET);
     expect(remove).toHaveBeenCalledWith(["s/a/1.jpg", "s/a/2.jpg", "s/a/3.jpg", "s/b/1.jpg", "s/b/2.jpg", "s/b/3.jpg"]);
     expect(rpc).toHaveBeenLastCalledWith("oem_web_request_delete", { p_shop_id: "s", p_ids: ["a", "b"], p_expired_only: true });
@@ -35,7 +35,7 @@ describe("purgeExpiredOemRequests", () => {
   it("ลบรูปไม่สำเร็จ = ไม่ลบแถว และไม่โยน error", async () => {
     remove.mockResolvedValue({ error: { message: "down" } });
     await expect(purgeExpiredOemRequests("s")).resolves.toBeUndefined();
-    expect(calls).toEqual(["oem_web_request_expired"]);
+    expect(calls).toEqual(["oem_web_request_claim"]);
   });
 
   it("DB ล่ม/ยังไม่ apply หรือ client โยน = ไม่โยนต่อ", async () => {
@@ -48,7 +48,7 @@ describe("purgeExpiredOemRequests", () => {
 
 describe("deleteOemRequests", () => {
   it("DB ลบแถวล้ม = โยน error ให้ผู้เรียก", async () => {
-    rpc.mockResolvedValue({ data: null, error: { code: "x" } });
-    await expect(deleteOemRequests("s", ["a"], false)).rejects.toEqual({ code: "x" });
+    rpc.mockResolvedValueOnce({ data: ["a"], error: null }).mockResolvedValueOnce({ data: null, error: { code: "x" } });
+    await expect(deleteOemRequests("s", "a")).rejects.toEqual({ code: "x" });
   });
 });

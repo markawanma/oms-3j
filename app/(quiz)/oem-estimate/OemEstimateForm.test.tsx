@@ -88,6 +88,7 @@ describe("OemEstimateForm", () => {
     await screen.findByText("1,234");
     expect(screen.getByText("ยังไม่รวมพลอยและค่าฝัง")).toBeTruthy();
     expect(screen.getByText("ราคาประมาณ ไม่ใช่ใบเสนอราคา")).toBeTruthy();
+    expect(screen.getByText("รวม VAT แล้ว")).toBeTruthy();
     type("จำนวน (ชิ้น)", "9");
     expect(screen.queryByText("1,234")).toBeNull();
     expect(screen.getByText("ข้อมูลเปลี่ยนแล้ว กดคิดราคาอีกครั้ง")).toBeTruthy();

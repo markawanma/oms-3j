@@ -126,17 +126,47 @@ begin
   select price_note into v_fail_txt from analytics.oem_web_request where id = (v_r ->> 'id')::uuid;
   v_txt := v_txt || coalesce(v_r ->> 'total_thb', 'none') || '/' || v_fail_txt || ' ';
   perform analytics.oem_setting_set_web(v_shop, v_tiers, true);
-  -- ยอดเว็บต่ำกว่าขั้นต่ำมูลค่างาน แต่ราคา engine สูงกว่า: ขั้นต่ำ = กึ่งกลางระหว่างสองยอด
+  -- มูลค่างานขั้นต่ำตัดสินจากยอดค่าหยาบ (qty = minQty 50 ของขั้น ไม่ใช่ 100 ที่กรอก)
   v_raw := (v_metal_pp + 5 * 80) * 100;
-  v_pp := (analytics.oem_price_calc(v_shop, v_base || '{"margin_pct":0.9}') #>> '{breakdown,quote_total}')::numeric;
-  update analytics.oem_setting set min_job_value_thb = round((v_raw + v_pp) / 2, 2), margin_target_pct = 0.9,
-         margin_discount_cap_pct = 0.9 where shop_id = v_shop;
+  v_pp := ((analytics.oem_price_calc(v_shop, v_base || '{"qty":50,"polish_tier":"ละเอียด"}') #>> '{breakdown,metal,per_piece}')::numeric + 5 * 80) * 50;
+  update analytics.oem_setting set min_job_value_thb = round(v_pp + 1, 2) where shop_id = v_shop;
   v_r := analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_item));
   select price_note into v_fail_txt from analytics.oem_web_request where id = (v_r ->> 'id')::uuid;
-  v_txt := v_txt || case when v_pp > v_raw then 'engine-higher ' else 'fixture-bad ' end || coalesce(v_fail_txt, '-') || ' ';
-  update analytics.oem_setting set min_job_value_thb = 100, margin_target_pct = 0.3, margin_discount_cap_pct = 0.25 where shop_id = v_shop;
-  if v_txt = 'none/1:below_floor engine-higher 1:floor_job_value ' then v_log := v_log || E'T5b PASS ต่ำกว่าทุน/ขั้นต่ำมูลค่างาน\n';
+  v_txt := v_txt || case when v_raw > v_pp + 1 then 'exact-higher ' else 'fixture-bad ' end || coalesce(v_fail_txt, '-') || ' ';
+  update analytics.oem_setting set min_job_value_thb = round(v_pp - 1, 2) where shop_id = v_shop;
+  v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item));
+  v_txt := v_txt || (v_r ->> 'total_thb' is not null)::text;
+  update analytics.oem_setting set min_job_value_thb = 100 where shop_id = v_shop;
+  if v_txt = 'none/1:below_floor exact-higher 1:floor_job_value true' then v_log := v_log || E'T5b PASS ต่ำกว่าทุน/ขั้นต่ำมูลค่างาน\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T5b FAIL %s\n', v_txt); end if;
+
+  -- T5d oracle: มี/ไม่มีราคา ต้องไม่ขึ้นกับระดับขัด การชุบ จำนวนจริงในขั้นเดียวกัน หรือน้ำหนักในช่วง 0.5 ก. เดียวกัน
+  delete from analytics.worker_rate_limit where key like 'oemw:%';
+  update analytics.oem_cost_rate set value = case scope when 'ละเอียด' then 5 else 500 end
+   where shop_id = v_shop and rate_key = 'polish_pieces_per_day';
+  v_txt := ''; v_n := 0; v_n2 := 0;
+  foreach v_pp in array array[0.01, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50, 100, 500]::numeric[] loop
+    perform analytics.oem_setting_set_web(v_shop, jsonb_build_array(jsonb_build_object('minQty', 10, 'makingThbPerGram', v_pp)), true);
+    select count(distinct (analytics.oem_web_price_items(v_shop, jsonb_build_array(
+             v_item || jsonb_build_object('qty', q, 'weightG', w, 'polish', po, 'plating', pl))) #>> '{items,0,estimate}') is not null),
+           bool_or((analytics.oem_web_price_items(v_shop, jsonb_build_array(
+             v_item || jsonb_build_object('qty', q, 'weightG', w, 'polish', po, 'plating', pl))) #>> '{items,0,estimate}') is not null)::int
+      into v_n, v_i
+      from unnest(array[10, 11, 137]) q, unnest(array[5, 5.01, 5.49]::numeric[]) w,
+           unnest(array['เรียบ', 'ปานกลาง', 'ละเอียด']) po, unnest(array[null, 'ทอง']) pl;
+    if v_n <> 1 then v_txt := v_txt || 'differs@' || v_pp || ' '; end if;
+    v_n2 := v_n2 + v_i;
+  end loop;
+  if (analytics.oem_price_calc(v_shop, v_base || '{"polish_tier":"ละเอียด","margin_pct":0.2}') #>> '{breakdown,quote_total}')::numeric
+     <= (analytics.oem_price_calc(v_shop, v_base || '{"margin_pct":0.2}') #>> '{breakdown,quote_total}')::numeric then
+    v_txt := v_txt || 'fixture-polish-flat ';
+  end if;
+  update analytics.oem_cost_rate set value = 50 where shop_id = v_shop and rate_key = 'polish_pieces_per_day';
+  perform analytics.oem_setting_set_web(v_shop, v_tiers, true);
+  if v_txt = '' and v_n2 between 1 and 15
+     and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item || '{"weightG":0.49}')) ->> 'total_thb' is null
+  then v_log := v_log || E'T5d PASS ไม่มี oracle จากการมี/ไม่มีราคา\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T5d FAIL shown=%s %s\n', v_n2, v_txt); end if;
 
   v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item || '{"plating":"ทอง"}'));
   v_pp := (analytics.oem_price_calc(v_shop, v_base || '{"plating_type":"ทอง"}') #>> '{breakdown,quote_total}')::numeric
@@ -230,6 +260,21 @@ begin
   then v_log := v_log || E'T7 PASS rate limit price\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T7 FAIL %s %s shop=%s %s\n', v_r, v_r2, v_n, v_bad); end if;
 
+  -- T7b เพดานรายวัน: ประเมินราคา 150/IP (คนละหน้าต่าง 10 นาที) · รูป 150/ร้าน ให้เท่าที่เหลือ
+  delete from analytics.worker_rate_limit where key like 'oemw:%';
+  v_txt := '';
+  for v_i in 1..150 loop
+    perform analytics.oem_web_estimate(v_shop, v_ip, '[]');
+    delete from analytics.worker_rate_limit where key like 'oemw:p:%';
+  end loop;
+  v_txt := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item)) ->> 'status'
+           || ' ' || (analytics.oem_web_estimate(v_shop, repeat('e', 64), jsonb_build_array(v_item)) ->> 'status');
+  for v_i in 1..49 loop perform analytics.oem_web_photo_take(v_shop, 3); end loop;
+  v_txt := v_txt || ' ' || analytics.oem_web_photo_take(v_shop, 2) || ' ' || analytics.oem_web_photo_take(v_shop, 3)
+           || ' ' || analytics.oem_web_photo_take(v_shop, 3) || ' ' || analytics.oem_web_photo_take(v_shop, -5);
+  if v_txt = 'rate_limited ok 2 1 0 0' then v_log := v_log || E'T7b PASS เพดานรายวัน\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T7b FAIL %s\n', v_txt); end if;
+
   -- T8 submit: บันทึก + ราคาคิดใหม่ฝั่ง DB · กดซ้ำ = 1 แถว ยอดเดิมแม้ราคาเปลี่ยน
   delete from analytics.worker_rate_limit where key like 'oemw:%';
   v_r := analytics.oem_web_request_submit(v_shop, v_key, v_ip, v_contact, jsonb_build_array(v_item));
@@ -294,6 +339,21 @@ begin
   if v_n2 = 0 and v_txt = 'closed' then v_log := v_log || E'T12 PASS update\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T12 FAIL %s %s\n', v_n2, v_txt); end if;
 
+  -- T12b ส่ง clientKey เดิมซ้ำเกิน 5 ครั้ง/10 นาที = rate_limited · ใบที่ผูกแล้วถูกเขียนทับไม่ได้
+  delete from analytics.worker_rate_limit where key like 'oemw:%';
+  for v_i in 1..5 loop v_r := analytics.oem_web_request_submit(v_shop, v_key, v_ip, v_contact, jsonb_build_array(v_item)); end loop;
+  v_txt := (v_r ->> 'status') || ' ' || (analytics.oem_web_request_submit(v_shop, v_key, v_ip, v_contact, jsonb_build_array(v_item)) ->> 'status');
+  v_bad := to_jsonb(analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base))));
+  perform analytics.oem_web_request_update(v_shop, v_id, null, (v_bad #>> '{}')::uuid);
+  perform analytics.oem_web_request_update(v_shop, v_id, null, (v_bad #>> '{}')::uuid);
+  begin
+    perform analytics.oem_web_request_update(v_shop, v_id, null, analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base))));
+    v_txt := v_txt || ' overwritten';
+  exception when others then v_txt := v_txt || ' ' || sqlstate; end;
+  if v_txt = 'ok rate_limited 22023' and exists (select 1 from analytics.oem_web_request where id = v_id and quote_id = (v_bad #>> '{}')::uuid)
+  then v_log := v_log || E'T12b PASS จำกัดส่งซ้ำ + ห้ามทับใบ\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T12b FAIL %s\n', v_txt); end if;
+
   -- T13 ช่องตั้งค่า: tiers ผิดทุกแบบต้องถูกปฏิเสธ (22023) · ค่าเดิมไม่เปลี่ยน · oem_setting_upsert เดิมไม่ล้างค่า web
   v_n2 := 0; v_txt := '';
   for v_bad in
@@ -325,19 +385,26 @@ begin
     from unnest(array[181, 179, 0]) d;
   select jsonb_agg(id) into v_r from analytics.oem_web_request where shop_id = v_shop and name = 'ret-181';
   select array_agg(id) into v_ids from analytics.oem_web_request where shop_id = v_shop;
-  v_r2 := analytics.oem_web_request_expired(v_shop);
+  -- ยังไม่จอง = ลบไม่ได้
+  v_txt := analytics.oem_web_request_delete(v_shop, v_ids, false)::text;
+  v_r2 := analytics.oem_web_request_claim(v_shop);
+  begin
+    perform analytics.oem_web_request_update(v_shop, (v_r ->> 0)::uuid, null, analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base))));
+    v_txt := v_txt || ' linked';
+  exception when others then v_txt := v_txt || ' ' || sqlstate; end;
   v_n := analytics.oem_web_request_delete(gen_random_uuid(), v_ids, false);
   v_n2 := analytics.oem_web_request_delete(v_shop, v_ids);
-  v_txt := (v_r2 = v_r)::text || ' ' || v_n || ' ' || v_n2;
+  v_txt := v_txt || ' ' || (v_r2 = v_r)::text || ' ' || v_n || ' ' || v_n2;
   select string_agg(name, ',' order by name) into v_fail_txt from analytics.oem_web_request where shop_id = v_shop;
-  v_txt := v_txt || ' ' || v_fail_txt || ' ' || analytics.oem_web_request_expired(v_shop)::text;
+  v_txt := v_txt || ' ' || v_fail_txt || ' ' || analytics.oem_web_request_claim(v_shop)::text;
+  perform analytics.oem_web_request_claim(v_shop, t.id) from analytics.oem_web_request t where t.shop_id = v_shop;
   begin
     perform set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}', true);
     perform analytics.oem_web_request_delete(v_shop, v_ids, false); v_txt := v_txt || ' staff-deleted';
   exception when others then v_txt := v_txt || ' ' || sqlstate; end;
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   v_n := analytics.oem_web_request_delete(v_shop, v_ids, false);
-  if v_txt = 'true 0 1 ret-0,ret-179 [] 42501' and v_n = 2 then v_log := v_log || E'T17 PASS retention + ลบรายตัว\n';
+  if v_txt = '0 22023 true 0 1 ret-0,ret-179 [] 42501' and v_n = 2 then v_log := v_log || E'T17 PASS retention + ลบรายตัว\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T17 FAIL %s %s\n', v_txt, v_n); end if;
 
   -- T17b แถวเก่าที่ผูกใบเสนอราคาแล้ว: ไม่ถูกลบตามอายุ · ลบรายตัวตามคำขอได้และใบยังอยู่
@@ -345,10 +412,11 @@ begin
   insert into analytics.oem_web_request (shop_id, client_key, name, phone, items, created_at, quote_id)
   values (v_shop, gen_random_uuid(), 'quoted', '000-000-0000', '[]', now() - interval '400 days', v_key)
   returning id into v_id;
-  v_txt := analytics.oem_web_request_expired(v_shop)::text || ' ' || analytics.oem_web_request_delete(v_shop, array[v_id])
+  v_txt := analytics.oem_web_request_claim(v_shop)::text || ' ' || jsonb_array_length(analytics.oem_web_request_claim(v_shop, v_id))
+           || ' ' || analytics.oem_web_request_delete(v_shop, array[v_id])
            || ' ' || analytics.oem_web_request_delete(v_shop, array[v_id], false)
            || ' ' || (select count(*) from analytics.oem_quote where id = v_key);
-  if v_txt = '[] 0 1 1' then v_log := v_log || E'T17b PASS ใบผูกแล้วไม่ถูกลบตามอายุ\n';
+  if v_txt = '[] 1 0 1 1' then v_log := v_log || E'T17b PASS ใบผูกแล้วไม่ถูกลบตามอายุ\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T17b FAIL %s\n', v_txt); end if;
 
   -- T14 สิทธิ์: ACL + เรียกจริงด้วย role (จำลองวันที่ usage ของสคีมาหลุด) · ไม่มี overload
@@ -358,7 +426,7 @@ begin
     if has_function_privilege('anon', v_sig::regprocedure, 'execute') or has_function_privilege('authenticated', v_sig::regprocedure, 'execute') then
       v_n2 := v_n2 + 1; v_txt := v_txt || v_sig || ' '; end if;
     if has_function_privilege('service_role', v_sig::regprocedure, 'execute')
-       <> (v_sig !~ 'oem_web_(price_items|rate_ok|round_up)') then v_n2 := v_n2 + 1; v_txt := v_txt || 'sr:' || v_sig || ' '; end if;
+       <> (v_sig !~ 'oem_web_(price_items|rate_ok|round_up|daily_take)') then v_n2 := v_n2 + 1; v_txt := v_txt || 'sr:' || v_sig || ' '; end if;
   end loop;
   select count(*) into v_n from pg_proc p where p.pronamespace = 'analytics'::regnamespace and (p.proname like 'oem\_web\_%' or p.proname = 'oem_setting_set_web');
   if has_table_privilege('anon', 'analytics.oem_web_request', 'select') or has_table_privilege('authenticated', 'analytics.oem_web_request', 'select')
@@ -371,7 +439,8 @@ begin
       'select analytics.oem_web_request_submit(null,null,null,null,null)',
       'select analytics.oem_web_request_mark(null,null)',
       'select analytics.oem_web_request_update(null,null)',
-      'select analytics.oem_web_request_expired(null)',
+      'select analytics.oem_web_request_claim(null)',
+      'select analytics.oem_web_photo_take(null,null)',
       'select analytics.oem_web_request_delete(null,null)',
       'select analytics.oem_setting_set_web(null,null,null)',
       'select analytics.oem_web_price_items(null,null)'] loop
@@ -388,7 +457,7 @@ begin
     end loop;
   end loop;
   revoke usage on schema analytics from anon, authenticated;
-  if v_n2 = 0 and v_n = 11 then v_log := v_log || E'T14 PASS สิทธิ์ + ไม่มี overload\n';
+  if v_n2 = 0 and v_n = 13 then v_log := v_log || E'T14 PASS สิทธิ์ + ไม่มี overload\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T14 FAIL n=%s %s\n', v_n, v_txt); end if;
 
   -- T15 bucket private

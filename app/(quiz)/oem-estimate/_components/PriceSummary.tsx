@@ -1,7 +1,7 @@
 "use client";
 
 // ผลราคา — แสดงค่าจาก API อย่างเดียว ห้ามบวก/คูณ/ปัดเงิน · "ไม่มีราคา" ใช้ข้อความเดียวทุกกรณี
-import { GEMS_EXCLUDED_NOTE, NOT_A_QUOTE, NO_PRICE_TEXT } from "@/lib/oem-estimate/copy";
+import { GEMS_EXCLUDED_NOTE, NOT_A_QUOTE, NO_PRICE_TEXT, VAT_INCLUDED_NOTE } from "@/lib/oem-estimate/copy";
 import type { DesignForm } from "@/lib/oem-estimate/form";
 import type { PriceResponse } from "@/lib/oem-estimate/schema";
 import { BTN_TEXT, HELP } from "./styles";
@@ -74,7 +74,8 @@ export function PriceSummary({ state, designs, onRetry }: { state: PriceState; d
                 {state.data.totalThb === null ? "ยอดรวม ทีมจะเสนอให้" : `รวมประมาณ ${thb(state.data.totalThb)} บาท`}
               </p>
             )}
-            <p className={`${HELP} mt-2`}>{NOT_A_QUOTE}</p>
+            <p className={`${HELP} mt-2`}>{VAT_INCLUDED_NOTE}</p>
+            <p className={HELP}>{NOT_A_QUOTE}</p>
           </div>
         ))}
     </div>

@@ -188,7 +188,7 @@ export async function deleteOemRequest(id: string): Promise<ActionResult> {
   if (gateErr) return gateErr;
   if (!isUuid(id)) return { ok: false, error: "ไม่พบคำขอนี้" };
   try {
-    if ((await deleteOemRequests(getDevShopId(), [id], false)) === 0) return { ok: false, error: "ไม่พบคำขอนี้" };
+    if ((await deleteOemRequests(getDevShopId(), id)) === 0) return { ok: false, error: "ไม่พบคำขอนี้" };
     revalidatePath("/oem/requests");
     return { ok: true, data: undefined };
   } catch (err) {

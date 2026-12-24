@@ -1,12 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { METAL_LABEL } from "@/lib/oem-estimate/copy";
+import { GEMS_EXCLUDED_NOTE, METAL_LABEL, NOT_A_QUOTE, VAT_INCLUDED_NOTE } from "@/lib/oem-estimate/copy";
 import type { EstimateItem } from "@/lib/oem-estimate/schema";
 import { LINE_OA_URL } from "@/lib/shop/line";
 import { BTN_OUTLINE, BTN_PRIMARY, H2, HELP } from "./styles";
 
-export function SubmitSuccess({ items, photosMissing, onReset }: { items: EstimateItem[]; photosMissing: number; onReset: () => void }) {
+export function SubmitSuccess({
+  items,
+  photosMissing,
+  totalThb,
+  onReset,
+}: {
+  items: EstimateItem[];
+  photosMissing: number;
+  /** ยอดที่ server คิดตอนบันทึก (อาจต่างจากที่กดคิดไว้ก่อนหน้า) · null = ไม่มีราคา */
+  totalThb: number | null;
+  onReset: () => void;
+}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
@@ -15,6 +26,15 @@ export function SubmitSuccess({ items, photosMissing, onReset }: { items: Estima
         ส่งข้อมูลเรียบร้อย
       </h2>
       <p>ทีมจะติดต่อกลับทางช่องทางที่คุณให้ไว้</p>
+      {totalThb !== null && (
+        <div>
+          <p className="text-lg font-semibold">ราคาประมาณ ณ ตอนส่ง {totalThb.toLocaleString("th-TH")} บาท</p>
+          <p className={HELP}>
+            {VAT_INCLUDED_NOTE} · {NOT_A_QUOTE}
+            {items.some((it) => it.hasGems) && ` · ${GEMS_EXCLUDED_NOTE}`}
+          </p>
+        </div>
+      )}
       {photosMissing > 0 && (
         <p role="alert" className="rounded-xl bg-[#FFF1DA] px-3.5 py-2.5 text-[#6B4300]">
           มีรูปที่อัปโหลดไม่สำเร็จ {photosMissing} รูป ส่งรูปให้ทีมทาง LINE ได้

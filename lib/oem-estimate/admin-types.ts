@@ -41,7 +41,7 @@ export interface OemRequestDetail extends OemRequestSummary {
   email: string | null;
   detail: string | null;
   items: OemRequestItem[];
-  /** รหัสภายในว่าทำไมแบบไหนไม่มีราคา เช่น "1:no_weight" */
+  /** รหัสภายในต่อแบบ: ทำไมไม่มีราคา (เช่น "1:no_weight") หรือคำเตือนของแบบที่แสดงราคาแล้วแต่ค่าจริงต่ำกว่าเกณฑ์ (below_floor_exact / job_value_exact) */
   priceNote: string | null;
   /** signed URL อายุสั้น · null = สร้างลิงก์ของรูปนั้นไม่สำเร็จ */
   photoUrls: (string | null)[];

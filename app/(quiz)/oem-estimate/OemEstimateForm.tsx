@@ -18,7 +18,14 @@ import {
   type Errors,
   type FormItem,
 } from "@/lib/oem-estimate/form";
-import { MAX_ITEMS, MAX_PHOTOS, type FailureReason, type PriceResponse, type SubmitResponse } from "@/lib/oem-estimate/schema";
+import {
+  MAX_ITEMS,
+  MAX_PHOTOS,
+  type FailureReason,
+  type PriceResponse,
+  type SubmitResponse,
+  PHOTO_MAX_PX,
+} from "@/lib/oem-estimate/schema";
 import { LINE_OA_URL } from "@/lib/shop/line";
 import { ContactFields } from "./_components/ContactFields";
 import { DesignItemCard } from "./_components/DesignItemCard";
@@ -30,7 +37,6 @@ import { BTN_OUTLINE, BTN_PRIMARY, H2, HELP } from "./_components/styles";
 
 const PRICE_TIMEOUT_MS = 15_000;
 const SUBMIT_TIMEOUT_MS = 75_000;
-const PHOTO_MAX_PX = 1600;
 
 const SUBMIT_ERROR = {
   invalid: "ตรวจข้อมูลอีกครั้ง",
@@ -61,6 +67,7 @@ async function timedFetch(url: string, init: RequestInit, ms: number): Promise<R
 interface Done {
   items: FormItem[];
   photosMissing: number;
+  totalThb: number | null;
 }
 
 export function OemEstimateForm() {
@@ -277,7 +284,7 @@ export function OemEstimateForm() {
       const res = await timedFetch("/api/oem-estimate/submit", { method: "POST", body: form }, SUBMIT_TIMEOUT_MS);
       const body = (await res.json().catch(() => null)) as (SubmitResponse | { ok: false; reason: FailureReason }) | null;
       if (res.ok && body?.ok) {
-        setDone({ items: d.items, photosMissing: Math.max(0, photos.length - body.photosSaved) });
+        setDone({ items: d.items, photosMissing: Math.max(0, photos.length - body.photosSaved), totalThb: body.totalThb });
       } else {
         setSubmitError(submitErrorText(body && !body.ok ? body.reason : undefined, res.status));
       }
@@ -309,7 +316,7 @@ export function OemEstimateForm() {
     setFocusId("oem-form-heading");
   }
 
-  if (done) return <SubmitSuccess items={done.items} photosMissing={done.photosMissing} onReset={reset} />;
+  if (done) return <SubmitSuccess items={done.items} photosMissing={done.photosMissing} totalThb={done.totalThb} onReset={reset} />;
 
   const busy = price.status === "loading";
   return (

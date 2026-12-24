@@ -44,8 +44,8 @@ function Detail({ request }: { request: OemRequestDetail }) {
         <dd className="whitespace-pre-wrap break-words">{request.detail ?? "-"}</dd>
       </dl>
       <OemRequestItems items={request.items} />
-      <p className="text-sm font-semibold text-zinc-800">ยอดรวมที่ลูกค้าเห็น: {total(request.shownTotal)}</p>
-      {request.priceNote && <p className="text-xs text-zinc-500">รหัสภายในที่ไม่แสดงราคา: {request.priceNote}</p>}
+      <p className="text-sm font-semibold text-zinc-800">ยอดรวมที่ระบบคิดตอนส่ง: {total(request.shownTotal)}</p>
+      {request.priceNote && <p className="text-xs text-zinc-500">หมายเหตุราคาภายใน: {request.priceNote}</p>}
 
       <div>
         <h3 className="text-sm font-bold text-zinc-800">รูปแนบ ({request.photoUrls.length})</h3>
@@ -73,13 +73,17 @@ function Detail({ request }: { request: OemRequestDetail }) {
 
       <p className="text-xs text-zinc-500">{OEM_REQUEST_EMAIL_TH[request.emailStatus]}</p>
       <OemRequestStatusButtons id={request.id} status={request.status} />
-      <div className="flex flex-wrap gap-2">
-        <Link href={`/oem/quote?request=${request.id}`} className="inline-flex min-h-11 items-center rounded-md bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">
-          เปิดในหน้าคิดราคา
-        </Link>
-        {request.quoteId && (
-          <Link href={`/oem/quotes/${request.quoteId}`} className="inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-4 text-sm font-semibold text-zinc-700 hover:bg-zinc-50">
-            ดูใบเสนอราคาที่ผูกไว้
+      <div className="flex flex-wrap items-center gap-2">
+        {request.quoteId ? (
+          <>
+            <Badge tone="green">ผูกใบเสนอราคาแล้ว</Badge>
+            <Link href={`/oem/quotes/${request.quoteId}`} className="inline-flex min-h-11 items-center rounded-md border border-zinc-300 px-4 text-sm font-semibold text-zinc-700 hover:bg-zinc-50">
+              ดูใบเสนอราคาที่ผูกไว้
+            </Link>
+          </>
+        ) : (
+          <Link href={`/oem/quote?request=${request.id}`} className="inline-flex min-h-11 items-center rounded-md bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">
+            เปิดในหน้าคิดราคา
           </Link>
         )}
       </div>

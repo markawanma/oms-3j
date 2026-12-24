@@ -112,7 +112,7 @@ describe("oem-requests actions", () => {
 describe("deleteOemRequest", () => {
   beforeEach(() => {
     remove.mockResolvedValue({ error: null });
-    rpc.mockResolvedValue({ data: 1, error: null });
+    rpc.mockImplementation(async (name: string) => ({ data: name === "oem_web_request_claim" ? [ID] : 1, error: null }));
   });
 
   it("id ผิดรูปแบบ = ไม่แตะ Storage/DB", async () => {
@@ -120,22 +120,24 @@ describe("deleteOemRequest", () => {
     expect(client).not.toHaveBeenCalled();
   });
 
-  it("ลบรูปก่อน แล้วลบแถวแบบไม่จำกัดอายุ", async () => {
+  it("จอง → ลบรูป → ลบแถวแบบไม่จำกัดอายุ", async () => {
     expect((await deleteOemRequest(ID)).ok).toBe(true);
     expect(remove).toHaveBeenCalledWith([1, 2, 3].map((n) => `shop-1/${ID}/${n}.jpg`));
     expect(rpc).toHaveBeenCalledWith("oem_web_request_delete", { p_shop_id: "shop-1", p_ids: [ID], p_expired_only: false });
-    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+    expect(rpc.mock.calls[0]).toEqual(["oem_web_request_claim", { p_shop_id: "shop-1", p_id: ID, p_limit: 20 }]);
+    expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[0]);
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[1]);
   });
 
   it("ลบรูปไม่สำเร็จ = ไม่ลบแถว", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     remove.mockResolvedValue({ error: { message: "down" } });
     expect((await deleteOemRequest(ID)).ok).toBe(false);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(["oem_web_request_claim"]);
   });
 
   it("ไม่มีแถวถูกลบ = บอกว่าไม่พบ", async () => {
-    rpc.mockResolvedValue({ data: 0, error: null });
+    rpc.mockResolvedValue({ data: [], error: null });
     expect(await deleteOemRequest(ID)).toEqual({ ok: false, error: "ไม่พบคำขอนี้" });
   });
 });

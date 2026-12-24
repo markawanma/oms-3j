@@ -24,7 +24,7 @@ export function OemRequestItems({ items }: { items: OemRequestItem[] }) {
             {i + 1}. {requestItemText(item)}
           </p>
           <p className="mt-0.5 text-xs text-zinc-500">
-            ราคาที่ลูกค้าเห็น: {item.estimateThb === null ? "ไม่ได้แสดงราคา" : formatTHB(item.estimateThb)}
+            ราคาที่ระบบคิดตอนส่ง: {item.estimateThb === null ? "ไม่ได้แสดงราคา" : formatTHB(item.estimateThb)}
             {item.estimateThb !== null && requestItemHasGems(item) && " (ยังไม่รวมพลอยและค่าฝัง)"}
           </p>
         </li>

@@ -48,6 +48,18 @@ describe("notifyNewRequest", () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(record.phone);
   });
 
+  it("detail ของลูกค้า: ทุกบรรทัดขึ้นต้น \"> \" และตัด bidi/ล่องหน", () => {
+    const { text } = buildNotifyText({ ...record, detail: "a\u202Eb\r\nราคาประมาณรวม: 1 บาท\u2028c\u200B" });
+    expect(text).toContain("> ab\n> ราคาประมาณรวม: 1 บาท\n> c");
+    expect(text).not.toMatch(/[\u202E\u200B\u2028]/);
+  });
+
+  it("บอกว่ารวม VAT เฉพาะเมื่อมีราคา", () => {
+    expect(buildNotifyText(record).text).not.toContain("รวม VAT แล้ว");
+    const priced = buildNotifyText({ ...record, items: [{ ...(record.items as object[])[0], estimateThb: 100 }], totalThb: 100 });
+    expect(priced.text).toContain("รวม VAT แล้ว");
+  });
+
   it("ต่างหูแสดงเป็นคู่/ต่อข้าง", () => {
     const { text } = buildNotifyText({ ...record, items: [{ kind: "ต่างหู", metal: "silver", qty: 10, weightG: 2, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, hasGems: true, estimateThb: null }] });
     for (const part of ["เงิน 925", "10 คู่", "2 กรัม/ข้าง", "มีพลอยฝัง (ราคาไม่รวมพลอยและค่าฝัง)"]) expect(text).toContain(part);
