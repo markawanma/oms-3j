@@ -114,10 +114,9 @@ interface RangeResponse<T> {
  * that query MUST end in a column unique per row (e.g. `id`) or paging can
  * silently duplicate/skip rows — see this file's header, second bug.
  *
- * Stops when: the latest page came back empty · `rows.length` reached the
- * real `count` · the next page would start at/past MAX_UNBOUNDED_ROWS · or
- * MAX_PAGE_ITERATIONS is hit (safety guard, should never trigger in
- * practice at current data volumes).
+ * The first call learns the page size; the rest are fetched in parallel
+ * batches. Stops on a short page, at MAX_UNBOUNDED_ROWS, or after
+ * MAX_PAGE_ITERATIONS pages (safety guard); `truncated` flags a short result.
  */
 export async function fetchAllRows<T>(fetchPage: (from: number, to: number) => PromiseLike<RangeResponse<T>>): Promise<PagedFetchResult<T>> {
   let totalCount = 0;

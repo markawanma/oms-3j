@@ -10,10 +10,9 @@ import { CrmDateRangeFilter } from "./CrmDateRangeFilter";
 import { PAGE_SIZE, ShowMoreButton } from "@/components/ui/ShowMoreButton";
 import { formatCount, formatTHBCompact, formatThaiDateOnly } from "@/lib/tiktok/format";
 
-/** Client-side search + channel filter + sort over the full order list —
- * same "334 rows fits fine in the browser" reasoning as CustomersPageClient
- * (design DoD §6). Revisit with server-side pagination only if order volume
- * grows an order of magnitude (YAGNI, per handoff "ห้าม over-engineer"). */
+/** Client-side search + channel filter + sort over the full order list; only
+ * the first `shown` rows are drawn. Server-side paging if the download itself
+ * gets slow. */
 export function OrdersPageClient({
   rows,
   requestedFrom,
@@ -34,6 +33,14 @@ export function OrdersPageClient({
   const [sortKey, setSortKey] = useState<CrmOrderSortKey>("date_desc");
 
   const [shown, setShown] = useState(PAGE_SIZE);
+
+  // Changing the date range is a router.push that keeps this state: start over.
+  const rangeKey = `${requestedFrom}|${requestedTo}`;
+  const [shownRange, setShownRange] = useState(rangeKey);
+  if (shownRange !== rangeKey) {
+    setShownRange(rangeKey);
+    setShown(PAGE_SIZE);
+  }
 
   const channelOptions = useMemo(() => {
     const map = new Map<string, string>();
