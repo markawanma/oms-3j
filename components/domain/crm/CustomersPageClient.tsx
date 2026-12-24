@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { formatTHBCompact, formatThaiDateOnly } from "@/lib/tiktok/format";
 import { SegmentBadge } from "./SegmentBadge";
+import { PAGE_SIZE, ShowMoreButton } from "@/components/ui/ShowMoreButton";
 
 /** 'champion' splits into two tiers by value_tier — NOT new RfmSegments, just
  * client-side filter refinements (see lib/crm/segments.ts ValueTier comment).
@@ -35,11 +36,8 @@ function isValidSegment(v: string): v is SegmentFilter {
   return v === "champion_core" || v === "champion_high" || (RFM_SEGMENTS as string[]).includes(v);
 }
 
-/** Client-side search + segment filter over the full customer list — data
- * volume is ~310 rows (design DoD §6), well within what filtering in the
- * browser can handle instantly without a server round-trip per keystroke;
- * revisit with server-side pagination/search only if the customer count
- * grows an order of magnitude (YAGNI, per handoff "ห้าม over-engineer"). */
+/** Search + segment filter run in the browser over the full list; only the
+ * DOM is paged (PAGE_SIZE rows at a time). */
 export function CustomersPageClient({
   rows,
   initialSegment,
@@ -51,6 +49,8 @@ export function CustomersPageClient({
   const [segment, setSegment] = useState<SegmentFilter>(
     initialSegment && isValidSegment(initialSegment) ? initialSegment : "all"
   );
+
+  const [shown, setShown] = useState(PAGE_SIZE);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -85,7 +85,10 @@ export function CustomersPageClient({
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(PAGE_SIZE);
+            }}
             placeholder="ค้นหาชื่อลูกค้า..."
             className="min-h-11 w-full rounded-md border border-zinc-300 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400"
           />
@@ -94,7 +97,10 @@ export function CustomersPageClient({
           <span className="sr-only">กรองตามกลุ่ม</span>
           <select
             value={segment}
-            onChange={(e) => setSegment(e.target.value as SegmentFilter)}
+            onChange={(e) => {
+              setSegment(e.target.value as SegmentFilter);
+              setShown(PAGE_SIZE);
+            }}
             className="min-h-11 rounded-md border border-zinc-300 px-2.5 text-sm text-zinc-900"
           >
             <option value="all">ทุกกลุ่ม</option>
@@ -143,7 +149,7 @@ export function CustomersPageClient({
         <EmptyState icon={Users} title="ไม่พบลูกค้าที่ตรงเงื่อนไข" description="ลองล้างคำค้นหรือเปลี่ยนตัวกรองกลุ่ม" />
       ) : (
         <ul className="space-y-2">
-          {filtered.map((c) => (
+          {filtered.slice(0, shown).map((c) => (
             <li key={c.customerId}>
               <Link
                 href={`/crm/customers/${c.customerId}`}
@@ -167,6 +173,7 @@ export function CustomersPageClient({
           ))}
         </ul>
       )}
+      <ShowMoreButton shown={shown} total={filtered.length} onClick={() => setShown(shown + PAGE_SIZE)} />
     </div>
   );
 }

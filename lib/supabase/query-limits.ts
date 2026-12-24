@@ -78,6 +78,7 @@ export const MAX_UNBOUNDED_ROWS = 20000;
 // spinning forever: if this guard trips, fetchAllRows() stops and reports
 // `truncated: true` rather than looping without end.
 const MAX_PAGE_ITERATIONS = 50;
+const PAGE_CONCURRENCY = 4;
 
 export interface PagedFetchResult<T> {
   rows: T[];
@@ -119,56 +120,45 @@ interface RangeResponse<T> {
  * practice at current data volumes).
  */
 export async function fetchAllRows<T>(fetchPage: (from: number, to: number) => PromiseLike<RangeResponse<T>>): Promise<PagedFetchResult<T>> {
-  const rows: T[] = [];
   let totalCount = 0;
-  let pageSize: number | null = null; // read from round 1's real response — never assumed
-  let offset = 0;
-
-  for (let iteration = 0; iteration < MAX_PAGE_ITERATIONS; iteration++) {
-    if (offset >= MAX_UNBOUNDED_ROWS) {
-      return { rows, totalCount, truncated: true };
-    }
-
-    const windowSize = pageSize ?? MAX_UNBOUNDED_ROWS; // first call: ask wide, real size comes back clamped
-    const to = Math.min(offset + windowSize - 1, MAX_UNBOUNDED_ROWS - 1);
-    const { data, error, count } = await fetchPage(offset, to);
+  async function load(from: number, to: number): Promise<T[]> {
+    const { data, error, count } = await fetchPage(from, to);
     if (error) throw error;
-
-    const page = data ?? [];
-    if (count !== null) totalCount = count;
-    // QA round 2 (harness-proven): a caller that forgets `{ count: "exact" }`
-    // gets `count: null` every page — totalCount stays 0, the
-    // `rows.length >= totalCount` break fires right after page 1, and the
-    // caller silently gets ONE page with truncated:false. That is exactly the
-    // ฿9,423 bug this helper exists to kill, reintroduced with zero signal.
-    // Fail loudly instead: this is a programming error, not a data condition.
+    // A caller that forgets `{ count: "exact" }` gets count:null and would
+    // silently receive ONE page with truncated:false (the ฿9,423 bug again).
     if (count === null) {
       throw new Error(
         "fetchAllRows: fetchPage must select with { count: \"exact\" } — got count:null, cannot page safely"
       );
     }
-    if (pageSize === null) pageSize = page.length; // the server's real max-rows, whatever it actually is
-
-    rows.push(...page);
-
-    if (page.length === 0) break; // nothing more — also covers pageSize===0 (empty result set)
-    if (rows.length >= totalCount) break; // got everything the server says exists
-    if (page.length < pageSize) break; // short page = last page
-
-    offset += pageSize;
-
-    if (iteration === MAX_PAGE_ITERATIONS - 1) {
-      // Guard tripped: log loudly, this should never happen at current
-      // volumes (see MAX_PAGE_ITERATIONS comment above) — if it does, it
-      // means either a real server-side max-rows far below 1000, or an
-      // actual dataset bigger than MAX_UNBOUNDED_ROWS/pageSize implies.
-      console.error("fetchAllRows: hit MAX_PAGE_ITERATIONS guard", {
-        rowsFetched: rows.length,
-        totalCount,
-        pageSize,
-      });
-    }
+    totalCount = count;
+    return data ?? [];
   }
 
-  return { rows, totalCount, truncated: rows.length < totalCount };
+  // First call asks wide; the server clamps it, which tells us the real page size.
+  const rows = await load(0, MAX_UNBOUNDED_ROWS - 1);
+  const pageSize = rows.length;
+
+  const offsets: number[] = [];
+  if (pageSize > 0) {
+    const end = Math.min(totalCount, MAX_UNBOUNDED_ROWS);
+    for (let o = pageSize; o < end && offsets.length < MAX_PAGE_ITERATIONS - 1; o += pageSize) offsets.push(o);
+  }
+
+  // The rest are known up front, so fetch them a few at a time instead of one by one.
+  for (let i = 0; i < offsets.length; i += PAGE_CONCURRENCY) {
+    const pages = await Promise.all(
+      offsets.slice(i, i + PAGE_CONCURRENCY).map((o) => load(o, Math.min(o + pageSize, MAX_UNBOUNDED_ROWS) - 1))
+    );
+    let short = false;
+    for (const page of pages) {
+      rows.push(...page);
+      if (page.length < pageSize) { short = true; break; } // never stitch pages across a gap
+    }
+    if (short) break;
+  }
+
+  const truncated = rows.length < totalCount;
+  if (truncated) console.error("fetchAllRows: truncated", { rowsFetched: rows.length, totalCount, pageSize });
+  return { rows, totalCount, truncated };
 }
