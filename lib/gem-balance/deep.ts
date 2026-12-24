@@ -38,12 +38,12 @@ export function bestDays(engine: Engine, r: Reading, from: Date, sex?: Sex) {
   const days = Array.from({ length: 30 }, (_, i) => {
     const t = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i);
     const q = engine.daily(r, t.getFullYear(), t.getMonth() + 1, t.getDate());
-    return { t, topics: Object.fromEntries(dailyTopics(engine, r, q, sex).map((x) => [x.id, x.score])) as Record<TopicId, number> };
+    return { t, score: q.score!, topics: Object.fromEntries(dailyTopics(engine, r, q, sex).map((x) => [x.id, x.score])) as Record<TopicId, number> };
   });
   return BEST_TOPICS.map(([id, label]) => ({
     id,
     label,
-    days: [...days].sort((a, b) => b.topics[id] - a.topics[id]).slice(0, 3).sort((a, b) => +a.t - +b.t).map((d) => ({ t: d.t, score: d.topics[id] })),
+    days: [...days].sort((a, b) => 2 * b.topics[id] - b.score - (2 * a.topics[id] - a.score)).slice(0, 3).sort((a, b) => +a.t - +b.t).map((d) => ({ t: d.t, score: d.topics[id] })),
   }));
 }
 
