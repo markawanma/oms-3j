@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 // /oem/quote — OEM price calculator (T5). Owner/admin only, same reasoning
 // as /oem/rates (cost/margin breakdown is shown live on this page).
-export default async function OemQuotePage({ searchParams }: { searchParams?: Promise<{ request?: string | string[] }> } = {}) {
+export default async function OemQuotePage({ searchParams }: { searchParams: Promise<{ request?: string | string[] }> }) {
   if (!isOwnerOrAdmin(await getEffectiveRole())) {
     return (
       <EmptyState
@@ -35,7 +35,7 @@ export default async function OemQuotePage({ searchParams }: { searchParams?: Pr
   if (!settingResult.ok) return <ErrorState message={settingResult.error} />;
 
   // ?request= : เติมฟอร์มจากคำขอหน้าเว็บ · เปิดไม่สำเร็จ = ฟอร์มเปล่า + แถบบอกเหตุ
-  const requestParam = (await searchParams)?.request;
+  const requestParam = (await searchParams).request;
   let prefill: QuoteRequestPrefill | undefined;
   let banner = null;
   if (typeof requestParam === "string" && requestParam) {
