@@ -66,6 +66,7 @@ async function timedFetch(url: string, init: RequestInit, ms: number): Promise<R
 }
 
 interface Done {
+  name: string;
   items: FormItem[];
   photosMissing: number;
   totalThb: number | null;
@@ -291,7 +292,7 @@ export function OemEstimateForm() {
       const res = await timedFetch("/api/oem-estimate/submit", { method: "POST", body: form }, SUBMIT_TIMEOUT_MS);
       const body = (await res.json().catch(() => null)) as (SubmitResponse | { ok: false; reason: FailureReason }) | null;
       if (res.ok && body?.ok) {
-        setDone({ items: d.items, photosMissing: Math.max(0, photos.length - body.photosSaved), totalThb: body.totalThb });
+        setDone({ name: c.contact.name, items: d.items, photosMissing: Math.max(0, photos.length - body.photosSaved), totalThb: body.totalThb });
       } else {
         setSubmitError(submitErrorText(body && !body.ok ? body.reason : undefined, res.status));
       }
@@ -323,7 +324,7 @@ export function OemEstimateForm() {
     setFocusId("oem-form-heading");
   }
 
-  if (done) return <SubmitSuccess items={done.items} photosMissing={done.photosMissing} totalThb={done.totalThb} onReset={reset} />;
+  if (done) return <SubmitSuccess name={done.name} photoUrls={photos.flatMap((p) => (p.url ? [p.url] : []))} items={done.items} photosMissing={done.photosMissing} totalThb={done.totalThb} onReset={reset} />;
 
   const busy = price.status === "loading";
   return (
