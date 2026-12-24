@@ -30,4 +30,20 @@ describe("calcPrices", () => {
     expect((await calcPrices(Array(51).fill(bar))).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
+
+  it("caps parallel RPCs at 8 and isolates a malformed item", async () => {
+    role = "owner";
+    let active = 0;
+    let peak = 0;
+    rpc.mockReset().mockImplementation(async () => {
+      peak = Math.max(peak, ++active);
+      await new Promise((r) => setTimeout(r, 1));
+      active--;
+      return { data: {}, error: null };
+    });
+    const bad = { metal: "silver", itemKind: 123, polishTier: "x", qty: 1, weightG: 1 } as never;
+    const r = await calcPrices([bad, ...Array(20).fill(bar)]);
+    expect(r.ok && r.data.map((x) => x.ok)).toEqual([false, ...Array(20).fill(true)]);
+    expect(peak).toBe(8);
+  });
 });
