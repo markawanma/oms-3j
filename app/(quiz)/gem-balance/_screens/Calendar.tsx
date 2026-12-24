@@ -4,6 +4,7 @@ import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, MONTHS, TH,
 import type { Day, Reading } from "@/lib/gem-balance/engine";
 import { GEMS, type GemId } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
+import { dailyTopics } from "@/lib/gem-balance/topics";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
 import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT, STATUS_TONE, StatusTag, WARN } from "../_components/ui";
@@ -50,6 +51,9 @@ export function CalendarScreen(props: {
   const lines = dayLines(r, q, person?.goal ?? null);
 
   const advice = r ? dayAdvice(q) : null;
+  // รุ่นทดลอง: คะแนนแยกเรื่องเห็นเฉพาะลิงก์ที่มี ?beta=1 (แค่ซ่อนไว้ ไม่ใช่ระบบเก็บเงิน)
+  const beta = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("beta");
+  const topics = beta && r ? dailyTopics(engine, r, q, person?.input.sex) : [];
   const effect = r && natalGem ? gemEffect(r, person?.goal ?? "balance", natalGem.element, q.level) : null;
 
   return (
@@ -131,6 +135,22 @@ export function CalendarScreen(props: {
               <span className={`block h-full rounded-full ${BAR[q.level]}`} style={{ width: `${q.score}%` }} />
             </span>
             <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนดูจากธาตุที่ดวงมีน้อย การชง และการสมพงษ์"}</span>
+          </div>
+        )}
+        {topics.length > 0 && (
+          <div className="grid gap-2.5 rounded-[14px] border border-[var(--gq-border)] p-3.5">
+            <h3 className="font-semibold">แยกรายเรื่อง (ทดลอง)</h3>
+            <ul className="grid gap-2.5">
+              {topics.map((x) => (
+                <li key={x.id} className="grid gap-0.5">
+                  <span className="flex justify-between font-semibold"><span>{x.label}</span><span>{x.score}%</span></span>
+                  <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-[var(--gq-divider)]">
+                    <span className="block h-full rounded-full bg-[var(--gq-burgundy)]" style={{ width: `${x.score}%` }} />
+                  </span>
+                  <span className={SMALL}>{x.why}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         {advice && (
