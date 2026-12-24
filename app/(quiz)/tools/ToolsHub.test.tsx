@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Hub หน้ารวมเครื่องมือลูกค้า: การ์ดครบ 4 · ลิงก์ถูก · <a> ธรรมดา (ไม่ next/link) · copy ไม่มีคำต้องห้าม/ราคาอื่น · chip ซ่อนเมื่อ storage throw · LINE = LINE_OA_URL
+// Hub หน้ารวมเครื่องมือลูกค้า: การ์ดครบ 5 · ลิงก์ถูก · <a> ธรรมดา (ไม่ next/link) · copy ไม่มีคำต้องห้าม/ราคาอื่น · chip ซ่อนเมื่อ storage throw · LINE = LINE_OA_URL
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,17 +25,17 @@ afterEach(cleanup);
 const measured = (size: number, inShopRange = true): LastMeasuredSize => ({ size, method: "A", savedAt: 1, inShopRange });
 
 describe("ToolsHub — success (ไม่เคยวัดไซซ์)", () => {
-  it("h1 + การ์ด 4 ใบตามลำดับ config · ลิงก์ <a> relative ถูกหน้า", () => {
+  it("h1 + การ์ด 5 ใบตามลำดับ config · ลิงก์ <a> relative ถูกหน้า", () => {
     render(<ToolsHubPage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(TOOLS_HUB_COPY.heading);
     const list = screen.getByRole("list", { name: TOOLS_HUB_COPY.toolsLabel });
     const links = within(list).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/ring-size", "/gem-quiz", "/ring-builder", "/gem-balance"]);
-    expect(HUB_TOOLS.map((t) => t.id)).toEqual(["ring-size", "gem-quiz", "ring-builder", "gem-balance"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/ring-size", "/gem-quiz", "/ring-builder", "/gem-balance", "/oem-estimate"]);
+    expect(HUB_TOOLS.map((t) => t.id)).toEqual(["ring-size", "gem-quiz", "ring-builder", "gem-balance", "oem-estimate"]);
     for (const t of HUB_TOOLS) expect(within(list).getByRole("heading", { level: 2, name: new RegExp(t.title) })).toBeInTheDocument();
   });
 
-  it("การ์ดทั้ง 4 ใบสไตล์เดียวกัน (ไม่มีการ์ดพื้นเข้ม) · copy ดูแหวนไม่มีจำนวนแบบ (เจ้าของเปิด/ปิดแบบได้ — D2)", () => {
+  it("การ์ดทั้ง 5 ใบสไตล์เดียวกัน (ไม่มีการ์ดพื้นเข้ม) · copy ดูแหวนไม่มีจำนวนแบบ (เจ้าของเปิด/ปิดแบบได้ — D2)", () => {
     render(<ToolsHubPage />);
     const list = screen.getByRole("list", { name: TOOLS_HUB_COPY.toolsLabel });
     for (const a of within(list).getAllByRole("link")) {
@@ -95,7 +95,7 @@ describe("LastSizeChip — empty/error/success", () => {
     const { container } = render(<ToolsHubPage />);
     await waitFor(() => expect(lastSizeMock.read).toHaveBeenCalled());
     expect(container.textContent).not.toContain("ผลวัดล่าสุด");
-    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getAllByRole("link")).toHaveLength(6);
   });
   it("นอกช่วงร้าน → ไม่แสดง chip", async () => {
     lastSizeMock.read.mockReturnValue(measured(40, false));

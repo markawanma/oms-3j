@@ -374,6 +374,13 @@ export function RingShowcaseClient({ params, catalog }: { params: ShowcaseParams
             </p>
             {design.extraCz > 0 && <p className="mt-1.5 text-xs leading-[1.65] text-[var(--gq-text-faint)]">{SHOWCASE_COPY.czNote}</p>}
           </div>
+          {/* ท้ายหน้า หลังสรุปสั่งซื้อ — ไม่แทรกใน flow เดิม */}
+          <a
+            href="/oem-estimate"
+            className="inline-flex min-h-11 w-fit items-center rounded-md text-sm font-medium text-[var(--gq-burgundy)] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]"
+          >
+            อยากสั่งผลิตตามแบบของคุณเอง
+          </a>
         </div>
       </div>
     </div>

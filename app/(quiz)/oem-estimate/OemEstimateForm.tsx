@@ -27,6 +27,7 @@ import {
   PHOTO_MAX_PX,
 } from "@/lib/oem-estimate/schema";
 import { LINE_OA_URL } from "@/lib/shop/line";
+import { LINE_SEND_CTA } from "@/lib/oem-estimate/copy";
 import { ContactFields } from "./_components/ContactFields";
 import { DesignItemCard } from "./_components/DesignItemCard";
 import { useEstimate } from "./_components/EstimateProvider";
@@ -332,6 +333,9 @@ export function OemEstimateForm() {
       </h2>
       <p className={HELP}>กรอกเท่าที่ทราบ ใส่ได้สูงสุด 5 แบบ</p>
       <p className={HELP}>{SMALL_ORDER_NOTE}</p>
+      <a href={LINE_OA_URL} className={`${BTN_OUTLINE} mt-3`}>
+        {LINE_SEND_CTA}
+      </a>
 
       <fieldset disabled={sending} className="mt-4 min-w-0 space-y-4">
         {designs.map((d, i) => (
@@ -406,6 +410,9 @@ export function OemEstimateForm() {
       <button type="submit" className={`${BTN_PRIMARY} mt-3`} onClick={submit} aria-busy={sending || undefined}>
         {sending ? "กำลังส่ง…" : "ส่งให้ทีมเสนอราคา"}
       </button>
+      <a href={LINE_OA_URL} className={`${BTN_OUTLINE} mt-3`}>
+        {LINE_SEND_CTA}
+      </a>
     </form>
   );
 }

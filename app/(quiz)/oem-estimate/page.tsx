@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import type { StaticImageData } from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { Logo } from "@/components/brand/Logo";
-import { FAQ, STEPS } from "@/lib/oem-estimate/copy";
+import { BRASS_PLATING_NOTE, FAQ, STEPS } from "@/lib/oem-estimate/copy";
 import { LINE_OA_URL } from "@/lib/shop/line";
 import channelRing from "../ring-builder/_assets/channel4-1.jpg";
 import bypassRing from "../ring-builder/_assets/bypass2-1.jpg";
+import solitaireRing from "../ring-builder/_assets/solitaire-1.jpg";
 import { EstimateProvider, HeaderExit } from "./_components/EstimateProvider";
 import { FlipPhotoCard } from "./_components/FlipPhotoCard";
 import { BTN_OUTLINE, BTN_PRIMARY, FOCUS, H2, HELP } from "./_components/styles";
@@ -30,7 +31,7 @@ const KIND_CARDS: Card[] = [
 ];
 
 // รูปถ่ายจริงชุดเดียวกับ /ring-builder (เจ้าของสั่งใช้ไปก่อน 24 ธ.ค. 69) · การ์ดที่ยังไม่มีรูปของตัวเองใช้ไอคอน (spec §4)
-const PHOTOS: Partial<Record<string, StaticImageData>> = { "เงิน 925": channelRing, "แหวน": bypassRing };
+const PHOTOS: Partial<Record<string, StaticImageData>> = { "เงิน 925": channelRing, "ทองเหลือง": channelRing, "แหวน": bypassRing };
 
 const icon = (path: string) => (
   <svg width="64" height="64" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
@@ -66,6 +67,7 @@ export default function OemEstimatePage() {
             เลือกโลหะ
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-3">{METAL_CARDS.map((c) => card(c))}</div>
+          <p className={`${HELP} mt-2 text-center`}>{BRASS_PLATING_NOTE}</p>
         </section>
 
         <section aria-labelledby="oem-kind-heading" className="mt-12">
@@ -75,6 +77,16 @@ export default function OemEstimatePage() {
           <div className="mt-3 grid grid-cols-2 gap-3">
             {KIND_CARDS.map((c, i) => card(c, i === KIND_CARDS.length - 1 ? "col-span-2 w-[calc(50%-6px)] justify-self-center" : undefined))}
           </div>
+        </section>
+
+        <section aria-labelledby="oem-ring-builder-heading" className="mt-12 rounded-2xl border border-[var(--gq-border)] p-4">
+          <h2 id="oem-ring-builder-heading" className={H2}>
+            เลือกแหวนแบบ 3J ใส่พลอยเอง
+          </h2>
+          <Image src={solitaireRing} alt="" sizes="(max-width: 560px) 90vw, 480px" className="mt-3 aspect-[4/3] w-full rounded-xl object-cover" />
+          <a href="/ring-builder" className={`${BTN_OUTLINE} mt-3`}>
+            ดูแบบแหวนและลองพลอย
+          </a>
         </section>
 
         <section aria-labelledby="oem-steps-heading" className="mt-12">

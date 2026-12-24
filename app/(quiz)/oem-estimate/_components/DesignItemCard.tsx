@@ -1,11 +1,11 @@
 "use client";
 
-import { METAL_LABEL, UI_KINDS } from "@/lib/oem-estimate/copy";
+import { METAL_LABEL, RING_WEIGHT_CTA, RING_WEIGHT_G, RING_WEIGHT_HINT, UI_KINDS } from "@/lib/oem-estimate/copy";
 import { designFieldId, type DesignForm, type Errors } from "@/lib/oem-estimate/form";
 import { METALS, PLATINGS, POLISHES } from "@/lib/oem-estimate/schema";
 import { Chips } from "./Chips";
 import { TextField } from "./TextField";
-import { BTN_OUTLINE, BTN_TEXT, H3 } from "./styles";
+import { BTN_OUTLINE, BTN_TEXT, H3, HELP } from "./styles";
 
 const KIND_OPTIONS = UI_KINDS.map((v) => ({ value: v, label: v }));
 const METAL_OPTIONS = METALS.map((v) => ({ value: v, label: METAL_LABEL[v] }));
@@ -98,6 +98,14 @@ export function DesignItemCard({
               onValue={(weight) => onChange({ weight })}
               error={err("weight")}
             />
+            {d.kind === "แหวน" && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-2">
+                <p className={HELP}>{RING_WEIGHT_HINT}</p>
+                <button type="button" className={BTN_TEXT} onClick={() => onChange({ weight: RING_WEIGHT_G, unknownWeight: false })}>
+                  {RING_WEIGHT_CTA}
+                </button>
+              </div>
+            )}
             <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
               <input
                 type="checkbox"

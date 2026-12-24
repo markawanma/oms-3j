@@ -9,6 +9,12 @@ export const NOT_A_QUOTE = "ราคาประมาณ ไม่ใช่ใ
 /** ยืนยันโดยเจ้าของ: ราคาหน้าเว็บรวม VAT แล้ว ไม่บวกเพิ่ม */
 export const VAT_INCLUDED_NOTE = "รวม VAT แล้ว";
 export const GEMS_EXCLUDED_NOTE = "ยังไม่รวมพลอยและค่าฝัง";
+export const BRASS_PLATING_NOTE = "ทองเหลืองชุบสีได้ตามที่แจ้ง";
+export const LINE_SEND_CTA = "ส่งแบบทาง LINE";
+// มติเจ้าของ 24 ธ.ค. 69: ตัวช่วยน้ำหนักมีเฉพาะแหวน — ประเภทอื่นไม่มีตัวเลขจากเจ้าของ ห้ามแต่ง
+export const RING_WEIGHT_HINT = "แหวนเกลี้ยงส่วนใหญ่หนักราว 3 กรัม";
+export const RING_WEIGHT_CTA = "ใช้ 3 กรัม";
+export const RING_WEIGHT_G = "3";
 export const SMALL_ORDER_NOTE = "สั่งจำนวนน้อยก็ส่งได้ ทีมจะเสนอราคาให้";
 
 // มติเจ้าของ: เก็บ 180 วัน (บังคับจริงที่ 0204 + lib/oem-estimate/purge.ts) · ต่อท้ายด้วยลิงก์ PRIVACY_LINE_LABEL

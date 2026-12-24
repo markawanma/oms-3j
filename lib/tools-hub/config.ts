@@ -5,7 +5,7 @@
 // ค่าติดต่อ: ใช้ LINE_OA_URL เดิมเท่านั้น (เจ้าของยืนยัน 24 ต.ค. 69) · ไม่ใส่เบอร์/อีเมล/social อื่น
 import { GEM_QUIZ_PATH, RING_SIZE_PATH, SHOWCASE_PATH } from "@/lib/ring-builder/showcase/config";
 
-export type HubToolId = "ring-builder" | "gem-quiz" | "ring-size" | "gem-balance";
+export type HubToolId = "ring-builder" | "gem-quiz" | "ring-size" | "gem-balance" | "oem-estimate";
 
 export interface HubTool {
   id: HubToolId;
@@ -53,6 +53,15 @@ export const HUB_TOOLS: readonly HubTool[] = [
     description: "อ่านดวงสี่เสาตามหลักปาจื้อ ดูธาตุประจำตัว แล้วบอกว่าพลอยไหนเหมาะและไม่เหมาะ พร้อมเหตุผล เป็นความเชื่อส่วนบุคคล",
     meta: "ใช้เพศ วันเกิด เวลาเกิด และจังหวัด ไม่รู้เวลาเกิดก็ทำได้",
     cta: "เริ่มแบบเต็ม",
+  },
+  // มติเจ้าของ 24 ธ.ค. 69: เพิ่มการ์ดรับผลิตตามแบบ (ต่อท้าย คงลำดับเดิม) · ไม่มีตัวเลขราคา
+  {
+    id: "oem-estimate",
+    href: "/oem-estimate",
+    title: "รับผลิตตามแบบ",
+    description: "ส่งแบบให้ทีมดูและประเมินราคาเบื้องต้น เครื่องประดับเงิน 925 และทองเหลือง",
+    meta: "แนบรูปแบบได้ · ทีมติดต่อกลับ",
+    cta: "ประเมินราคา",
   },
 ];
 

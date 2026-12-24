@@ -12,6 +12,7 @@ vi.mock("@/lib/images/client", () => ({
 import { EstimateProvider } from "./_components/EstimateProvider";
 import { FlipPhotoCard } from "./_components/FlipPhotoCard";
 import { OemEstimateForm } from "./OemEstimateForm";
+import { LINE_OA_URL } from "@/lib/shop/line";
 
 const fetchMock = vi.fn();
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -185,6 +186,19 @@ describe("OemEstimateForm", () => {
     click("ส่งให้ทีมเสนอราคา");
     await screen.findByText(/อัปโหลดไม่สำเร็จ 1 รูป/);
     expect(sent(0).getAll("photos")).toHaveLength(3);
+  });
+
+  it("ตัวช่วยน้ำหนักมีเฉพาะแหวน และปุ่มใส่ 3 กรัมให้ · ปุ่มส่งแบบทาง LINE สองจุด", () => {
+    mount();
+    radio("กำไล");
+    expect(screen.queryByRole("button", { name: "ใช้ 3 กรัม" })).toBeNull();
+    radio("แหวน");
+    fireEvent.click(screen.getByLabelText("ไม่ทราบน้ำหนัก"));
+    click("ใช้ 3 กรัม");
+    expect((screen.getByLabelText("น้ำหนักต่อชิ้น (กรัม)") as HTMLInputElement).value).toBe("3");
+    expect((screen.getByLabelText("ไม่ทราบน้ำหนัก") as HTMLInputElement).checked).toBe(false);
+    const links = screen.getAllByRole("link", { name: "ส่งแบบทาง LINE" });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([LINE_OA_URL, LINE_OA_URL]);
   });
 
   it("สูงสุด 5 แบบ · ลบแบบที่มีข้อมูลต้องยืนยัน", () => {
