@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import { Logo } from "@/components/brand/Logo";
-import { BRASS_PLATING_NOTE, FAQ, STEPS } from "@/lib/oem-estimate/copy";
+import { AUDIENCE, BRASS_PLATING_NOTE, FAQ, METAL_COMPARE, METAL_LABEL, NOT_ACCEPTED, PREMIUM_BODY, PREMIUM_TITLE, STEPS } from "@/lib/oem-estimate/copy";
 import { LINE_OA_URL } from "@/lib/shop/line";
 import channelRing from "../ring-builder/_assets/channel4-1.jpg";
 import bypassRing from "../ring-builder/_assets/bypass2-1.jpg";
@@ -62,12 +62,45 @@ export default function OemEstimatePage() {
           <p className={`${HELP} mt-2`}>ส่งแบบให้ทีมดูได้ ราคาบนหน้านี้เป็นราคาประมาณ</p>
         </section>
 
+        <section aria-labelledby="oem-audience-heading" className="mt-12">
+          <h2 id="oem-audience-heading" className={H2}>
+            เหมาะกับใคร
+          </h2>
+          <ul className="mt-3 divide-y divide-[var(--gq-divider)] border-y border-[var(--gq-divider)]">
+            {AUDIENCE.map((a) => (
+              <li key={a.title} className="py-3">
+                <p className="font-semibold">{a.title}</p>
+                <p className={HELP}>{a.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section aria-labelledby="oem-metal-heading" className="mt-12">
           <h2 id="oem-metal-heading" className={H2}>
             เลือกโลหะ
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-3">{METAL_CARDS.map((c) => card(c))}</div>
           <p className={`${HELP} mt-2 text-center`}>{BRASS_PLATING_NOTE}</p>
+          <table className="mt-4 w-full table-fixed border-collapse text-left text-sm">
+            <caption className="sr-only">ตารางเทียบเงิน 925 กับทองเหลือง</caption>
+            <thead>
+              <tr className="border-b border-[var(--gq-burgundy-border)]">
+                <td className="w-[24%]" />
+                <th scope="col" className="p-2 font-semibold">{METAL_LABEL.silver}</th>
+                <th scope="col" className="p-2 font-semibold">{METAL_LABEL.brass}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {METAL_COMPARE.map((r) => (
+                <tr key={r.label} className="border-b border-[var(--gq-divider)] align-top">
+                  <th scope="row" className="py-2 pr-1 font-medium">{r.label}</th>
+                  <td className="p-2">{r.silver}</td>
+                  <td className="p-2">{r.brass}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
 
         <section aria-labelledby="oem-kind-heading" className="mt-12">
@@ -77,6 +110,18 @@ export default function OemEstimatePage() {
           <div className="mt-3 grid grid-cols-2 gap-3">
             {KIND_CARDS.map((c, i) => card(c, i === KIND_CARDS.length - 1 ? "col-span-2 w-[calc(50%-6px)] justify-self-center" : undefined))}
           </div>
+        </section>
+
+        <p className={`${HELP} mt-4 text-center`}>{NOT_ACCEPTED}</p>
+
+        <section aria-labelledby="oem-premium-heading" className="mt-12 rounded-2xl border border-[var(--gq-burgundy-border)] p-4 text-center">
+          <h2 id="oem-premium-heading" className={H2}>
+            {PREMIUM_TITLE}
+          </h2>
+          <p className="mt-2">{PREMIUM_BODY}</p>
+          <a href={LINE_OA_URL} className={`${BTN_OUTLINE} mt-3`}>
+            ส่งรูปทาง LINE
+          </a>
         </section>
 
         <section aria-labelledby="oem-ring-builder-heading" className="mt-12 rounded-2xl border border-[var(--gq-border)] p-4">
