@@ -178,7 +178,9 @@ export function QuoteResultPanel({
   }
   const sharedPlating = [...platingCounts.entries()].some(([, n]) => n >= 2);
 
+  // !anyLoading: ระหว่างคิดใหม่ calc ยังเป็นค่าเก่า — ห้ามออกใบจากราคาที่ไม่ตรงกับที่กรอก
   const canIssue =
+    !anyLoading &&
     allInputsValid &&
     allComplete &&
     allFloorsPass &&

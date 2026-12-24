@@ -13,7 +13,7 @@ afterEach(cleanup);
 const calcPrice = vi.fn();
 const saveQuote = vi.fn();
 vi.mock("@/lib/actions/oem", () => ({
-  calcPrice: (...a: unknown[]) => calcPrice(...a),
+  calcPrices: async (inputs: unknown[]) => ({ ok: true, data: await Promise.all(inputs.map((i) => calcPrice(i))) }),
   saveQuote: (...a: unknown[]) => saveQuote(...a),
   getOemProducts: () => Promise.resolve({ ok: true, data: [] }),
 }));

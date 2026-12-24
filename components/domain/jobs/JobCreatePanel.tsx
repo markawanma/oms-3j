@@ -3,7 +3,7 @@
 // JobCreatePanel — ส่วน "ใบงานผลิต" ท้ายหน้าใบเสนอราคา OEM (won) และใบผลิต: รายการละหนึ่งแถว → มีใบงานแล้วลิงก์ไป / ยังไม่มีให้กดสร้าง
 // แยกเป็นส่วนของตัวเอง (ไม่แตะ logic ของหน้าเดิม) · 4 state: loading / error (+ลองใหม่) / empty / success
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -20,8 +20,8 @@ export interface JobCreateItem {
 
 type Load = { s: "loading" } | { s: "error"; message: string } | { s: "ready"; jobs: SourceJob[] };
 
-export function JobCreatePanel({ kind, items }: { kind: "oem" | "production"; items: JobCreateItem[] }) {
-  const [load, setLoad] = useState<Load>({ s: "loading" });
+export function JobCreatePanel({ kind, items, initialJobs }: { kind: "oem" | "production"; items: JobCreateItem[]; initialJobs?: SourceJob[] }) {
+  const [load, setLoad] = useState<Load>(initialJobs ? { s: "ready", jobs: initialJobs } : { s: "loading" });
   const [target, setTarget] = useState<JobCreateItem | null>(null);
   const idsKey = items.map((i) => i.id).join(",");
 
@@ -34,10 +34,14 @@ export function JobCreatePanel({ kind, items }: { kind: "oem" | "production"; it
     }
   }, [kind, idsKey]);
 
+  // หน้าที่อ่านใบงานมาแล้ว (initialJobs) ไม่ต้องยิงซ้ำตอนเปิด — รายการเปลี่ยนเมื่อไหร่ค่อยอ่านใหม่
+  const seededKey = useRef(initialJobs ? idsKey : null);
   useEffect(() => {
+    if (seededKey.current === idsKey) return;
+    seededKey.current = null;
     setLoad({ s: "loading" });
     void fetchJobs();
-  }, [fetchJobs]);
+  }, [fetchJobs, idsKey]);
 
   return (
     <section aria-labelledby="jobs-panel-h" className="mt-6 space-y-2 rounded-lg border border-zinc-200 bg-white p-4 print:hidden">

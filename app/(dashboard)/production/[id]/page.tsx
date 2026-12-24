@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
 import { getProductionOrder, getProductionSkuOptions } from "@/lib/actions/production";
-import { getJobsForSourceItems } from "@/lib/actions/job-office";
+import { getJobsForSourceItems, type SourceJob } from "@/lib/actions/job-office";
 import { getEffectiveRole } from "@/lib/auth/role";
 import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -49,10 +49,13 @@ export default async function ProductionOrderDetailPage({ params }: { params: Pr
   const activeJobs: Record<string, string> = {};
   // 0189 W2: ใบงานของใบผลิตหน้างาน (1 รายการ 1 ใบงาน) — ให้การ์ด OfficeAck แสดงรูปจากหน้างาน · อ่านไม่ได้/ไม่ใช่ใบหน้างาน = ไม่มีแถบรูป
   let ackJob: { jobId: string; jobNo: string } | null = null;
+  // ส่งต่อให้ JobCreatePanel ไม่ต้องอ่านซ้ำ · อ่านไม่ได้ = undefined แล้ว panel อ่านเอง
+  let sourceJobs: SourceJob[] | undefined;
   if (detailResult.data.order.status === "open" && detailResult.data.items.length > 0) {
     try {
       const jobsResult = await getJobsForSourceItems("production", detailResult.data.items.map((it) => it.id));
       if (jobsResult.ok) {
+        sourceJobs = jobsResult.data;
         for (const j of jobsResult.data) {
           if (!(j.itemId in activeJobs)) activeJobs[j.itemId] = j.jobNo;
           if (ackJob === null) ackJob = { jobId: j.jobId, jobNo: j.jobNo };
@@ -73,7 +76,7 @@ export default async function ProductionOrderDetailPage({ params }: { params: Pr
         activeJobs={activeJobs}
         ackJob={ackJob}
       />
-      {detailResult.data.order.status === "open" && <JobCreatePanel kind="production" items={jobItems} />}
+      {detailResult.data.order.status === "open" && <JobCreatePanel kind="production" items={jobItems} initialJobs={sourceJobs} />}
     </>
   );
 }
