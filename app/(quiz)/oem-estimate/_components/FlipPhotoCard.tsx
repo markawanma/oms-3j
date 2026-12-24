@@ -38,7 +38,8 @@ export function FlipPhotoCard({
         </span>
         {photo ? (
           <span className={`${styles.photo} block overflow-hidden rounded-xl shadow-lg`}>
-            <Image src={photo} alt="" sizes="(max-width: 560px) 45vw, 240px" />
+            {/* eager: รูปเริ่มนอกกรอบ clip — lazy จะไม่โหลดจนกว่าจะเลื่อน/hover แล้วการ์ดว่าง */}
+            <Image src={photo} alt="" sizes="(max-width: 560px) 45vw, 240px" loading="eager" />
           </span>
         ) : showPlaceholder ? (
           <span className={`${styles.photo} flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#8A827C] bg-white p-2 text-center text-xs text-[var(--gq-text-muted)] shadow-lg`} aria-hidden="true">
