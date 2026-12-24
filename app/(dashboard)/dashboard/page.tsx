@@ -19,6 +19,8 @@ import { ErrorState, ErrorBanner } from "@/components/ui/ErrorState";
 import { StatCard } from "@/components/ui/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { Logo } from "@/components/brand/Logo";
+import { getSilverPriceFreshness } from "@/lib/actions/silver-price-history";
+import { SilverPriceStaleBanner } from "@/components/domain/catalog/SilverPriceStaleBanner";
 import { TrendChart } from "@/components/domain/dashboard/TrendChart";
 import { HBarChart } from "@/components/domain/dashboard/HBarChart";
 import { DonutChart } from "@/components/domain/dashboard/DonutChart";
@@ -90,9 +92,10 @@ export default async function DashboardPage({
   const to = sp.to ?? effectiveDateBangkok(new Date().toISOString());
   const channel = sp.channel ?? null;
 
-  const [dashboardResult, chartsResult] = await Promise.all([
+  const [dashboardResult, chartsResult, priceFreshness] = await Promise.all([
     getDashboard({ from, to, channel }),
     getDashboardCharts({ from, to, channel }),
+    getSilverPriceFreshness(),
   ]);
 
   if (!dashboardResult.ok) return <ErrorState message={dashboardResult.error} />;
@@ -172,6 +175,8 @@ export default async function DashboardPage({
           </div>
         </div>
       </div>
+
+      <SilverPriceStaleBanner freshness={priceFreshness} />
 
       {/* action needed — most important, shown first when present */}
       {hasAction ? (

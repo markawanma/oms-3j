@@ -20,6 +20,8 @@ import { getDevShopId } from "@/lib/dev/context";
 import type { ActionResult } from "@/lib/types";
 import type { SilverPriceHistoryRow } from "@/lib/catalog/silver-price-history";
 import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
+import { missedRounds } from "@/lib/catalog/silver-price-staleness";
+import { readErrorCode } from "@/lib/supabase/postgrest-error";
 
 const SCHEMA = "analytics";
 
@@ -86,5 +88,33 @@ export async function getSilverPriceHistory(): Promise<ActionResult<SilverPriceH
   } catch (err) {
     console.error("getSilverPriceHistory failed", err);
     return { ok: false, error: "โหลดประวัติราคาเงินไม่สำเร็จ ลองใหม่อีกครั้ง" };
+  }
+}
+
+export interface SilverPriceFreshness {
+  lastUpdate: string | null;
+  missed: number;
+}
+
+// updated_at ของ silver_price_daily ขยับทุกรอบที่ดึงสำเร็จแม้ราคาไม่เปลี่ยน (history dedup ด้วย hash จึงใช้ไม่ได้)
+// เลือกเฉพาะเวลา ไม่แตะคอลัมน์ราคา
+export async function getSilverPriceFreshness(): Promise<ActionResult<SilverPriceFreshness>> {
+  const gateErr = await requireOwnerAdmin();
+  if (gateErr) return gateErr;
+
+  try {
+    const { data, error } = await getServiceClient()
+      .schema(SCHEMA)
+      .from("silver_price_daily")
+      .select("updated_at")
+      .eq("shop_id", getDevShopId())
+      .order("updated_at", { ascending: false })
+      .limit(1);
+    if (error) throw error;
+    const lastUpdate: string | null = data?.[0]?.updated_at ?? null;
+    return { ok: true, data: { lastUpdate, missed: lastUpdate ? missedRounds(new Date(lastUpdate)) : 0 } };
+  } catch (err) {
+    console.error("getSilverPriceFreshness failed", readErrorCode(err));
+    return { ok: false, error: "ตรวจเวลาอัปเดตราคาเงินไม่สำเร็จ" };
   }
 }

@@ -1,9 +1,10 @@
 import { Lock } from "lucide-react";
-import { getSilverPriceHistory } from "@/lib/actions/silver-price-history";
+import { getSilverPriceFreshness, getSilverPriceHistory } from "@/lib/actions/silver-price-history";
 import { getEffectiveRole } from "@/lib/auth/role";
 import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SilverPriceStaleBanner } from "@/components/domain/catalog/SilverPriceStaleBanner";
 import { SilverPriceHistorySection } from "@/components/domain/catalog/SilverPriceHistorySection";
 
 export const dynamic = "force-dynamic"; // price history grows every capture — never cache
@@ -38,6 +39,7 @@ export default async function SilverPriceHistoryPage() {
   }
 
   if (!result.ok) return <ErrorState message={result.error} />;
+  const freshness = await getSilverPriceFreshness();
 
   return (
     <div className="flex flex-col gap-1">
@@ -48,6 +50,7 @@ export default async function SilverPriceHistoryPage() {
           ราคาเงินได้ทันที (หน้าเว็บสาธารณะในอนาคตจะโชว์แค่ 14 วันล่าสุด)
         </p>
       </div>
+      <SilverPriceStaleBanner freshness={freshness} />
       <SilverPriceHistorySection rows={result.data} />
     </div>
   );

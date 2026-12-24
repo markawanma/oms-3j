@@ -347,7 +347,7 @@ export interface OemBarBreakdown {
   marginPctEmbedded: number | null;
   /** "today" (Asia/Bangkok) the server looked up — null when no row was found for today. */
   asOfDate: string | null;
-  /** e.g. "13:02" — which scrape slot (09/13/20) this row came from, when known. */
+  /** e.g. "13:02" — which scrape slot (09:00/16:00/23:55) this row came from, when known. */
   sheetTime: string | null;
   capturedAt: string | null;
   source: string | null;
