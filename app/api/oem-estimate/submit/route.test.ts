@@ -8,11 +8,16 @@ vi.mock("@/lib/supabase/server", () => ({
   getServiceClient: () => ({ schema: () => ({ rpc }), storage: { from: () => ({ upload }) } }),
 }));
 vi.mock("@/lib/oem-estimate/notify", () => ({ notifyNewRequest: (...a: unknown[]) => notify(...a) }));
+const afterTasks: (() => Promise<unknown>)[] = [];
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (task: () => Promise<unknown>) => void afterTasks.push(task),
+}));
 
 import { POST } from "./route";
 
 const KEY = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
-const item = { kind: "แหวน", metal: "silver", qty: 50, weightG: null, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0 };
+const item = { kind: "แหวน", metal: "silver", qty: 50, weightG: null, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, hasGems: false };
 const payload = { name: "ทดสอบ", phone: "000-000-0000", items: [item] };
 // JPEG โครงสร้างขั้นต่ำ: SOI · SOF0 · SOS · ข้อมูล · EOI
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 1, 0, 1, 1, 1, 0x11, 0, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0, 0x12, 0xff, 0xd9]);
@@ -46,6 +51,7 @@ beforeEach(() => {
   vi.stubEnv("DEV_SHOP_ID", "shop-1");
   vi.spyOn(console, "error").mockImplementation(() => {});
   submitResult = saved();
+  afterTasks.length = 0;
   rpc.mockReset().mockImplementation(async (name: string) => (name === "oem_web_request_submit" ? submitResult : { data: null, error: null }));
   upload.mockReset().mockResolvedValue({ error: null });
   notify.mockReset().mockResolvedValue("sent");
@@ -56,6 +62,17 @@ afterEach(() => {
 });
 
 describe("POST /api/oem-estimate/submit", () => {
+  it("ลบคำขอหมดอายุหลังตอบลูกค้า · ล้มแล้วไม่โยน · ส่งไม่สำเร็จ = ไม่เก็บกวาด", async () => {
+    expect((await POST(await req())).status).toBe(200);
+    expect(calls("oem_web_request_expired")).toEqual([]);
+    rpc.mockResolvedValue({ data: null, error: { code: "boom" } });
+    await expect(afterTasks[0]()).resolves.toBeUndefined();
+    expect(calls("oem_web_request_expired")).toHaveLength(1);
+    afterTasks.length = 0;
+    expect((await POST(await req())).status).toBe(500);
+    expect(afterTasks).toHaveLength(0);
+  });
+
   it("บันทึกก่อน แล้วค่อยรูป แล้วค่อยเมล · ตอบเฉพาะ 3 field", async () => {
     const res = await POST(await req({ photos: [JPEG, JPEG] }));
     expect(res.status).toBe(200);

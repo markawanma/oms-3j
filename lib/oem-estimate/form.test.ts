@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createDesign, newClientKey, validateContact, validateDesigns, EMPTY_CONTACT, type DesignForm, type FormItem } from "./form";
-import { parseClientKey, parseSubmitPayload } from "./schema";
+import { createDesign, newClientKey, validateContact, validateDesigns, EMPTY_CONTACT, type DesignForm } from "./form";
+import { parseClientKey, parsePriceBody, parseSubmitPayload } from "./schema";
 
 const design = (patch: Partial<DesignForm>): DesignForm => ({ ...createDesign(1), kind: "แหวน", metal: "silver", qty: "3", weight: "2.5", ...patch });
-// server ยังไม่รู้จัก hasGems (backend เพิ่มรอบถัดไป) — ตรวจความเข้ากันของ key ที่เหลือ
-const forServer = (items: FormItem[]) => items.map(({ hasGems: _drop, ...rest }) => rest);
 
 describe("oem-estimate form", () => {
   it("ต่างหูส่งจำนวนคู่ตามที่กรอก ไม่คูณ · ไม่ทราบน้ำหนัก = null · พลอย = hasGems อย่างเดียว", () => {
@@ -15,9 +13,10 @@ describe("oem-estimate form", () => {
   });
 
   it("สิ่งที่ฟอร์มปล่อยผ่าน parser ของ server รับ", () => {
-    const { items } = validateDesigns([design({}), design({ weight: ".5", plating: "ทอง" }), design({ kind: "ต่างหู", qty: "5000", weight: "500" })]);
+    const { items } = validateDesigns([design({}), design({ weight: ".5", plating: "ทอง", hasGems: true }), design({ kind: "ต่างหู", qty: "5000", weight: "500" })]);
     const { contact } = validateContact({ name: " สมชาย ใจดี ", phone: "08 1234-5678", lineId: "a.b_c-1@x", email: "a@b.co", detail: "บรรทัด1\nบรรทัด2" });
-    expect(parseSubmitPayload({ ...contact, items: forServer(items!) })).not.toBeNull();
+    expect(parsePriceBody({ items })).toEqual(items);
+    expect(parseSubmitPayload({ ...contact, items })?.items).toEqual(items);
   });
 
   it.each([

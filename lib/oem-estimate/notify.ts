@@ -33,7 +33,7 @@ function itemLine(raw: unknown, i: number): string {
     it.weightG === null ? "ไม่ทราบน้ำหนัก" : `${String(it.weightG)} กรัม/${side}`,
     `ขัด${String(it.polish)}`,
     it.plating ? `ชุบ${String(it.plating)}` : "ไม่ชุบ",
-    it.gemTier ? `พลอย${String(it.gemTier)} ${String(it.gemCount)} เม็ด/${side}` : "ไม่มีพลอย",
+    it.hasGems === true ? "มีพลอยฝัง (ราคาไม่รวมพลอยและค่าฝัง)" : "ไม่มีพลอย",
   ];
   return `${i + 1}. ${parts.join(" · ")} | ประมาณ ${thb(it.estimateThb)}`;
 }

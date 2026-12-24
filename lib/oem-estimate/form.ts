@@ -1,19 +1,21 @@
 // lib/oem-estimate/form.ts — state ของฟอร์ม → payload ของ API + ข้อความ validation (pure · client-safe)
 // กฎมาจาก schema.ts ชุดเดียวกับ route · ห้ามคำนวณเงินหรือคูณคู่ต่างหูที่นี่ (ส่งจำนวนคู่ตามที่กรอก)
 import { OEM_INVISIBLE_RE } from "@/lib/text/invisible";
-import { DETAIL_MAX, EARRING_MAX_PAIRS, NAME_MAX, type Contact, type EstimateItem } from "./schema";
+import {
+  cleanText,
+  CONTROL_RE,
+  DETAIL_CONTROL_RE,
+  DETAIL_MAX,
+  EARRING_MAX_PAIRS,
+  EMAIL_RE,
+  LINE_RE,
+  NAME_MAX,
+  PHONE_RE,
+  type Contact,
+  type EstimateItem,
+} from "./schema";
 
-/** item ที่หน้าลูกค้าส่ง · หน้าเว็บบอกแค่ "มีพลอยฝัง" (gemTier=null, gemCount=0) — schema ฝั่ง server ต้องรับ hasGems */
-export type FormItem = EstimateItem & { hasGems: boolean };
-
-// กฎช่องติดต่อชุดเดียวกับ schema.ts (route) — form.test.ts ยืนยันว่าสิ่งที่ผ่านที่นี่ผ่าน parser ของ server
-const PHONE_RE = /^\+?[0-9][0-9 -]{7,18}$/;
-const LINE_RE = /^[A-Za-z0-9._@-]{2,50}$/;
-const EMAIL_RE = /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/;
-const CONTROL_RE = /[\u0000-\u001F\u007F-\u009F]/;
-const DETAIL_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
-const LONE_SURROGATE_RE = /\p{Cs}/u;
-const cleanText = (s: string, max: number, control: RegExp) => [...s].length <= max && !control.test(s) && !LONE_SURROGATE_RE.test(s);
+export type FormItem = EstimateItem;
 
 export interface DesignForm {
   key: number;

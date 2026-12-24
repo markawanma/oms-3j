@@ -18,6 +18,11 @@ export function OemRequestBanner({ request }: { request: OemRequestDetail }) {
       <p className="text-sm text-zinc-700">
         ยอดรวมที่ลูกค้าเห็น: {request.shownTotal === null ? "ไม่ได้แสดงยอดรวม" : formatTHB(request.shownTotal)} · เติมราคาต่อชิ้นจากหน้าเว็บ {prefilled}/{request.items.length} รายการ
       </p>
+      {prefilled > 0 && (
+        <p className="text-sm font-medium text-amber-900">
+          ราคาเว็บรวมค่าแบบแล้ว รายการที่เติมราคาจึงไม่ติ๊ก &quot;แบบใหม่&quot; — ถ้าลบราคาที่เติมไว้หรือเปลี่ยนไปคิดจากสูตร ให้ติ๊ก &quot;แบบใหม่&quot; กลับ
+        </p>
+      )}
       <OemRequestItems items={request.items} />
       {request.detail && <p className="whitespace-pre-wrap break-words text-sm text-zinc-700">รายละเอียด: {request.detail}</p>}
       <p className="text-xs text-zinc-500">

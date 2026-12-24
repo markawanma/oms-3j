@@ -1,7 +1,7 @@
 -- verify-0204.sql — ชุดทดสอบ 0204_oem_web_estimate.sql
 -- รัน: node scripts/run-sql.mjs scripts/verify/verify-0204.sql   (ห้ามใส่ --commit — ผลออกทาง error message แล้ว rollback เสมอ)
 -- ซ้อมก่อน apply: ไฟล์ชั่วคราวนอกรีโป = (snapshot md5 ลง temp table _v204_base) + 0204 + ไฟล์นี้
--- ใช้ร้านปลอม + เรต/ราคา/margin ปลอมทั้งหมด (สร้างในทรานแซกชันแล้ว rollback) — ไม่แตะและไม่พิมพ์ตัวเลขของร้านจริง
+-- ใช้ร้านปลอม + เรต/ราคา/margin/ค่ากำเหน็จปลอมทั้งหมด (สร้างในทรานแซกชันแล้ว rollback) — ไม่แตะและไม่พิมพ์ตัวเลขของร้านจริง
 
 do $v0204$
 declare
@@ -10,8 +10,15 @@ declare
   v_shop  uuid;
   v_today date := (now() at time zone 'Asia/Bangkok')::date;
   v_ip    text := repeat('a', 64);
-  v_item  jsonb := jsonb_build_object('kind','แหวน','metal','silver','qty',100,'weightG',5,'polish','เรียบ','plating',null,'gemTier',null,'gemCount',0);
+  v_item  jsonb := jsonb_build_object('kind','แหวน','metal','silver','qty',100,'weightG',5,'polish','เรียบ','plating',null,'gemTier',null,'gemCount',0,'hasGems',false);
+  -- ค่าปลอมสำหรับทดสอบเท่านั้น
+  v_tiers jsonb := '[{"minQty":10,"makingThbPerGram":100},{"minQty":50,"makingThbPerGram":80}]';
   v_brass jsonb;
+  v_base  jsonb := jsonb_build_object('metal','silver','item_kind','แหวน','qty',100,'weight_g',5,'polish_tier','เรียบ','gem_count',0,'is_new_design',true);
+  v_metal_pp numeric;
+  v_pp    numeric;
+  v_fail_txt text;
+  v_ids   uuid[];
   v_contact jsonb := jsonb_build_object('name','ทดสอบ','phone','000-000-0000','lineId',null,'email',null,'detail',E'บรรทัด1\nบรรทัด2');
   v_r     jsonb;
   v_r2    jsonb;
@@ -52,18 +59,20 @@ begin
   if v_r ->> 'status' = 'ok' and v_r #>> '{items,0,estimate_thb}' is null and v_r ->> 'total_thb' is null then v_log := v_log || E'T1 PASS ปิดอยู่ = ไม่มีราคา\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T1 FAIL %s\n', v_r); end if;
 
-  -- T2 เปิดแล้วได้ราคา · ปัดขึ้นไม่เกิน 5% · ยอดรวม = ผลบวก · ไม่มี key อื่นหลุด
-  perform analytics.oem_setting_set_web(v_shop, 0.4, true);
-  v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item, v_brass));
-  v_raw := (analytics.oem_price_calc(v_shop, jsonb_build_object('metal','silver','item_kind','แหวน','qty',100,'weight_g',5,'polish_tier','เรียบ',
-             'gem_count',0,'margin_pct',0.4,'is_new_design',true)) #>> '{breakdown,quote_total}')::numeric;
+  -- T2 เปิดแล้วได้ราคา = (เนื้อเงิน + น้ำหนัก x ค่ากำเหน็จขั้น) x ชิ้น ปัดขึ้น · ทองเหลืองไม่มีราคา · ไม่มี key อื่นหลุด
+  perform analytics.oem_setting_set_web(v_shop, v_tiers, true);
+  v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item, v_item));
+  v_metal_pp := (analytics.oem_price_calc(v_shop, v_base) #>> '{breakdown,metal,per_piece}')::numeric;
+  v_raw := (v_metal_pp + 5 * 80) * 100;
   v_total := (v_r #>> '{items,0,estimate_thb}')::numeric;
-  if v_total >= v_raw and v_total <= v_raw * 1.05
-     and (v_r ->> 'total_thb')::numeric = v_total + (v_r #>> '{items,1,estimate_thb}')::numeric
+  v_r2 := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item, v_brass));
+  if v_metal_pp > 0 and v_total >= v_raw and v_total <= v_raw * 1.05 and v_total = analytics.oem_web_round_up(v_raw)
+     and (v_r ->> 'total_thb')::numeric = v_total * 2
+     and v_r2 #>> '{items,0,estimate_thb}' is not null and v_r2 #>> '{items,1,estimate_thb}' is null and v_r2 ->> 'total_thb' is null
      and (select string_agg(k, ',' order by k) from jsonb_object_keys(v_r) k) = 'items,status,total_thb'
      and (select string_agg(k, ',' order by k) from jsonb_object_keys(v_r #> '{items,0}') k) = 'estimate_thb'
-  then v_log := v_log || E'T2 PASS ได้ราคา ปัด+ผลบวกถูก ไม่มี field ภายใน\n';
-  else v_fail := v_fail + 1; v_log := v_log || format(E'T2 FAIL %s\n', v_r); end if;
+  then v_log := v_log || E'T2 PASS สูตรราคาเว็บ + ทองเหลืองไม่มีราคา + ไม่มี field ภายใน\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T2 FAIL %s %s raw=%s\n', v_r, v_r2, v_raw); end if;
 
   -- T3 ขอบการปัด
   select string_agg(analytics.oem_web_round_up(x)::float8::text, ',' order by ord) into v_txt
@@ -73,38 +82,73 @@ begin
   then v_log := v_log || E'T3 PASS ปัดขึ้น\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T3 FAIL %s\n', v_txt); end if;
 
-  -- T4 ความสดของราคา: เงิน 7 ผ่าน / 8 ตก · ทองเหลือง 30 ผ่าน / 31 ตก · อนาคตล้วน/ไม่มีแถว (มี silver_spot) = ตก
+  -- T4 ความสดของราคาเงิน: 7 วันผ่าน / 8 ตก · อนาคตล้วน/ไม่มีแถว (มี silver_spot) = ตก
   insert into analytics.shop_setting (shop_id, silver_spot_thb_per_gram, silver_spot_updated_at) values (v_shop, 30, now());
   v_txt := '';
-  foreach v_i in array array[7, 8, 30, 31, -1] loop
+  foreach v_i in array array[7, 8, -1] loop
     delete from analytics.oem_metal_price where shop_id = v_shop;
     insert into analytics.oem_metal_price (shop_id, metal, as_of_date, price_thb_per_gram) values
       (v_shop, 'silver', v_today - v_i, 30), (v_shop, 'brass', v_today - v_i, 0.3);
     v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item));
-    v_r2 := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_brass));
-    v_txt := v_txt || v_i || ':' || (v_r ->> 'total_thb' is not null)::int || (v_r2 ->> 'total_thb' is not null)::int || ' ';
+    v_txt := v_txt || v_i || ':' || (v_r ->> 'total_thb' is not null)::int || ' ';
   end loop;
   delete from analytics.oem_metal_price where shop_id = v_shop;
   v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item));
   v_txt := v_txt || 'none:' || (v_r ->> 'total_thb' is not null)::int;
-  if v_txt = '7:11 8:01 30:01 31:00 -1:00 none:0' then v_log := v_log || E'T4 PASS ราคาเก่า/fallback ไม่โชว์\n';
+  if v_txt = '7:1 8:0 -1:0 none:0' then v_log := v_log || E'T4 PASS ราคาเก่า/fallback ไม่โชว์\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T4 FAIL %s\n', v_txt); end if;
   insert into analytics.oem_metal_price (shop_id, metal, as_of_date, price_thb_per_gram) values
     (v_shop, 'silver', v_today, 30), (v_shop, 'brass', v_today, 0.3);
 
-  -- T5 floors: MOQ · job value · margin ต่ำกว่า floor · แบบหนึ่งไม่ได้ราคา = ยอดรวม null
-  v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item, v_item || '{"qty":9}'));
-  update analytics.oem_setting set min_job_value_thb = 99999999 where shop_id = v_shop;
-  v_r2 := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item));
-  update analytics.oem_setting set min_job_value_thb = 100 where shop_id = v_shop;
-  perform analytics.oem_setting_set_web(v_shop, 0.1, true);
-  v_bad := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item));
-  perform analytics.oem_setting_set_web(v_shop, null, true);
-  if v_r #>> '{items,0,estimate_thb}' is not null and v_r #>> '{items,1,estimate_thb}' is null and v_r ->> 'total_thb' is null
-     and v_r2 ->> 'total_thb' is null and v_bad ->> 'total_thb' is null
-     and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item)) ->> 'total_thb' is not null
-  then v_log := v_log || E'T5 PASS floors + margin null = ใช้ target\n';
-  else v_fail := v_fail + 1; v_log := v_log || format(E'T5 FAIL %s %s %s\n', v_r, v_r2, v_bad); end if;
+  -- T5 ขั้นจำนวน: ต่ำกว่าขั้นแรก = ไม่มีราคา · ขอบขั้นเลือกเรตถูก · ไม่มี tiers = ไม่มีราคา
+  delete from analytics.worker_rate_limit where key like 'oemw:%';
+  v_txt := '';
+  foreach v_i in array array[9, 10, 49, 50] loop
+    v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item || jsonb_build_object('qty', v_i)));
+    v_pp := case when v_i >= 50 then 80 when v_i >= 10 then 100 end;
+    v_txt := v_txt || v_i || ':' || case
+      when v_r #>> '{items,0,estimate_thb}' is null then 'none'
+      when (v_r #>> '{items,0,estimate_thb}')::numeric = analytics.oem_web_round_up((v_metal_pp + 5 * v_pp) * v_i) then 'ok'
+      else 'wrong' end || ' ';
+  end loop;
+  update analytics.oem_setting set web_price_tiers = null where shop_id = v_shop;
+  v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item));
+  v_txt := v_txt || 'notiers:' || coalesce(v_r ->> 'total_thb', 'none');
+  perform analytics.oem_setting_set_web(v_shop, v_tiers, true);
+  if v_txt = '9:none 10:ok 49:ok 50:ok notiers:none' then v_log := v_log || E'T5 PASS ขั้นจำนวน\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T5 FAIL %s\n', v_txt); end if;
+
+  -- T5b ด่านกันต่ำกว่าทุน · มูลค่างานขั้นต่ำเทียบยอดเว็บ · ชุบ = บวกส่วนต่างจาก engine · ขั้นแรกต่ำกว่า MOQ ได้ราคา
+  delete from analytics.worker_rate_limit where key like 'oemw:%';
+  v_txt := '';
+  perform analytics.oem_setting_set_web(v_shop, '[{"minQty":1,"makingThbPerGram":0.01}]', true);
+  v_r := analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_item));
+  select price_note into v_fail_txt from analytics.oem_web_request where id = (v_r ->> 'id')::uuid;
+  v_txt := v_txt || coalesce(v_r ->> 'total_thb', 'none') || '/' || v_fail_txt || ' ';
+  perform analytics.oem_setting_set_web(v_shop, v_tiers, true);
+  -- ยอดเว็บต่ำกว่าขั้นต่ำมูลค่างาน แต่ราคา engine สูงกว่า: ขั้นต่ำ = กึ่งกลางระหว่างสองยอด
+  v_raw := (v_metal_pp + 5 * 80) * 100;
+  v_pp := (analytics.oem_price_calc(v_shop, v_base || '{"margin_pct":0.9}') #>> '{breakdown,quote_total}')::numeric;
+  update analytics.oem_setting set min_job_value_thb = round((v_raw + v_pp) / 2, 2), margin_target_pct = 0.9,
+         margin_discount_cap_pct = 0.9 where shop_id = v_shop;
+  v_r := analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_item));
+  select price_note into v_fail_txt from analytics.oem_web_request where id = (v_r ->> 'id')::uuid;
+  v_txt := v_txt || case when v_pp > v_raw then 'engine-higher ' else 'fixture-bad ' end || coalesce(v_fail_txt, '-') || ' ';
+  update analytics.oem_setting set min_job_value_thb = 100, margin_target_pct = 0.3, margin_discount_cap_pct = 0.25 where shop_id = v_shop;
+  if v_txt = 'none/1:below_floor engine-higher 1:floor_job_value ' then v_log := v_log || E'T5b PASS ต่ำกว่าทุน/ขั้นต่ำมูลค่างาน\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T5b FAIL %s\n', v_txt); end if;
+
+  v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item || '{"plating":"ทอง"}'));
+  v_pp := (analytics.oem_price_calc(v_shop, v_base || '{"plating_type":"ทอง"}') #>> '{breakdown,quote_total}')::numeric
+          - (analytics.oem_price_calc(v_shop, v_base) #>> '{breakdown,quote_total}')::numeric;
+  perform analytics.oem_setting_set_web(v_shop, '[{"minQty":1,"makingThbPerGram":500}]', true);
+  v_r2 := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item || '{"qty":9}'));
+  perform analytics.oem_setting_set_web(v_shop, v_tiers, true);
+  if v_pp > 0 and (v_r #>> '{items,0,estimate_thb}')::numeric = analytics.oem_web_round_up(v_raw + v_pp)
+     and v_r2 ->> 'total_thb' is not null
+  then v_log := v_log || E'T5c PASS ค่าชุบ + MOQ เดิมไม่บล็อก\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T5c FAIL delta=%s %s %s\n', v_pp, v_r, v_r2); end if;
+  delete from analytics.oem_web_request where shop_id = v_shop;
 
   -- T6 input ต้องถูกปฏิเสธ (ล้างถัง rate limit ก่อนไม่ให้ชนเพดาน)
   delete from analytics.worker_rate_limit where key like 'oemw:%';
@@ -114,7 +158,8 @@ begin
       '{"metal":"gold"}', '{"metal":"silver999"}', '{"metal":"product"}', '{"productId":"x"}', '{"marginPct":0}', '{"margin_pct":0}',
       '{"asOfDate":"2020-01-01"}', '{"override":1}', '{"qty":0}', '{"qty":-1}', '{"qty":10001}', '{"qty":1.5}', '{"qty":"10"}',
       '{"qty":1e400}', '{"weightG":0}', '{"weightG":-1}', '{"weightG":true}', '{"weightG":""}', '{"weightG":"null"}', '{"weightG":{}}', '{"weightG":"5"}', '{"weightG":"NaN"}', '{"weightG":500.01}', '{"weightG":1.234}',
-      '{"gemCount":1}', '{"gemTier":"เล็ก"}', '{"gemTier":"เล็ก","gemCount":201}', '{"kind":"เข็มกลัด"}', '{"polish":null}',
+      '{"gemCount":1}', '{"gemTier":"เล็ก"}', '{"gemTier":"เล็ก","gemCount":3}', '{"gemCount":-1}', '{"hasGems":"true"}', '{"hasGems":null}', '{"hasGems":1}',
+      '{"unitPriceThb":1}', '{"estimateThb":1}', '{"kind":"เข็มกลัด"}', '{"polish":null}',
       '{"plating":"เงิน"}']) p
     union all select '[]'::jsonb union all select '"x"'::jsonb
   loop
@@ -126,6 +171,7 @@ begin
      or analytics.oem_web_estimate(v_shop, v_ip, '[]') ->> 'status' <> 'invalid'
      or analytics.oem_web_estimate(v_shop, v_ip, null) ->> 'status' <> 'invalid' then v_n := v_n + 1; v_txt := v_txt || 'count '; end if;
   if analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item - 'weightG')) ->> 'status' <> 'invalid' then v_n := v_n + 1; v_txt := v_txt || 'no-weight-key '; end if;
+  if analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item - 'hasGems')) ->> 'status' <> 'invalid' then v_n := v_n + 1; v_txt := v_txt || 'no-gems-key '; end if;
   if v_n = 0 then v_log := v_log || E'T6 PASS input ผิดถูกปฏิเสธครบ\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T6 FAIL หลุด: %s\n', v_txt); end if;
 
@@ -141,23 +187,35 @@ begin
   else v_fail := v_fail + 1; v_log := v_log || format(E'T6b FAIL %s %s %s\n', v_r, v_r2 ->> 'status', v_txt); end if;
   delete from analytics.oem_web_request where shop_id = v_shop;
 
-  -- T6c ต่างหู: qty = คู่ → คิด qty*2 ชิ้น · เพดาน 5,000 คู่ · เก็บตามที่กรอก
+  -- T6c ต่างหู: qty = คู่ → ขั้นและราคาคิดจาก qty*2 ชิ้น · เพดาน 5,000 คู่ · unitPriceThb = ต่อข้าง · พลอยไม่เปลี่ยนราคา
   delete from analytics.worker_rate_limit where key like 'oemw:%';
-  v_bad := v_item || '{"kind":"ต่างหู","qty":50,"gemTier":"เล็ก","gemCount":3}';
+  v_bad := v_item || '{"kind":"ต่างหู","qty":25,"hasGems":true}';
+  v_pp := (analytics.oem_price_calc(v_shop, v_base || '{"item_kind":"ต่างหู","qty":50}') #>> '{breakdown,metal,per_piece}')::numeric;
+  v_raw := (v_pp + 5 * 80) * 50; -- 25 คู่ < 50 แต่ 50 ชิ้นถึงขั้นสอง
   v_r := analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_bad));
-  v_raw := (analytics.oem_price_calc(v_shop, jsonb_build_object('metal','silver','item_kind','ต่างหู','qty',100,'weight_g',5,'polish_tier','เรียบ',
-             'gem_tier','เล็ก','gem_count',3,'margin_pct',coalesce((select web_margin_pct from analytics.oem_setting where shop_id = v_shop), 0.30),
-             'is_new_design',true)) #>> '{breakdown,quote_total}')::numeric;
-  v_r2 := analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_bad));
-  select items #>> '{0,qty}' into v_txt from analytics.oem_web_request where id = (v_r2 ->> 'id')::uuid;
-  if (v_r #>> '{items,0,estimate_thb}')::numeric = analytics.oem_web_round_up(v_raw) and v_txt = '50'
+  v_r2 := analytics.oem_web_request_submit(v_shop, gen_random_uuid(), v_ip, v_contact, jsonb_build_array(v_bad, v_item || '{"weightG":null,"hasGems":true}'));
+  select (items #>> '{0,qty}') || ' ' || (items #>> '{0,hasGems}') || ' '
+         || ((items #>> '{0,unitPriceThb}')::numeric = round((items #>> '{0,estimateThb}')::numeric / 50, 2))::text || ' '
+         || coalesce(items #>> '{1,unitPriceThb}', 'null') || ' ' || (items #>> '{1,hasGems}')
+    into v_txt from analytics.oem_web_request where id = (v_r2 ->> 'id')::uuid;
+  if (v_r #>> '{items,0,estimate_thb}')::numeric = analytics.oem_web_round_up(v_raw) and v_txt = '25 true true null true'
+     and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_bad || '{"hasGems":false}')) #>> '{items,0,estimate_thb}' = v_r #>> '{items,0,estimate_thb}'
      and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_bad || '{"qty":5000}')) ->> 'status' = 'ok'
      and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_bad || '{"qty":5001}')) ->> 'status' = 'invalid'
-     -- MOQ ปลอม = 10 ชิ้น: ต่างหู 5 คู่ผ่าน แหวน 5 วงไม่ผ่าน
+     -- ขั้นแรก = 10 ชิ้น: ต่างหู 5 คู่ได้ราคา แหวน 5 วงไม่ได้
      and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_bad || '{"qty":5}')) ->> 'total_thb' is not null
      and analytics.oem_web_estimate(v_shop, v_ip, jsonb_build_array(v_item || '{"qty":5}')) ->> 'total_thb' is null
-  then v_log := v_log || E'T6c PASS ต่างหูเป็นคู่\n';
-  else v_fail := v_fail + 1; v_log := v_log || format(E'T6c FAIL %s qty=%s\n', v_r ->> 'status', v_txt); end if;
+  then v_log := v_log || E'T6c PASS ต่างหูเป็นคู่ + hasGems + unitPriceThb\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T6c FAIL %s raw=%s %s\n', v_r, v_raw, v_txt); end if;
+
+  -- T6d เติมราคาเว็บกลับเข้าใบเสนอราคา (ไม่ใช่แบบใหม่): ยอด = ราคาต่อชิ้น x ชิ้น ไม่มีค่าแบบบวกซ้ำ
+  select analytics.oem_web_calc_input(items -> 0) || jsonb_build_object('unit_price_override_thb', items #> '{0,unitPriceThb}',
+           'price_override_reason', 'ราคาจากหน้าเว็บ', 'is_new_design', false)
+    into v_bad from analytics.oem_web_request where id = (v_r2 ->> 'id')::uuid;
+  v_r := analytics.oem_price_calc(v_shop, v_bad);
+  if (v_r #>> '{breakdown,quote_total}')::numeric = round((v_bad ->> 'unit_price_override_thb')::numeric * 50, 2)
+  then v_log := v_log || E'T6d PASS prefill ไม่คิดค่าแบบซ้ำ\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T6d FAIL %s\n', v_r #> '{breakdown,nre}'); end if;
   delete from analytics.oem_web_request where shop_id = v_shop;
 
   -- T7 rate limit ประเมินราคา: 30/IP · IP ที่เกินไม่กินโควตาร้าน · ร้าน 600 · คืนสถานะ ไม่ raise
@@ -236,16 +294,62 @@ begin
   if v_n2 = 0 and v_txt = 'closed' then v_log := v_log || E'T12 PASS update\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T12 FAIL %s %s\n', v_n2, v_txt); end if;
 
-  -- T13 ช่องตั้งค่า: ค่านอกช่วง · oem_setting_upsert เดิมไม่ล้างค่า web
-  v_n2 := 0;
-  foreach v_raw in array array[0, -0.1, 0.91, 'NaN']::numeric[] loop
-    begin perform analytics.oem_setting_set_web(v_shop, v_raw, true); v_n2 := v_n2 + 1; exception when others then null; end;
+  -- T13 ช่องตั้งค่า: tiers ผิดทุกแบบต้องถูกปฏิเสธ (22023) · ค่าเดิมไม่เปลี่ยน · oem_setting_upsert เดิมไม่ล้างค่า web
+  v_n2 := 0; v_txt := '';
+  for v_bad in
+    select t::jsonb from unnest(array[
+      '[]', '{}', '"x"', 'null', '[1]', '[null]',
+      '[{"minQty":1,"makingThbPerGram":1},{"minQty":2,"makingThbPerGram":1},{"minQty":3,"makingThbPerGram":1},{"minQty":4,"makingThbPerGram":1},{"minQty":5,"makingThbPerGram":1},{"minQty":6,"makingThbPerGram":1}]',
+      '[{"minQty":1}]', '[{"makingThbPerGram":1}]', '[{"minQty":1,"makingThbPerGram":1,"x":1}]',
+      '[{"minQty":"1","makingThbPerGram":1}]', '[{"minQty":1,"makingThbPerGram":"1"}]', '[{"minQty":1,"makingThbPerGram":null}]',
+      '[{"minQty":0,"makingThbPerGram":1}]', '[{"minQty":1.5,"makingThbPerGram":1}]', '[{"minQty":10001,"makingThbPerGram":1}]',
+      '[{"minQty":1,"makingThbPerGram":0}]', '[{"minQty":1,"makingThbPerGram":-1}]', '[{"minQty":1,"makingThbPerGram":1.234}]',
+      '[{"minQty":1,"makingThbPerGram":100001}]',
+      '[{"minQty":5,"makingThbPerGram":1},{"minQty":5,"makingThbPerGram":1}]',
+      '[{"minQty":10,"makingThbPerGram":1},{"minQty":5,"makingThbPerGram":1}]']) t
+  loop
+    begin perform analytics.oem_setting_set_web(v_shop, v_bad, true); v_n2 := v_n2 + 1; v_txt := v_txt || v_bad::text || ' ';
+    exception when others then if sqlstate <> '22023' then v_n2 := v_n2 + 1; v_txt := v_txt || sqlstate || ':' || v_bad::text || ' '; end if; end;
   end loop;
-  perform analytics.oem_setting_set_web(v_shop, 0.45, true);
+  begin perform analytics.oem_setting_set_web(v_shop, null, true); v_n2 := v_n2 + 1; v_txt := v_txt || 'sqlnull '; exception when others then null; end;
   perform analytics.oem_setting_upsert(v_shop, p_min_job_value_thb => 200);
-  select web_margin_pct::float8::text || ' ' || web_price_enabled into v_txt from analytics.oem_setting where shop_id = v_shop;
-  if v_n2 = 0 and v_txt = '0.45 true' then v_log := v_log || E'T13 PASS setter\n';
+  if v_n2 = 0 and exists (select 1 from analytics.oem_setting where shop_id = v_shop and web_price_tiers = v_tiers and web_price_enabled)
+  then v_log := v_log || E'T13 PASS setter\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T13 FAIL %s %s\n', v_n2, v_txt); end if;
+
+  -- T17 เก็บ 180 วัน: ลบเฉพาะเก่าเกินและไม่มีใบ · ร้านอื่นลบไม่ได้ · ลบรายตัวตามคำขอได้ · staff ที่ไม่ใช่สมาชิก = 42501
+  delete from analytics.worker_rate_limit where key like 'oemw:%';
+  delete from analytics.oem_web_request where shop_id = v_shop;
+  insert into analytics.oem_web_request (shop_id, client_key, name, phone, items, created_at)
+  select v_shop, gen_random_uuid(), 'ret-' || d, '000-000-0000', '[]', now() - make_interval(days => d)
+    from unnest(array[181, 179, 0]) d;
+  select jsonb_agg(id) into v_r from analytics.oem_web_request where shop_id = v_shop and name = 'ret-181';
+  select array_agg(id) into v_ids from analytics.oem_web_request where shop_id = v_shop;
+  v_r2 := analytics.oem_web_request_expired(v_shop);
+  v_n := analytics.oem_web_request_delete(gen_random_uuid(), v_ids, false);
+  v_n2 := analytics.oem_web_request_delete(v_shop, v_ids);
+  v_txt := (v_r2 = v_r)::text || ' ' || v_n || ' ' || v_n2;
+  select string_agg(name, ',' order by name) into v_fail_txt from analytics.oem_web_request where shop_id = v_shop;
+  v_txt := v_txt || ' ' || v_fail_txt || ' ' || analytics.oem_web_request_expired(v_shop)::text;
+  begin
+    perform set_config('request.jwt.claims', '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}', true);
+    perform analytics.oem_web_request_delete(v_shop, v_ids, false); v_txt := v_txt || ' staff-deleted';
+  exception when others then v_txt := v_txt || ' ' || sqlstate; end;
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  v_n := analytics.oem_web_request_delete(v_shop, v_ids, false);
+  if v_txt = 'true 0 1 ret-0,ret-179 [] 42501' and v_n = 2 then v_log := v_log || E'T17 PASS retention + ลบรายตัว\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T17 FAIL %s %s\n', v_txt, v_n); end if;
+
+  -- T17b แถวเก่าที่ผูกใบเสนอราคาแล้ว: ไม่ถูกลบตามอายุ · ลบรายตัวตามคำขอได้และใบยังอยู่
+  v_key := analytics.oem_quote_save(v_shop, jsonb_build_array(jsonb_build_object('input', v_base)));
+  insert into analytics.oem_web_request (shop_id, client_key, name, phone, items, created_at, quote_id)
+  values (v_shop, gen_random_uuid(), 'quoted', '000-000-0000', '[]', now() - interval '400 days', v_key)
+  returning id into v_id;
+  v_txt := analytics.oem_web_request_expired(v_shop)::text || ' ' || analytics.oem_web_request_delete(v_shop, array[v_id])
+           || ' ' || analytics.oem_web_request_delete(v_shop, array[v_id], false)
+           || ' ' || (select count(*) from analytics.oem_quote where id = v_key);
+  if v_txt = '[] 0 1 1' then v_log := v_log || E'T17b PASS ใบผูกแล้วไม่ถูกลบตามอายุ\n';
+  else v_fail := v_fail + 1; v_log := v_log || format(E'T17b FAIL %s\n', v_txt); end if;
 
   -- T14 สิทธิ์: ACL + เรียกจริงด้วย role (จำลองวันที่ usage ของสคีมาหลุด) · ไม่มี overload
   v_n2 := 0; v_txt := '';
@@ -267,6 +371,8 @@ begin
       'select analytics.oem_web_request_submit(null,null,null,null,null)',
       'select analytics.oem_web_request_mark(null,null)',
       'select analytics.oem_web_request_update(null,null)',
+      'select analytics.oem_web_request_expired(null)',
+      'select analytics.oem_web_request_delete(null,null)',
       'select analytics.oem_setting_set_web(null,null,null)',
       'select analytics.oem_web_price_items(null,null)'] loop
       if v_role = 'service_role' and v_sig not like '%price_items%' then continue; end if;
@@ -282,7 +388,7 @@ begin
     end loop;
   end loop;
   revoke usage on schema analytics from anon, authenticated;
-  if v_n2 = 0 and v_n = 9 then v_log := v_log || E'T14 PASS สิทธิ์ + ไม่มี overload\n';
+  if v_n2 = 0 and v_n = 11 then v_log := v_log || E'T14 PASS สิทธิ์ + ไม่มี overload\n';
   else v_fail := v_fail + 1; v_log := v_log || format(E'T14 FAIL n=%s %s\n', v_n, v_txt); end if;
 
   -- T15 bucket private

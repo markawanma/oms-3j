@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseClientKey, parsePriceBody, parseSubmitPayload } from "./schema";
 
-const item = { kind: "แหวน", metal: "silver", qty: 50, weightG: 4.5, polish: "ปานกลาง", plating: null, gemTier: null, gemCount: 0 };
+const item = { kind: "แหวน", metal: "silver", qty: 50, weightG: 4.5, polish: "ปานกลาง", plating: null, gemTier: null, gemCount: 0, hasGems: false };
 const contact = { name: "ทดสอบ", phone: "000-000-0000" };
 const price = (patch: Record<string, unknown>) => parsePriceBody({ items: [{ ...item, ...patch }] });
 const submit = (patch: Record<string, unknown>) => parseSubmitPayload({ ...contact, items: [item], ...patch });
@@ -9,7 +9,7 @@ const submit = (patch: Record<string, unknown>) => parseSubmitPayload({ ...conta
 describe("parsePriceBody", () => {
   it.each([
     {}, { weightG: 0.1 }, { weightG: 500 }, { weightG: 1.15 }, { weightG: null }, { qty: 1 }, { qty: 10000 },
-    { metal: "brass", plating: "ทอง" }, { gemTier: "เล็ก", gemCount: 200 },
+    { metal: "brass", plating: "ทอง" }, { hasGems: true },
   ])("รับ %o", (patch) => expect(price(patch)).not.toBeNull());
 
   it.each([
@@ -18,7 +18,7 @@ describe("parsePriceBody", () => {
     { qty: 0 }, { qty: -1 }, { qty: 1.5 }, { qty: 10001 }, { qty: "10" }, { qty: NaN }, { qty: Infinity }, { qty: 1e300 }, { qty: null },
     { weightG: 0 }, { weightG: -1 }, { weightG: 0.09 }, { weightG: 500.01 }, { weightG: 1.234 }, { weightG: "5" }, { weightG: "" },
     { weightG: "null" }, { weightG: NaN }, { weightG: Infinity }, { weightG: undefined }, { weightG: false },
-    { gemCount: 1 }, { gemCount: -1 }, { gemCount: "0" }, { gemTier: "เล็ก" }, { gemTier: "เล็ก", gemCount: 201 },
+    { gemCount: 1 }, { gemCount: -1 }, { gemCount: "0" }, { gemTier: "เล็ก" }, { gemTier: "เล็ก", gemCount: 3 }, { hasGems: undefined }, { hasGems: null }, { hasGems: "true" }, { hasGems: 1 },
     { kind: "เข็มกลัด" }, { polish: null }, { plating: "เงิน" },
   ])("ปฏิเสธ %o", (patch) => expect(price(patch)).toBeNull());
 

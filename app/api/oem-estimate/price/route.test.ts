@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ getServiceClient: () => ({ schema: () 
 
 import { POST } from "./route";
 
-const item = { kind: "แหวน", metal: "silver", qty: 50, weightG: 4.5, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0 };
+const item = { kind: "แหวน", metal: "silver", qty: 50, weightG: 4.5, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, hasGems: false };
 function req(body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest("http://localhost/api/oem-estimate/price", {
     method: "POST",

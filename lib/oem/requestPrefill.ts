@@ -31,5 +31,7 @@ export function jobFormFromRequest(input: OemPriceCalcInput, item: OemRequestIte
     platingType: input.platingType ?? "",
     unitPriceOverrideThb: unitPrice === null ? "" : String(unitPrice),
     priceOverrideReason: unitPrice === null ? "" : WEB_PRICE_REASON,
+    // ราคาเว็บรวมค่าแบบแล้ว — ปล่อยเป็น "แบบใหม่" จะบวก NRE ซ้ำ
+    isNewDesign: unitPrice === null,
   };
 }

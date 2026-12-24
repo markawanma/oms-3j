@@ -3,7 +3,7 @@ import { buildNotifyText, notifyNewRequest, type NotifyRecord } from "./notify";
 
 const record: NotifyRecord = {
   id: "req-1", createdAt: "2026-12-24T00:00:00Z", name: "ทดสอบ", phone: "000-000-0000", lineId: null, email: null, detail: null,
-  items: [{ kind: "แหวน", metal: "silver", qty: 10, weightG: null, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, estimateThb: null }],
+  items: [{ kind: "แหวน", metal: "silver", qty: 10, weightG: null, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, hasGems: false, estimateThb: null }],
   totalThb: null,
 };
 const fetchMock = vi.fn();
@@ -49,8 +49,8 @@ describe("notifyNewRequest", () => {
   });
 
   it("ต่างหูแสดงเป็นคู่/ต่อข้าง", () => {
-    const { text } = buildNotifyText({ ...record, items: [{ kind: "ต่างหู", metal: "silver", qty: 10, weightG: 2, polish: "เรียบ", plating: null, gemTier: "เล็ก", gemCount: 3, estimateThb: null }] });
-    for (const part of ["เงิน 925", "10 คู่", "2 กรัม/ข้าง", "3 เม็ด/ข้าง"]) expect(text).toContain(part);
+    const { text } = buildNotifyText({ ...record, items: [{ kind: "ต่างหู", metal: "silver", qty: 10, weightG: 2, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, hasGems: true, estimateThb: null }] });
+    for (const part of ["เงิน 925", "10 คู่", "2 กรัม/ข้าง", "มีพลอยฝัง (ราคาไม่รวมพลอยและค่าฝัง)"]) expect(text).toContain(part);
   });
 
   it("เนื้อเมลคงที่สำหรับแถวเดิม (ใช้กับ Idempotency-Key)", () => {

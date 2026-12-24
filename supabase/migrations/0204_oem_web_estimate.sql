@@ -1,6 +1,7 @@
 -- 0204_oem_web_estimate.sql — หน้า public "ประเมินราคางานสั่งผลิต" (ลูกค้าไม่ล็อกอิน)
 -- ทำไม: ให้ลูกค้าประเมินราคาคร่าวๆ + ฝากคำขอ โดยไม่เปิดต้นทุน/margin/เกณฑ์ภายในออกไป
--- หลัก: (1) ราคามาจาก oem_price_calc ตัวเดิม (ไม่แตะ) ด้วย payload ที่ประกอบทีละ key ฝั่ง DB — ผู้เรียกใส่ margin/as_of_date/override ไม่ได้
+-- หลัก: (1) ราคาหน้าเว็บ (เงิน 925 เท่านั้น) = (เนื้อเงินต่อชิ้นจาก oem_price_calc + น้ำหนัก x ค่ากำเหน็จของขั้นจำนวน) x ชิ้น + ส่วนเพิ่มค่าชุบ
+--           รวมค่าแบบแล้ว ไม่รวมพลอย · ใช้เฉพาะหน้าลูกค้า ไม่กระทบเรตใบเสนอราคา · ผู้เรียกใส่ margin/as_of_date/override ไม่ได้
 --       (2) ปัดขึ้นเป็นช่วงกว้าง + rate limit เพราะตัวเลขนี้ถูกยิงซ้ำเพื่อย้อนสูตรได้
 --       (3) ราคาโลหะเก่า = ไม่โชว์ราคา (ห้ามใช้ fallback shop_setting)
 -- ไม่แตะ: oem_price_calc · oem_quote_save · oem_setting_upsert · oem_cost_calc
@@ -13,32 +14,64 @@ set local lock_timeout = '3s';
 -- 1. ค่าตั้งของหน้าเว็บ (บน oem_setting เดิม) + setter แยก
 -- ============================================================================
 alter table analytics.oem_setting
-  add column if not exists web_margin_pct numeric(5, 4),
+  add column if not exists web_price_tiers jsonb,
   add column if not exists web_price_enabled boolean not null default false;
 
-alter table analytics.oem_setting drop constraint if exists oem_setting_web_margin_check;
-alter table analytics.oem_setting add constraint oem_setting_web_margin_check
-  check (web_margin_pct is null or (web_margin_pct > 0 and web_margin_pct <= 0.9));
+-- case กัน jsonb_array_length โยน error เมื่อค่าไม่ใช่ array
+alter table analytics.oem_setting drop constraint if exists oem_setting_web_tiers_check;
+alter table analytics.oem_setting add constraint oem_setting_web_tiers_check
+  check (web_price_tiers is null
+         or case when jsonb_typeof(web_price_tiers) = 'array' then jsonb_array_length(web_price_tiers) between 1 and 5 else false end);
 
-create or replace function analytics.oem_setting_set_web(p_shop_id uuid, p_margin numeric, p_enabled boolean, p_actor_id uuid default null)
+-- p_tiers = [{"minQty": int, "makingThbPerGram": number}] 1-5 ขั้น · minQty (จำนวนชิ้นต่อแบบ) น้อยไปมาก ไม่ซ้ำ
+create or replace function analytics.oem_setting_set_web(p_shop_id uuid, p_tiers jsonb, p_enabled boolean, p_actor_id uuid default null)
  returns void
  language plpgsql
  security definer
  set search_path to 'public', 'analytics', 'extensions', 'pg_temp'
 as $f$
+declare
+  v_tier jsonb;
+  v_min  numeric;
+  v_rate numeric;
+  v_prev numeric := 0;
 begin
   if p_shop_id is null or p_enabled is null then
     raise exception 'oem_setting_set_web: p_shop_id และ p_enabled ต้องมีค่า' using errcode = '22023';
   end if;
   perform analytics.crm_require_owner_admin(p_shop_id);
-  -- not(between) ฆ่า NaN/Infinity (ข้อ 4)
-  if p_margin is not null and not (p_margin > 0 and p_margin <= 0.9) then
-    raise exception 'oem_setting_set_web: margin ต้องมากกว่า 0 และไม่เกิน 0.9' using errcode = '22023';
+  if p_tiers is null or jsonb_typeof(p_tiers) <> 'array' then
+    raise exception 'oem_setting_set_web: ขั้นค่ากำเหน็จต้องเป็นรายการ 1-5 ขั้น' using errcode = '22023';
   end if;
-  insert into analytics.oem_setting as s (shop_id, web_margin_pct, web_price_enabled, updated_by, updated_at)
-  values (p_shop_id, p_margin, p_enabled, coalesce(auth.uid(), p_actor_id), now())
+  if jsonb_array_length(p_tiers) not between 1 and 5 then
+    raise exception 'oem_setting_set_web: ขั้นค่ากำเหน็จต้องเป็นรายการ 1-5 ขั้น' using errcode = '22023';
+  end if;
+  for v_tier in select t.e from jsonb_array_elements(p_tiers) with ordinality as t(e, ord) order by t.ord loop
+    if jsonb_typeof(v_tier) <> 'object' then
+      raise exception 'oem_setting_set_web: รูปแบบขั้นไม่ถูกต้อง' using errcode = '22023';
+    end if;
+    if exists (select 1 from jsonb_object_keys(v_tier) k where k not in ('minQty', 'makingThbPerGram'))
+       or jsonb_typeof(v_tier -> 'minQty') is distinct from 'number'
+       or jsonb_typeof(v_tier -> 'makingThbPerGram') is distinct from 'number' then
+      raise exception 'oem_setting_set_web: แต่ละขั้นต้องมี minQty และ makingThbPerGram เป็นตัวเลขเท่านั้น' using errcode = '22023';
+    end if;
+    v_min := (v_tier ->> 'minQty')::numeric;
+    v_rate := (v_tier ->> 'makingThbPerGram')::numeric;
+    if not (v_min between 1 and 10000) or v_min <> trunc(v_min) then
+      raise exception 'oem_setting_set_web: จำนวนชิ้นขั้นต่ำต้องเป็นจำนวนเต็ม 1 ถึง 10,000' using errcode = '22023';
+    end if;
+    if v_min <= v_prev then
+      raise exception 'oem_setting_set_web: จำนวนชิ้นของแต่ละขั้นต้องเรียงจากน้อยไปมากและไม่ซ้ำ' using errcode = '22023';
+    end if;
+    if not (v_rate > 0 and v_rate <= 100000) or v_rate <> round(v_rate, 2) then
+      raise exception 'oem_setting_set_web: ค่ากำเหน็จต่อกรัมต้องมากกว่า 0 ไม่เกิน 100,000 ทศนิยมไม่เกิน 2 ตำแหน่ง' using errcode = '22023';
+    end if;
+    v_prev := v_min;
+  end loop;
+  insert into analytics.oem_setting as s (shop_id, web_price_tiers, web_price_enabled, updated_by, updated_at)
+  values (p_shop_id, p_tiers, p_enabled, coalesce(auth.uid(), p_actor_id), now())
   on conflict (shop_id) do update set
-    web_margin_pct = excluded.web_margin_pct, web_price_enabled = excluded.web_price_enabled,
+    web_price_tiers = excluded.web_price_tiers, web_price_enabled = excluded.web_price_enabled,
     updated_by = excluded.updated_by, updated_at = now();
 end;
 $f$;
@@ -120,7 +153,9 @@ $f$;
 
 -- ============================================================================
 -- 5. คิดราคาต่อแบบ (ภายใน — ไม่ grant ให้ role ใด · เรียกได้จาก security definer ข้างล่างเท่านั้น)
---    คืน {valid, items:[{input, estimate, reason}]} · reason = รหัสภายใน ห้ามส่งถึงลูกค้า
+--    คืน {valid, items:[{input, pieces, estimate, reason}]} · reason = รหัสภายใน ห้ามส่งถึงลูกค้า
+--    เรียก engine สูงสุด 3 ครั้ง: ที่ margin เป้า (เนื้อเงินต่อชิ้น) · แบบไม่ชุบ (หาส่วนเพิ่มค่าชุบ) · ที่ margin floor (ด่านกันต่ำกว่าทุน)
+--    ไม่ใช้ด่าน MOQ ของ engine — ขั้นแรกของ web_price_tiers ทำหน้าที่แทน
 -- ============================================================================
 create or replace function analytics.oem_web_price_items(p_shop_id uuid, p_items jsonb)
  returns jsonb
@@ -131,21 +166,25 @@ declare
   c_invalid  constant jsonb := jsonb_build_object('valid', false);
   v_it       jsonb;
   v_clean    jsonb;
+  v_in       jsonb;
   v_out      jsonb := '[]'::jsonb;
-  v_n        numeric;
   v_metal    text;
   v_qty      numeric;
   v_weight   numeric;
-  v_gem_tier text;
   v_plating  text;
   v_gems     numeric;
+  v_pieces   int;
   v_today    date := (now() at time zone 'Asia/Bangkok')::date;
   v_set      analytics.oem_setting%rowtype;
   v_enabled  boolean;
   v_margin   numeric;
-  v_floor    numeric;
   v_asof     date;
+  v_making   numeric;
   v_calc     jsonb;
+  v_plain    jsonb;
+  v_floor    jsonb;
+  v_delta    numeric;
+  v_raw      numeric;
   v_reason   text;
   v_est      numeric;
 begin
@@ -154,14 +193,13 @@ begin
 
   select * into v_set from analytics.oem_setting where shop_id = p_shop_id;
   v_enabled := coalesce(v_set.web_price_enabled, false);
-  v_margin := coalesce(v_set.web_margin_pct, v_set.margin_target_pct, 0.30);
-  v_floor := coalesce(v_set.margin_floor_pct, 0.20);
+  v_margin := coalesce(v_set.margin_target_pct, 0.30);
 
   for v_it in select e from jsonb_array_elements(p_items) e loop
     -- ตรวจรูปร่างทีละขั้น (plpgsql ไม่รับประกัน short-circuit ก่อน cast)
     if jsonb_typeof(v_it) <> 'object' then return c_invalid; end if;
     if exists (select 1 from jsonb_object_keys(v_it) k
-               where k not in ('kind', 'metal', 'qty', 'weightG', 'polish', 'plating', 'gemTier', 'gemCount')) then
+               where k not in ('kind', 'metal', 'qty', 'weightG', 'polish', 'plating', 'gemTier', 'gemCount', 'hasGems')) then
       return c_invalid;
     end if;
     if jsonb_typeof(v_it -> 'kind') is distinct from 'string'
@@ -170,9 +208,11 @@ begin
        or jsonb_typeof(v_it -> 'qty') is distinct from 'number'
        -- weightG: key ต้องมี · number หรือ null (ลูกค้าไม่ทราบน้ำหนัก)
        or coalesce(jsonb_typeof(v_it -> 'weightG'), '') not in ('number', 'null')
+       or jsonb_typeof(v_it -> 'hasGems') is distinct from 'boolean'
        or jsonb_typeof(v_it -> 'gemCount') is distinct from 'number'
        or coalesce(jsonb_typeof(v_it -> 'plating'), 'null') not in ('string', 'null')
-       or coalesce(jsonb_typeof(v_it -> 'gemTier'), 'null') not in ('string', 'null') then
+       -- หน้า public บอกได้แค่ "มีพลอย" (hasGems) — ขนาด/จำนวนเม็ดพนักงานกรอกเอง
+       or coalesce(jsonb_typeof(v_it -> 'gemTier'), 'null') <> 'null' then
       return c_invalid;
     end if;
 
@@ -181,68 +221,88 @@ begin
     v_weight := (v_it ->> 'weightG')::numeric;
     v_gems := (v_it ->> 'gemCount')::numeric;
     v_plating := v_it ->> 'plating';
-    v_gem_tier := v_it ->> 'gemTier';
 
     if (v_it ->> 'kind') not in ('แหวน', 'สร้อยคอ', 'สร้อยข้อมือ', 'กำไล', 'จี้', 'ต่างหู', 'อื่นๆ') then return c_invalid; end if;
     if v_metal not in ('silver', 'brass') then return c_invalid; end if;
     if (v_it ->> 'polish') not in ('เรียบ', 'ปานกลาง', 'ละเอียด') then return c_invalid; end if;
     if v_plating is not null and v_plating not in ('ทอง', 'โรเดียม', 'พิงค์โกลด์') then return c_invalid; end if;
-    if v_gem_tier is not null and v_gem_tier not in ('เล็ก', 'กลาง', 'ใหญ่') then return c_invalid; end if;
     -- ต่างหูกรอกเป็นคู่ เพดาน 5,000 คู่ (= 10,000 ชิ้น)
     if not (v_qty between 1 and (case when v_it ->> 'kind' = 'ต่างหู' then 5000 else 10000 end)) or v_qty <> trunc(v_qty) then return c_invalid; end if;
     if v_weight is not null and (not (v_weight between 0.1 and 500) or v_weight <> round(v_weight, 2)) then return c_invalid; end if;
-    if not (v_gems between 0 and 200) or v_gems <> trunc(v_gems) then return c_invalid; end if;
-    if (v_gem_tier is null and v_gems <> 0) or (v_gem_tier is not null and v_gems < 1) then return c_invalid; end if;
+    if v_gems <> 0 then return c_invalid; end if;
 
     v_clean := jsonb_build_object(
       'kind', v_it ->> 'kind', 'metal', v_metal, 'qty', v_qty::int, 'weightG', v_weight,
-      'polish', v_it ->> 'polish', 'plating', v_plating, 'gemTier', v_gem_tier, 'gemCount', v_gems::int);
+      'polish', v_it ->> 'polish', 'plating', v_plating, 'gemTier', null, 'gemCount', 0,
+      'hasGems', (v_it ->> 'hasGems')::boolean);
+    v_in := analytics.oem_web_calc_input(v_clean);
+    v_pieces := (v_in ->> 'qty')::int;
 
     v_reason := null;
     v_est := null;
-    v_calc := null;
+    v_making := null;
 
-    if v_weight is null then
-      v_reason := 'no_weight'; -- ห้ามเดาน้ำหนัก ไม่เรียกคิดราคา
-    elsif not v_enabled then
-      v_reason := 'disabled';
-    else
-      -- แถวเดียวกับที่ oem_cost_calc หยิบ (as_of_date <= วันนี้ ล่าสุด) แล้วค่อยเช็คอายุ · ไม่มีแถว = ไม่โชว์ (ห้าม fallback)
-      select m.as_of_date into v_asof from analytics.oem_metal_price m
-       where m.shop_id = p_shop_id and m.metal = v_metal and m.as_of_date <= v_today
-       order by m.as_of_date desc limit 1;
-      if v_asof is null or v_today - v_asof > (case v_metal when 'silver' then 7 else 30 end) then
-        v_reason := 'stale_price';
+    begin
+      if v_weight is null then
+        v_reason := 'no_weight'; -- ห้ามเดาน้ำหนัก
+      elsif not v_enabled then
+        v_reason := 'disabled';
+      elsif v_metal <> 'silver' then
+        v_reason := 'metal_not_priced';
+      elsif v_set.web_price_tiers is null then
+        v_reason := 'no_tiers';
+      else
+        -- ขั้นสูงสุดที่จำนวน "ชิ้น" ถึง (ต่างหู = คู่ x 2)
+        select (t ->> 'makingThbPerGram')::numeric into v_making
+          from jsonb_array_elements(v_set.web_price_tiers) t
+         where (t ->> 'minQty')::numeric <= v_pieces
+         order by (t ->> 'minQty')::numeric desc limit 1;
+        if (v_making > 0) is not true then
+          v_reason := 'below_tier';
+        else
+          -- แถวเดียวกับที่ oem_cost_calc หยิบ (as_of_date <= วันนี้ ล่าสุด) แล้วค่อยเช็คอายุ · ไม่มีแถว = ไม่โชว์ (ห้าม fallback)
+          select m.as_of_date into v_asof from analytics.oem_metal_price m
+           where m.shop_id = p_shop_id and m.metal = v_metal and m.as_of_date <= v_today
+           order by m.as_of_date desc limit 1;
+          if v_asof is null or v_today - v_asof > 7 then v_reason := 'stale_price'; end if;
+        end if;
       end if;
-    end if;
 
-    if v_reason is null then
-      begin
-        v_calc := analytics.oem_price_calc(p_shop_id,
-          analytics.oem_web_calc_input(v_clean) || jsonb_build_object('margin_pct', v_margin, 'is_new_design', true));
-      exception when others then
-        v_calc := null;
-        v_reason := 'error:' || sqlstate;
-      end;
-    end if;
-
-    if v_reason is null then
-      -- "is not true" ทุกด่าน: pass = null (คำนวณไม่ได้) ต้องตก ไม่ใช่ผ่าน
-      v_reason := case
-        when (v_calc ->> 'is_complete')::boolean is not true then 'incomplete'
-        when (v_calc #>> '{floors,qty,pass}')::boolean is not true then 'floor_qty'
-        when (v_calc #>> '{floors,job_value,pass}')::boolean is not true then 'floor_job_value'
-        when (v_calc #>> '{floors,metal_weight,pass}')::boolean is not true then 'floor_metal_weight'
-        when ((v_calc #>> '{floors,margin,value}')::numeric >= v_floor) is not true then 'floor_margin'
-      end;
       if v_reason is null then
-        v_n := (v_calc #>> '{breakdown,quote_total}')::numeric;
-        v_est := analytics.oem_web_round_up(v_n);
-        if v_est is null then v_reason := 'no_total'; end if;
-      end if;
-    end if;
+        v_calc := analytics.oem_price_calc(p_shop_id, v_in || jsonb_build_object('margin_pct', v_margin, 'is_new_design', true));
+        v_plain := case when v_plating is null then v_calc else
+          analytics.oem_price_calc(p_shop_id, v_in || jsonb_build_object('plating_type', null, 'margin_pct', v_margin, 'is_new_design', true)) end;
+        v_floor := analytics.oem_price_calc(p_shop_id,
+          v_in || jsonb_build_object('margin_pct', v_set.margin_floor_pct, 'is_new_design', true));
 
-    v_out := v_out || jsonb_build_array(jsonb_build_object('input', v_clean, 'estimate', v_est, 'reason', v_reason));
+        v_delta := (v_calc #>> '{breakdown,quote_total}')::numeric - (v_plain #>> '{breakdown,quote_total}')::numeric;
+        v_raw := ((v_calc #>> '{breakdown,metal,per_piece}')::numeric + v_weight * v_making) * v_pieces + v_delta;
+
+        -- "is not true" ทุกด่าน: ค่า null (คำนวณไม่ได้) ต้องตก ไม่ใช่ผ่าน
+        v_reason := case
+          when (v_calc ->> 'is_complete')::boolean is not true
+            or (v_plain ->> 'is_complete')::boolean is not true
+            or (v_floor ->> 'is_complete')::boolean is not true then 'incomplete'
+          when (v_delta >= 0) is not true then 'plating_delta'
+          when (v_raw > 0) is not true then 'no_total'
+          -- กันต่ำกว่าทุน: ต้องไม่ต่ำกว่าราคาของ engine ที่ margin floor (รวมค่าแบบ)
+          when v_set.margin_floor_pct is null
+            or (v_raw >= (v_floor #>> '{breakdown,quote_total}')::numeric) is not true then 'below_floor'
+          -- เทียบยอดหน้าเว็บกับขั้นต่ำมูลค่างาน (ไม่ใช้ pass ของ engine — ตัวนั้นตัดสินจากราคา engine)
+          when (v_raw >= (v_calc #>> '{floors,job_value,min}')::numeric) is not true then 'floor_job_value'
+          when (v_calc #>> '{floors,metal_weight,pass}')::boolean is not true then 'floor_metal_weight'
+        end;
+        if v_reason is null then
+          v_est := analytics.oem_web_round_up(v_raw);
+          if v_est is null then v_reason := 'no_total'; end if;
+        end if;
+      end if;
+    exception when others then
+      v_est := null;
+      v_reason := 'error:' || sqlstate;
+    end;
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object('input', v_clean, 'pieces', v_pieces, 'estimate', v_est, 'reason', v_reason));
   end loop;
 
   return jsonb_build_object('valid', true, 'items', v_out);
@@ -358,7 +418,9 @@ begin
     v_res := analytics.oem_web_price_items(p_shop_id, p_items);
     if (v_res ->> 'valid')::boolean is not true then return jsonb_build_object('status', 'invalid'); end if;
 
-    select jsonb_agg((t.e -> 'input') || jsonb_build_object('estimateThb', t.e -> 'estimate') order by t.ord),
+    -- unitPriceThb = ยอดที่ลูกค้าเห็นของแบบนั้น / จำนวนชิ้น (ต่างหู = ต่อข้าง) · ไม่มีราคา = null
+    select jsonb_agg((t.e -> 'input') || jsonb_build_object('estimateThb', t.e -> 'estimate',
+             'unitPriceThb', round((t.e ->> 'estimate')::numeric / (t.e ->> 'pieces')::int, 2)) order by t.ord),
            case when bool_and(t.e ->> 'estimate' is not null) then sum((t.e ->> 'estimate')::numeric) end,
            string_agg(t.ord || ':' || (t.e ->> 'reason'), ',' order by t.ord)
       into v_items, v_total, v_note
@@ -453,6 +515,46 @@ end;
 $f$;
 
 -- ============================================================================
+-- 9b. ลบข้อมูลตามกำหนด (มติเจ้าของ: เก็บ 180 วัน) — หมดอายุ = เก่ากว่า 180 วันและไม่มีใบเสนอราคาผูก
+--     รูปลบผ่าน Storage API ฝั่ง server ก่อนเรียก delete (lib/oem-estimate/purge.ts)
+-- ============================================================================
+create or replace function analytics.oem_web_request_expired(p_shop_id uuid, p_limit int default 20)
+ returns jsonb
+ language sql
+ stable
+ security definer
+ set search_path to 'public', 'analytics', 'extensions', 'pg_temp'
+as $f$
+  select coalesce(jsonb_agg(t.id), '[]'::jsonb) from (
+    select r.id from analytics.oem_web_request r
+     where r.shop_id = p_shop_id and r.quote_id is null and r.created_at < now() - interval '180 days'
+     order by r.created_at
+     limit least(greatest(coalesce(p_limit, 20), 1), 100)) t
+$f$;
+
+-- p_expired_only = true (ค่าเริ่มต้น): ตรวจเงื่อนไขหมดอายุซ้ำตอนลบ · false = ลบรายตัวตามที่เจ้าของข้อมูลขอ
+create or replace function analytics.oem_web_request_delete(p_shop_id uuid, p_ids uuid[], p_expired_only boolean default true)
+ returns int
+ language plpgsql
+ security definer
+ set search_path to 'public', 'analytics', 'extensions', 'pg_temp'
+as $f$
+declare
+  v_n int;
+begin
+  if p_shop_id is null or p_ids is null or p_expired_only is null then
+    raise exception 'oem_web_request_delete: ต้องระบุ p_shop_id, p_ids, p_expired_only' using errcode = '22023';
+  end if;
+  perform analytics.crm_require_owner_admin(p_shop_id);
+  delete from analytics.oem_web_request r
+   where r.shop_id = p_shop_id and r.id = any (p_ids)
+     and (not p_expired_only or (r.quote_id is null and r.created_at < now() - interval '180 days'));
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$f$;
+
+-- ============================================================================
 -- 10. สิทธิ์ (ข้อ 2 + 18) — ภายใน: ไม่ให้ใครเลย · RPC: service_role เท่านั้น
 -- ============================================================================
 revoke execute on function analytics.oem_web_calc_input(jsonb) from public, anon, authenticated;
@@ -461,8 +563,8 @@ revoke execute on function analytics.oem_web_round_up(numeric) from public, anon
 revoke execute on function analytics.oem_web_price_items(uuid, jsonb) from public, anon, authenticated, service_role;
 revoke execute on function analytics.oem_web_rate_ok(uuid, text, text, int, int) from public, anon, authenticated, service_role;
 
-revoke execute on function analytics.oem_setting_set_web(uuid, numeric, boolean, uuid) from public, anon, authenticated;
-grant execute on function analytics.oem_setting_set_web(uuid, numeric, boolean, uuid) to service_role;
+revoke execute on function analytics.oem_setting_set_web(uuid, jsonb, boolean, uuid) from public, anon, authenticated;
+grant execute on function analytics.oem_setting_set_web(uuid, jsonb, boolean, uuid) to service_role;
 revoke execute on function analytics.oem_web_estimate(uuid, text, jsonb) from public, anon, authenticated;
 grant execute on function analytics.oem_web_estimate(uuid, text, jsonb) to service_role;
 revoke execute on function analytics.oem_web_request_submit(uuid, uuid, text, jsonb, jsonb) from public, anon, authenticated;
@@ -471,3 +573,7 @@ revoke execute on function analytics.oem_web_request_mark(uuid, uuid, text, json
 grant execute on function analytics.oem_web_request_mark(uuid, uuid, text, jsonb) to service_role;
 revoke execute on function analytics.oem_web_request_update(uuid, uuid, text, uuid, uuid) from public, anon, authenticated;
 grant execute on function analytics.oem_web_request_update(uuid, uuid, text, uuid, uuid) to service_role;
+revoke execute on function analytics.oem_web_request_expired(uuid, int) from public, anon, authenticated;
+grant execute on function analytics.oem_web_request_expired(uuid, int) to service_role;
+revoke execute on function analytics.oem_web_request_delete(uuid, uuid[], boolean) from public, anon, authenticated;
+grant execute on function analytics.oem_web_request_delete(uuid, uuid[], boolean) to service_role;

@@ -6,7 +6,6 @@ export const KINDS = ["แหวน", "สร้อยคอ", "สร้อย�
 export const METALS = ["silver", "brass"] as const;
 export const POLISHES = ["เรียบ", "ปานกลาง", "ละเอียด"] as const;
 export const PLATINGS = ["ทอง", "โรเดียม", "พิงค์โกลด์"] as const;
-export const GEM_TIERS = ["เล็ก", "กลาง", "ใหญ่"] as const;
 
 export const MAX_ITEMS = 5;
 export const MAX_PHOTOS = 3;
@@ -14,7 +13,7 @@ export const PRICE_MAX_BODY_BYTES = 8 * 1024;
 export const SUBMIT_MAX_BODY_BYTES = 4 * 1024 * 1024;
 export const NAME_MAX = 80;
 export const DETAIL_MAX = 500;
-/** ต่างหู: qty = จำนวนคู่ · weightG/gemCount = ต่อข้าง · การแปลงเป็นชิ้นอยู่ที่ analytics.oem_web_calc_input (0204) จุดเดียว */
+/** ต่างหู: qty = จำนวนคู่ · weightG = ต่อข้าง · การแปลงเป็นชิ้นอยู่ที่ analytics.oem_web_calc_input (0204) จุดเดียว */
 export const EARRING_MAX_PAIRS = 5000;
 
 export interface EstimateItem {
@@ -25,8 +24,10 @@ export interface EstimateItem {
   weightG: number | null;
   polish: (typeof POLISHES)[number];
   plating: (typeof PLATINGS)[number] | null;
-  gemTier: (typeof GEM_TIERS)[number] | null;
-  gemCount: number;
+  /** หน้า public บอกได้แค่ "มีพลอยฝัง" — ขนาด/จำนวนเม็ดพนักงานกรอกตอนออกใบ · ราคาเว็บไม่รวมพลอย */
+  gemTier: null;
+  gemCount: 0;
+  hasGems: boolean;
 }
 
 export interface Contact {
@@ -53,14 +54,14 @@ export interface Failure {
   reason: FailureReason;
 }
 
-const ITEM_KEYS = new Set(["kind", "metal", "qty", "weightG", "polish", "plating", "gemTier", "gemCount"]);
+const ITEM_KEYS = new Set(["kind", "metal", "qty", "weightG", "polish", "plating", "gemTier", "gemCount", "hasGems"]);
 const PAYLOAD_KEYS = new Set(["name", "phone", "lineId", "email", "detail", "items"]);
-const PHONE_RE = /^\+?[0-9][0-9 -]{7,18}$/;
-const LINE_RE = /^[A-Za-z0-9._@-]{2,50}$/;
-const EMAIL_RE = /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/;
-const CONTROL_RE = /[\u0000-\u001F\u007F-\u009F]/;
+export const PHONE_RE = /^\+?[0-9][0-9 -]{7,18}$/;
+export const LINE_RE = /^[A-Za-z0-9._@-]{2,50}$/;
+export const EMAIL_RE = /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/;
+export const CONTROL_RE = /[\u0000-\u001F\u007F-\u009F]/;
 // detail ขึ้นบรรทัดใหม่/tab ได้
-const DETAIL_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
+export const DETAIL_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 const LONE_SURROGATE_RE = /\p{Cs}/u;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -76,18 +77,15 @@ function inRange(v: unknown, min: number, max: number): v is number {
 
 function parseItem(raw: unknown): EstimateItem | null {
   if (!isPlainObject(raw) || Object.keys(raw).some((k) => !ITEM_KEYS.has(k))) return null;
-  const { kind, metal, qty, weightG, polish, gemCount } = raw;
+  const { kind, metal, qty, weightG, polish, gemCount, hasGems } = raw;
   const plating = raw.plating ?? null;
-  const gemTier = raw.gemTier ?? null;
   if (!oneOf(KINDS, kind) || !oneOf(METALS, metal) || !oneOf(POLISHES, polish)) return null;
   if (plating !== null && !oneOf(PLATINGS, plating)) return null;
-  if (gemTier !== null && !oneOf(GEM_TIERS, gemTier)) return null;
   if (!inRange(qty, 1, kind === "ต่างหู" ? EARRING_MAX_PAIRS : 10000) || !Number.isInteger(qty)) return null;
   // ทศนิยม <= 2: เทียบกลับหลังปัด (x*100 เป็นจำนวนเต็มใช้ไม่ได้ — 1.15*100 = 114.999…)
   if (weightG !== null && (!inRange(weightG, 0.1, 500) || Math.round(weightG * 100) / 100 !== weightG)) return null;
-  if (!inRange(gemCount, 0, 200) || !Number.isInteger(gemCount)) return null;
-  if (gemTier === null ? gemCount !== 0 : gemCount < 1) return null;
-  return { kind, metal, qty, weightG, polish, plating, gemTier, gemCount };
+  if ((raw.gemTier ?? null) !== null || gemCount !== 0 || typeof hasGems !== "boolean") return null;
+  return { kind, metal, qty, weightG, polish, plating, gemTier: null, gemCount, hasGems };
 }
 
 export function parseItems(raw: unknown): EstimateItem[] | null {
@@ -115,7 +113,7 @@ function optionalText(v: unknown, ok: (s: string) => boolean): string | null | u
   return ok(s) ? s : undefined;
 }
 
-function cleanText(s: string, max: number, control: RegExp): boolean {
+export function cleanText(s: string, max: number, control: RegExp): boolean {
   return [...s].length <= max && !control.test(s) && !LONE_SURROGATE_RE.test(s);
 }
 

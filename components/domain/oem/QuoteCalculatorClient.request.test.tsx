@@ -17,7 +17,7 @@ import type { OemPriceCalcInput, OemSettingData } from "@/lib/oem/types";
 import { QuoteCalculatorClient, type QuoteRequestPrefill } from "./QuoteCalculatorClient";
 
 const setting = { marginTargetPct: 0.3, barMarginPct: 0.2 } as OemSettingData;
-const item: OemRequestItem = { kind: "แหวน", metal: "silver", qty: 3, weightG: 2, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, estimateThb: 30, unitPriceThb: 10 };
+const item: OemRequestItem = { kind: "แหวน", metal: "silver", qty: 3, weightG: 2, polish: "เรียบ", plating: null, gemTier: null, gemCount: 0, hasGems: false, estimateThb: 30, unitPriceThb: 10 };
 const input: OemPriceCalcInput = { metal: "silver", itemKind: "แหวน", qty: 3, weightG: 2, polishTier: "เรียบ", platingType: null, gemTier: null, gemCount: 0 };
 
 beforeEach(() => {
@@ -30,17 +30,20 @@ afterEach(cleanup);
 describe("jobFormFromRequest", () => {
   it("เติมราคาต่อชิ้นที่ลูกค้าเห็น + เหตุผล", () => {
     const job = jobFormFromRequest(input, item, 30);
-    expect(buildJobInput(job)).toMatchObject({ qty: 3, weightG: 2, unitPriceOverrideThb: 10, priceOverrideReason: WEB_PRICE_REASON });
+    // ราคาเว็บรวมค่าแบบแล้ว = ไม่ใช่แบบใหม่ (ไม่บวก NRE ซ้ำ)
+    expect(buildJobInput(job)).toMatchObject({ qty: 3, weightG: 2, unitPriceOverrideThb: 10, priceOverrideReason: WEB_PRICE_REASON, isNewDesign: false });
   });
   it("DB ไม่ได้เก็บราคาต่อชิ้น = ไม่เติม (ไม่หาร estimateThb เอง)", () => {
-    const job = jobFormFromRequest(input, { ...item, unitPriceThb: undefined }, 30);
+    const job = jobFormFromRequest(input, { ...item, unitPriceThb: null }, 30);
     expect(job.unitPriceOverrideThb).toBe("");
     expect(job.priceOverrideReason).toBe("");
+    expect(job.isNewDesign).toBe(true);
   });
   it("มีพลอย = ไม่เติมราคาทับ และยังคิดราคาไม่ได้จนพนักงานเลือกพลอย", () => {
     const job = jobFormFromRequest(input, { ...item, hasGems: true }, 30);
     expect(job.unitPriceOverrideThb).toBe("");
     expect(job.hasGems).toBe(true);
+    expect(job.isNewDesign).toBe(true);
     expect(buildJobInput(job)).toBeNull();
   });
   it("ไม่ทราบน้ำหนัก = ช่องว่าง", () => {

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Inbox, Lock } from "lucide-react";
 import { getOemRequest, listOemRequests } from "@/lib/actions/oem-requests";
 import { getEffectiveRole } from "@/lib/auth/role";
+import { getDevShopId } from "@/lib/dev/context";
+import { purgeExpiredOemRequests } from "@/lib/oem-estimate/purge";
 import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import { formatTHB } from "@/lib/format";
 import {
@@ -15,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { OemRequestDeleteButton } from "@/components/domain/oem/OemRequestDeleteButton";
 import { OemRequestItems } from "@/components/domain/oem/OemRequestItems";
 import { OemRequestStatusButtons } from "@/components/domain/oem/OemRequestStatusButtons";
 
@@ -80,6 +83,7 @@ function Detail({ request }: { request: OemRequestDetail }) {
           </Link>
         )}
       </div>
+      <OemRequestDeleteButton key={request.id} id={request.id} status={request.status} hasQuote={!!request.quoteId} />
     </section>
   );
 }
@@ -88,6 +92,8 @@ export default async function OemRequestsPage({ searchParams }: { searchParams: 
   if (!isOwnerOrAdmin(await getEffectiveRole())) {
     return <EmptyState icon={Lock} title="หน้านี้จำกัดสิทธิ์" description="เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูคำขอจากเว็บได้" />;
   }
+  // เก็บกวาดคำขอเกิน 180 วันก่อนโหลดรายการ (ไม่มี cron) · ไม่โยน error
+  await purgeExpiredOemRequests(getDevShopId());
   const params = await searchParams;
   const status: OemRequestStatus = OEM_REQUEST_STATUSES.find((s) => s === params.status) ?? "new";
   const id = typeof params.id === "string" ? params.id : "";

@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 import { getSessionUser } from "@/lib/auth/session";
 import { getDevShopId } from "@/lib/dev/context";
+import { PHOTO_BUCKET, deleteOemRequests } from "@/lib/oem-estimate/purge";
 import { isUuid } from "@/lib/jobs/input";
 import { getServiceClient } from "@/lib/supabase/server";
 import { readErrorCode } from "@/lib/supabase/postgrest-error";
@@ -31,7 +32,6 @@ import {
 const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูคำขอและตั้งราคาหน้าเว็บได้");
 
 const SCHEMA = "analytics";
-const PHOTO_BUCKET = "oem-request-photos";
 const PHOTO_URL_TTL_S = 15 * 60;
 const LIST_COLUMNS = "id, created_at, name, phone, line_id, status, email_status, shown_total, quote_id, items";
 const DETAIL_COLUMNS = `${LIST_COLUMNS}, email, detail, price_note, photos`;
@@ -180,6 +180,21 @@ export async function linkOemRequestQuote(id: string, quoteId: string): Promise<
   if (gateErr) return gateErr;
   if (!isUuid(id) || !isUuid(quoteId)) return { ok: false, error: "ข้อมูลไม่ถูกต้อง" };
   return updateRequest(id, null, quoteId);
+}
+
+/** ลบรายตัวเมื่อเจ้าของข้อมูลขอ — ลบได้แม้ผูกใบแล้ว (ใบเสนอราคาเองไม่ถูกแตะ) */
+export async function deleteOemRequest(id: string): Promise<ActionResult> {
+  const gateErr = await requireOwnerAdmin();
+  if (gateErr) return gateErr;
+  if (!isUuid(id)) return { ok: false, error: "ไม่พบคำขอนี้" };
+  try {
+    if ((await deleteOemRequests(getDevShopId(), [id], false)) === 0) return { ok: false, error: "ไม่พบคำขอนี้" };
+    revalidatePath("/oem/requests");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    logFailure("deleteOemRequest", err);
+    return { ok: false, error: "ลบคำขอไม่สำเร็จ ลองใหม่อีกครั้ง" };
+  }
 }
 
 export async function getOemRequestPrefill(id: string): Promise<ActionResult<OemRequestPrefill>> {

@@ -1,8 +1,10 @@
 // app/api/oem-estimate/submit/route.ts — ส่งคำขอ (สาธารณะ · exempt แบบ exact) · multipart: clientKey, hp, payload (JSON), photos (<= 3)
 // ด่าน: same-origin → body <= 4 MB → multipart → honeypot → schema strict → รูป (magic bytes + ตัด metadata) → RPC บันทึก → รูป/อีเมล
-import type { NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, type NextResponse } from "next/server";
+import { getDevShopId } from "@/lib/dev/context";
 import { MAX_BYTES } from "@/lib/images/constants";
 import { cleanJpegForStorage, looksLikeJpeg } from "@/lib/images/server";
+import { purgeExpiredOemRequests } from "@/lib/oem-estimate/purge";
 import { failure, isSameOrigin, readBodyLimited, requestIpHash, respond } from "@/lib/oem-estimate/http";
 import { MAX_PHOTOS, SUBMIT_MAX_BODY_BYTES, parseClientKey, parseSubmitPayload, type SubmitResponse } from "@/lib/oem-estimate/schema";
 import { submitRequest } from "@/lib/oem-estimate/server";
@@ -10,6 +12,15 @@ import { submitRequest } from "@/lib/oem-estimate/server";
 export const maxDuration = 60;
 // มือถือเน็ตช้าส่ง 4 MB
 const BODY_TIMEOUT_MS = 30_000;
+
+// เก็บกวาดคำขอหมดอายุหลังตอบลูกค้าแล้ว — ต้องไม่ทำให้การส่งคำขอช้าหรือพัง
+function schedulePurge(): void {
+  try {
+    after(() => purgeExpiredOemRequests(getDevShopId()));
+  } catch {
+    console.error("oem-estimate purge not scheduled");
+  }
+}
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!isSameOrigin(request)) return failure("forbidden");
@@ -54,7 +65,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     const outcome = await submitRequest({ clientKey, ipHash: requestIpHash(request), contact: parsed.contact, items: parsed.items, photos });
-    if (outcome.kind === "ok") return respond(outcome.body);
+    if (outcome.kind === "ok") {
+      schedulePurge();
+      return respond(outcome.body);
+    }
     if (outcome.kind !== "error") return failure(outcome.kind);
     console.error("oem-estimate submit failed", { code: outcome.code });
   } catch {

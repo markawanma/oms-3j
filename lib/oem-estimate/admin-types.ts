@@ -18,10 +18,10 @@ export const OEM_REQUEST_EMAIL_TH: Record<OemRequestEmailStatus, string> = {
 export const OEM_REQUEST_LIST_LIMIT = 100;
 
 /** แบบที่ลูกค้ากรอก + ราคาที่ลูกค้าเห็นตอนส่ง (null = ไม่ได้แสดงราคา)
- * estimateThb = ยอดทั้งแบบ · unitPriceThb = ราคาต่อชิ้น (ต่างหู: ต่อข้าง) ที่ DB เก็บ — ยังไม่มีใน 0204 ฉบับปัจจุบัน */
-export type OemRequestItem = EstimateItem & { hasGems?: boolean; estimateThb: number | null; unitPriceThb?: number | null };
+ * estimateThb = ยอดทั้งแบบ · unitPriceThb = ยอดนั้น / จำนวนชิ้น (ต่างหู: ต่อข้าง) คิดที่ DB (0204) */
+export type OemRequestItem = EstimateItem & { estimateThb: number | null; unitPriceThb: number | null };
 
-export const requestItemHasGems = (item: OemRequestItem): boolean => item.hasGems === true || !!item.gemTier;
+export const requestItemHasGems = (item: OemRequestItem): boolean => item.hasGems === true;
 
 export interface OemRequestSummary {
   id: string;

@@ -6,9 +6,8 @@ import { getDevShopId } from "@/lib/dev/context";
 import { readErrorCode } from "@/lib/supabase/postgrest-error";
 import { getServiceClient } from "@/lib/supabase/server";
 import { notifyNewRequest } from "./notify";
+import { PHOTO_BUCKET } from "./purge";
 import type { Contact, EstimateItem, PriceResponse, SubmitResponse } from "./schema";
-
-export const PHOTO_BUCKET = "oem-request-photos";
 
 export type Outcome<T> = { kind: "ok"; body: T } | { kind: "rate_limited" } | { kind: "invalid" } | { kind: "error"; code: string };
 

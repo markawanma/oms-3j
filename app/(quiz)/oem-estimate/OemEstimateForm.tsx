@@ -4,7 +4,7 @@
 // ห้าม import "use server" / lib/actions · ห้ามคำนวณเงิน · ไม่มี attribute name บนช่อง PII (ปิด JS แล้วไม่หลุดเข้า URL)
 import { useEffect, useRef, useState } from "react";
 import { ImageTooLargeError, SourceImageTooLargeError, resizeImageVariant } from "@/lib/images/client";
-import { SMALL_ORDER_NOTE, PRIVACY_TEXT } from "@/lib/oem-estimate/copy";
+import { SMALL_ORDER_NOTE, PRIVACY_LINE_LABEL, PRIVACY_TEXT } from "@/lib/oem-estimate/copy";
 import {
   EMPTY_CONTACT,
   contactFieldId,
@@ -376,7 +376,12 @@ export function OemEstimateForm() {
         <input ref={hpRef} id="oem-ref-code" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
 
-      <p className={`${HELP} mt-6 break-words`}>{PRIVACY_TEXT}</p>
+      <p className={`${HELP} mt-6 break-words`}>
+        {PRIVACY_TEXT}{" "}
+        <a href={LINE_OA_URL} className="inline-flex min-h-11 items-center font-semibold underline">
+          {PRIVACY_LINE_LABEL}
+        </a>
+      </p>
       {submitError && (
         <div role="alert" className="mt-3 rounded-xl bg-[#FFF1DA] px-3.5 py-2.5 text-[#6B4300]">
           <p>{submitError}</p>
