@@ -1,3 +1,5 @@
+import { bangkokTodayISO } from "@/lib/date";
+export { bangkokTodayISO };
 // lib/marketing/ring-size-filters.ts — ตัวกรองช่วงวันที่ของหน้าสรุป /marketing/ring-size
 //
 // PURE: ไม่มี env / network / DB — ใช้ร่วม 3 ที่: page (แปลง searchParams) · action (ด่านตรวจก่อนเรียก RPC) · client shell (สร้างลิงก์)
@@ -25,19 +27,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const RING_STATS_MIN_DATE = "2000-01-01";
 
 /** วันนี้ตามเวลาไทย (Asia/Bangkok) "YYYY-MM-DD" — ไม่ใช้ UTC (เหลื่อมวัน 00:00–07:00 ไทย) */
-export function bangkokTodayISO(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Bangkok",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const y = parts.find((p) => p.type === "year")?.value ?? "";
-  const m = parts.find((p) => p.type === "month")?.value ?? "";
-  const d = parts.find((p) => p.type === "day")?.value ?? "";
-  return `${y}-${m}-${d}`;
-}
-
 export function addDaysISO(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

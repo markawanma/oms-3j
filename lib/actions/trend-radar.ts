@@ -42,10 +42,9 @@
 // data happens to not be secret" (calendar.ts / content.ts do the exact same
 // thing for data that's shop-internal but not technically secret either).
 
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import { extractDateFromFilename, parseTrendRadarDay, type TrendRadarDay } from "@/lib/marketing/trend-radar-parse";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const GITHUB_OWNER = "markawanma";
 const GITHUB_REPO = "oms-3j";
@@ -122,12 +121,7 @@ function githubHeaders(accept: string): HeadersInit {
 // same gate, copied rather than imported so this file has no dependency on
 // either (lib/actions/calendar.ts's own header explains why this repo copies
 // this one small function per action file instead of sharing it).
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนการตลาดได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานส่วนการตลาดได้");
 
 /** Minimal shape read out of the GitHub Contents API's listing response —
  * the real response has many more fields (sha, size, url, ...), all ignored

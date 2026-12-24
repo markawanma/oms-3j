@@ -17,19 +17,13 @@
 
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import type { SilverPriceHistoryRow } from "@/lib/catalog/silver-price-history";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูประวัติราคาเนื้อเงินได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูประวัติราคาเนื้อเงินได้");
 
 // 90 days is a fixed, bounded window (per brief: "จำกัด 90 วันล่าสุดพอ ไม่ต้อง
 // unbounded") — no lib/supabase/query-limits.ts fetchAllRows() needed. Even

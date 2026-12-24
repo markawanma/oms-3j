@@ -19,6 +19,7 @@ import { BatchSummaryCard } from "./BatchSummaryCard";
 import { LabelFileHistory } from "./LabelFileHistory";
 import { PendingReviewQueue } from "./PendingReviewQueue";
 import { ProvinceFixPanel } from "./ProvinceFixPanel";
+import { messageFromError } from "@/lib/errors";
 
 interface RejectedFile {
   id: string;
@@ -30,11 +31,6 @@ let idCounter = 0;
 function nextId(prefix: string): string {
   idCounter += 1;
   return `${prefix}-${idCounter}-${Date.now()}`;
-}
-
-function messageFromError(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
 }
 
 // Layout redesign (design-approved 4 ต.ค. 69, docs/3j-jewelry/analytics/

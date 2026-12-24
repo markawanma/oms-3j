@@ -14,8 +14,6 @@
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import {
   ImportParseError,
@@ -30,6 +28,8 @@ import {
   type OrderImportDiff,
 } from "@/lib/import/order-diff";
 import { isPostgrestInSafe, LINE_ITEM_SOURCE_TYPE } from "@/lib/import/source-types";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
+import { chunkArray } from "@/lib/array";
 
 const SCHEMA = "analytics";
 const SOURCE_TYPE = "excel_order_report" as const;
@@ -39,18 +39,7 @@ const MAX_FILE_MB = 4;
 const DEDUP_CHECK_CHUNK_SIZE = 200;
 const STAGING_UPSERT_CHUNK_SIZE = 200;
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่นำเข้ารายงานยอดขายได้" };
-  }
-  return null;
-}
-
-function chunkArray<T>(arr: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่นำเข้ารายงานยอดขายได้");
 
 /** Thai text for one shape issue — the structured ShapeIssue lives in the lib
  * layer (order-report.ts); this string-ification is UI-facing, so it stays

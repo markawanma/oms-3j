@@ -19,6 +19,7 @@ import {
 } from "@/lib/labels/ui-format";
 import { ProvinceSelect } from "./ProvinceSelect";
 import { LabelReasonSelect } from "./LabelReasonSelect";
+import { messageFromError } from "@/lib/errors";
 
 // Exported so PendingReviewQueue.tsx shares ONE status->tone/label mapping
 // instead of two copies drifting apart (was in the now-deleted
@@ -49,10 +50,6 @@ export function reviewRowStatusLabel(row: LabelReviewRow): string {
     return "ไม่ใช่ใบปะหน้า (หน้าใบสรุปสินค้า) — ไม่ต้องตรวจ";
   }
   return STATUS_LABEL[row.status];
-}
-
-function messageFromError(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 export interface LabelReviewQueueRowProps {

@@ -12,11 +12,7 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { effectiveDateBangkok } from "@/lib/tiktok/format";
-
-function bangkokTodayISO(): string {
-  return effectiveDateBangkok(new Date().toISOString());
-}
+import { bangkokTodayISO } from "@/lib/date";
 
 function addDaysISO(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00Z`);

@@ -21,15 +21,11 @@ import { createTaskFromReco } from "@/lib/actions/calendar";
 import type { CampaignTemplateRow } from "@/lib/actions/calendar";
 import { decideReco } from "@/lib/actions/marketing";
 import type { MktRecoRow } from "@/lib/marketing/types";
-import { effectiveDateBangkok } from "@/lib/tiktok/format";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { bangkokTodayISO } from "@/lib/date";
 
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function bangkokTodayISO(): string {
-  return effectiveDateBangkok(new Date().toISOString());
-}
 
 /** Design §6 default-date rule: event_date templates prefill from the reco's
  * own `detail.date` (e.g. the promo day seasonal_calendar found); everything

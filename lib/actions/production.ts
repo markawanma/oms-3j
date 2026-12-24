@@ -35,8 +35,6 @@
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import { getSessionUser } from "@/lib/auth/session";
 import type { ActionResult } from "@/lib/types";
 import { parseMakeSpec } from "@/lib/catalog/types";
@@ -76,6 +74,7 @@ import {
 import { fetchAllRows } from "@/lib/supabase/query-limits";
 import { readErrorCode, readErrorMessage, redactUrls } from "@/lib/supabase/postgrest-error";
 import { ackErrorFromHint, cleanAckError, orderNotOpenError } from "@/lib/production/office-ack";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
@@ -103,12 +102,7 @@ function validateDoneItems(items: DoneItemInput[]): string | null {
   return null;
 }
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานใบผลิตเข้าสต็อกได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานใบผลิตเข้าสต็อกได้");
 
 /** 0132 M4 — actor สำหรับ audit trail (p_actor) ต้องมาจาก session ฝั่ง server
  * เท่านั้น (getSessionUser()) ห้ามรับจาก client/form (security review 18 ก.ย.

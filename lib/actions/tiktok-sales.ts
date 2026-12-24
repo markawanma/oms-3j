@@ -26,6 +26,7 @@ import type {
   SalesSummary,
 } from "@/lib/tiktok/types";
 import { effectiveDateBangkok } from "@/lib/tiktok/format";
+import { isValidDateStr } from "@/lib/date";
 
 export interface GetSalesSummaryParams {
   /** "YYYY-MM-DD", inclusive. */
@@ -52,13 +53,6 @@ const EXCLUDED_STATUSES: OrderStatus[] = ["cancelled", "oversold_hold"];
 // note on JS aggregation not yet needing a SQL function).
 const BUCKET_FETCH_MARGIN_DAYS = 3;
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isValidDateStr(s: string): boolean {
-  if (!DATE_RE.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime());
-}
 
 function addDays(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00Z`);

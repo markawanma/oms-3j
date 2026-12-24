@@ -26,13 +26,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
+import { formatTHB } from "@/lib/format";
 
 const CONTACT_OPTIONS: OversoldContactStatus[] = ["pending", "contacted", "resolved"];
 const RESOLUTION_OPTIONS: OversoldResolution[] = ["restock", "swap", "refund", "other"];
-
-function fmtBaht(n: number): string {
-  return `฿${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 function fmtHeld(hours: number): string {
   if (hours < 1) return `${Math.round(hours * 60)} นาที`;
@@ -95,7 +92,7 @@ function OversoldCard({ row }: { row: OversoldHoldRow }) {
             {row.buyerPhone && <span className="text-zinc-500"> · {row.buyerPhone}</span>}
           </p>
           <p className="mt-0.5 text-xs text-zinc-400">
-            {row.itemCount} ชิ้น · {fmtBaht(row.totalAmount)} · สั่งเมื่อ {fmtPlaced(row.placedAt)}
+            {row.itemCount} ชิ้น · {formatTHB(row.totalAmount)} · สั่งเมื่อ {fmtPlaced(row.placedAt)}
             {row.resolution && <> · ทางออก: {oversoldResolutionLabel(row.resolution)}</>}
           </p>
         </div>

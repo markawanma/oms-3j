@@ -15,22 +15,16 @@
 import { revalidatePath } from "next/cache";
 import { getServiceClient } from "@/lib/supabase/server";
 import { getDevShopId } from "@/lib/dev/context";
-import { getEffectiveRole } from "@/lib/auth/role";
-import { isOwnerOrAdmin } from "@/lib/auth/owner-admin";
 import type { ActionResult } from "@/lib/types";
 import type { OversoldHoldRow, OversoldContactStatus, OversoldResolution, UpdateOversoldFollowupInput } from "@/lib/oversold/types";
+import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 
 const SCHEMA = "analytics";
 
 const CONTACT_STATUSES: OversoldContactStatus[] = ["pending", "contacted", "resolved"];
 const RESOLUTIONS: OversoldResolution[] = ["restock", "swap", "refund", "other"];
 
-async function requireOwnerAdmin(): Promise<ActionResult<never> | null> {
-  if (!isOwnerOrAdmin(await getEffectiveRole())) {
-    return { ok: false, error: "เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานคิวของไม่พอได้" };
-  }
-  return null;
-}
+const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ใช้งานคิวของไม่พอได้");
 
 // ============================================================================
 // analytics.v_oversold_hold_queue — sorted longest-held first (hours_held

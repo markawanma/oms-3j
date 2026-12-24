@@ -14,7 +14,7 @@ import { upsertAdSpend } from "@/lib/actions/marketing";
 import type { CrmChannelOption } from "@/lib/crm/order-override";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { effectiveDateBangkok } from "@/lib/tiktok/format";
+import { bangkokTodayISO } from "@/lib/date";
 
 /** Monday of the ISO week containing `dateStr` ("YYYY-MM-DD" in, "YYYY-MM-DD" out). */
 function mondayOfWeekISO(dateStr: string): string {
@@ -23,10 +23,6 @@ function mondayOfWeekISO(dateStr: string): string {
   const diff = day === 0 ? -6 : 1 - day;
   d.setUTCDate(d.getUTCDate() + diff);
   return d.toISOString().slice(0, 10);
-}
-
-function bangkokTodayISO(): string {
-  return effectiveDateBangkok(new Date().toISOString());
 }
 
 export function AdSpendForm({ channels }: { channels: CrmChannelOption[] }) {

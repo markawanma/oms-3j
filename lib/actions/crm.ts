@@ -34,6 +34,8 @@ import { RFM_SEGMENTS, type RfmSegment, type ValueTier } from "@/lib/crm/segment
 import type { CrmChannelOption, CrmProvinceOption, OrderOverrideInput } from "@/lib/crm/order-override";
 import type { CrmMergeCandidateRow, MergeCandidateSide, MergeConfidence } from "@/lib/crm/merge";
 import { fetchAllRows } from "@/lib/supabase/query-limits";
+import { isValidDateStr } from "@/lib/date";
+import { chunkArray } from "@/lib/array";
 
 const SCHEMA = "analytics";
 
@@ -45,12 +47,6 @@ const SCHEMA = "analytics";
 // under the limit with headroom for the rest of the URL — same chunk size
 // already used for dedup-key lookups in lib/actions/import-orders.ts.
 const ID_CHUNK_SIZE = 200;
-
-function chunkArray<T>(arr: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-}
 
 // ============================================================================
 // B2a write layer (docs/3j-jewelry/analytics/phase-b-crm-design.md §2.1/§2.2/
@@ -159,13 +155,6 @@ export interface GetCrmOverviewParams {
   channelCode?: string | null;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isValidDateStr(s: string): boolean {
-  if (!DATE_RE.test(s)) return false;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime());
-}
 
 export async function getCrmOverview(params?: GetCrmOverviewParams): Promise<ActionResult<CrmOverviewData>> {
   const denied = await denyIfNotMember();
