@@ -42,6 +42,9 @@ export function CalendarScreen(props: {
     props.onCal({ y: t.getFullYear(), m: t.getMonth() + 1, d: 1 });
   };
   const gem = GEMS.find((g) => g.id === dayGem(q))!;
+  // การ์ด "พลอยวันนี้" = วันนี้ของเครื่องเสมอ ไม่ขึ้นกับเดือนที่กำลังเปิดดู
+  const today = engine.daily(r, now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const todayGem = GEMS.find((g) => g.id === dayGem(today))!;
   const natalGem = r?.gems.find((g) => g.id === q.gem);
   const list = (level: Day["level"]) => days.map((x, k) => (x.level === level ? k + 1 : 0)).filter(Boolean).join(", ") || "ไม่มี";
   const lines = dayLines(r, q, person?.goal ?? null);
@@ -54,6 +57,22 @@ export function CalendarScreen(props: {
       <section className="grid min-w-0 gap-3">
         <h1 tabIndex={-1} className={H1}>{r ? "ปฏิทินของคุณ" : "ปฏิทินปาจื้อ"}</h1>
         <p className={SOFT}>{r && person ? `เกิด ${when(person.input)} · อยากเสริม${GOAL_NAME[person.goal]}` : "ปฏิทินทั่วไป ทำแบบเต็มก่อน แล้วจะเห็นวันที่หนุนและวันที่ชงกับดวงคุณ"}</p>
+        <button
+          type="button"
+          onClick={() => {
+            props.onToday();
+            detail.current?.scrollIntoView?.({ block: "nearest" });
+          }}
+          className={`flex items-center gap-3 rounded-2xl border-2 border-[var(--gq-burgundy)] bg-[var(--gq-ivory)] p-3 text-left ${FOCUS}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={GEM_URI[todayGem.id]} alt="" className="size-16 flex-none" />
+          <span className="grid min-w-0">
+            <span className={SOFT}>พลอยวันนี้ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
+            <b className="font-quiz-serif text-2xl font-semibold">{todayGem.th}</b>
+            <span className={SMALL}>{r ? "เลือกจากพลอยที่เข้ากับดวงของคุณ" : `ตามธาตุ${TH[todayGem.element]}ของวัน`} · แตะเพื่อดูรายละเอียด</span>
+          </span>
+        </button>
         {!r && <button type="button" className={BTN_GO} onClick={props.onFull}>เริ่มแบบเต็ม</button>}
         <div className="grid grid-cols-[52px_minmax(0,1fr)_52px] items-center text-center">
           <button type="button" className={`${BTN_PLAIN} !px-0 text-2xl`} aria-label="เดือนก่อน" disabled={y <= 1950 && m === 1} onClick={() => step(-1)}>‹</button>
