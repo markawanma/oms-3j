@@ -1,7 +1,7 @@
+import { bangkokTodayISO } from "@/lib/date";
 import { getSalesSummary } from "@/lib/actions/tiktok-sales";
 import { SalesPageClient } from "@/components/domain/tiktok/SalesPageClient";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { effectiveDateBangkok } from "@/lib/tiktok/format";
 
 export const dynamic = "force-dynamic"; // orders change daily — never cache a stale sales summary
 
@@ -18,10 +18,6 @@ export const dynamic = "force-dynamic"; // orders change daily — never cache a
 // lib/tiktok/format.ts) — a UTC-derived `to` (new Date().toISOString()) goes
 // stale before 07:00 Bangkok every day (still "yesterday" in UTC), silently
 // dropping same-day sales from the requested range.
-function bangkokTodayISO(): string {
-  return effectiveDateBangkok(new Date().toISOString());
-}
-
 function currentYearStartISO(): string {
   return `${bangkokTodayISO().slice(0, 4)}-01-01`;
 }

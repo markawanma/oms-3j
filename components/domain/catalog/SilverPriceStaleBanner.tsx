@@ -16,7 +16,7 @@ export function SilverPriceStaleBanner({ freshness }: { freshness: ActionResult<
         {lastUpdate === null
           ? "ยังไม่มีราคาเงินในระบบ"
           : `ราคาเงินไม่อัปเดตมา ${missed} รอบแล้ว · ล่าสุด ${formatBangkokTime(lastUpdate)}`}
-        {" — ตรวจว่าเครื่องที่ตั้งเวลาดึงราคาเปิดอยู่และต่อเน็ต"}
+        {" — ตรวจว่าเครื่องที่ตั้งเวลาดึงราคาเปิดอยู่และต่อเน็ต ถ้าเครื่องปกติ ให้ดู logs\\silver-price.log"}
       </p>
     </div>
   );

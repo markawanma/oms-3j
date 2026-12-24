@@ -1,4 +1,5 @@
 import { bangkokTodayISO } from "@/lib/date";
+/** วันนี้ตามเวลาไทย (Asia/Bangkok) "YYYY-MM-DD" — ไม่ใช้ UTC (เหลื่อมวัน 00:00–07:00 ไทย) */
 export { bangkokTodayISO };
 // lib/marketing/ring-size-filters.ts — ตัวกรองช่วงวันที่ของหน้าสรุป /marketing/ring-size
 //
@@ -26,7 +27,6 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** วันที่ก่อนนี้ไม่รับ — ปี 0000 ผ่าน Date ของ JS แต่ Postgres ปฏิเสธ (22008 ไม่มีปี 0) · ข้อมูลของระบบนี้ไม่เก่าไปกว่านี้อยู่แล้ว */
 export const RING_STATS_MIN_DATE = "2000-01-01";
 
-/** วันนี้ตามเวลาไทย (Asia/Bangkok) "YYYY-MM-DD" — ไม่ใช้ UTC (เหลื่อมวัน 00:00–07:00 ไทย) */
 export function addDaysISO(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);

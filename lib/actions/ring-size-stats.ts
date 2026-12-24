@@ -31,7 +31,7 @@ export interface GetRingSizeStatsInput {
 
 const LOAD_FAILED = "โหลดสถิติไม่สำเร็จ ลองใหม่อีกครั้ง";
 
-// คัดลอกตามธรรมเนียม repo (module-private ทุกไฟล์ — ไม่ share ข้ามโมดูล)
+// ด่านจริงอยู่ที่ lib/auth/owner-admin-guard.ts
 const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูสถิติไซส์แหวนได้");
 
 export async function getRingSizeStats(input: GetRingSizeStatsInput): Promise<ActionResult<RingSizeStats>> {

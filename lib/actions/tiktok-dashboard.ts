@@ -37,20 +37,6 @@ const SCHEMA = "analytics";
 // import lands. 23 (not 24) because a same-day import at say 23:05 is close
 // enough to day-close to trust.
 const DAY_COMPLETE_HOUR = 23;
-
-// `s: unknown` (not `string`) because RegExp#test() coerces its argument to
-// a string — DATE_RE.test(["2026-08-21"]) is `true` at runtime even though
-// TS's `string` parameter type claims that can't happen (the caller's own
-// `dateISO?: string` type is only as honest as whatever produced it; see
-// searchParams handling in the dashboard page). The explicit `typeof`
-// check below is the actual guard; the type predicate lets callers narrow.
-//
-// The round-trip re-format (`toISOString().slice(0, 10) === s`) closes the
-// other hole: `new Date("2026-02-30T00:00:00Z")` rolls over to 2026-03-02
-// instead of returning NaN, so a naive Number.isNaN check alone would let
-// impossible calendar days (2026-02-30, 2026-04-31, 2026-06-31, ...) through
-// to the RPC, where they'd fail as a generic Postgres error instead of this
-// function's intended "วันที่ไม่ถูกต้อง" message.
 interface RawKpiPair {
   value: number;
   prev: number;

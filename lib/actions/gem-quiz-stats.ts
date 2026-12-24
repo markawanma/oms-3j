@@ -20,8 +20,7 @@ import { denyNonOwnerAdmin } from "@/lib/auth/owner-admin-guard";
 const SCHEMA = "analytics";
 
 // ไม่ import จาก lib/actions/content.ts (module-private เหมือนกัน) — ด่านเดียว
-// กัน แต่คัดลอกตามธรรมเนียมเดิมของ repo (content.ts's header เขียนไว้ชัดว่า
-// "คัดลอกไม่ใช่ share" เพื่อไม่ให้ไฟล์นี้มี cross-module dependency)
+// ด่านจริงอยู่ที่ lib/auth/owner-admin-guard.ts
 const requireOwnerAdmin = () => denyNonOwnerAdmin("เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูสถิติแบบทดสอบพลอยได้");
 
 export type GemQuizSrc = "card" | "share" | "live" | "direct";
