@@ -28,6 +28,12 @@ export default async function CrmImportPage() {
     );
   }
 
+  // Started now so it loads alongside the history; errors are handled below.
+  const orphanPromise = getOrphanBacklog().catch((err) => {
+    console.error("CrmImportPage: getOrphanBacklog threw", err instanceof Error ? err.name : "unknown");
+    return null;
+  });
+
   let result;
   try {
     result = await getImportBatches();
@@ -45,15 +51,11 @@ export default async function CrmImportPage() {
   // touched). A failed/thrown fetch just leaves orphanBacklog null, and
   // OrphanBacklogPanel simply isn't rendered below.
   let orphanBacklog: OrphanBacklog | null = null;
-  try {
-    const orphanResult = await getOrphanBacklog();
-    if (orphanResult.ok) {
-      orphanBacklog = orphanResult.data;
-    } else {
-      console.error("CrmImportPage: getOrphanBacklog returned error", orphanResult.error);
-    }
-  } catch (err) {
-    console.error("CrmImportPage: getOrphanBacklog threw", err);
+  const orphanResult = await orphanPromise;
+  if (orphanResult?.ok) {
+    orphanBacklog = orphanResult.data;
+  } else if (orphanResult) {
+    console.error("CrmImportPage: getOrphanBacklog returned error", orphanResult.error);
   }
 
   return (

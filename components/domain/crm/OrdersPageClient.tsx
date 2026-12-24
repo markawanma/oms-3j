@@ -7,12 +7,12 @@ import type { CrmOrderRow } from "@/lib/actions/crm";
 import { CRM_ORDER_SORT_OPTIONS, isValidCrmOrderSortKey, PROFIT_STATUS_LABEL_TH, type CrmOrderSortKey } from "@/lib/crm/orders";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CrmDateRangeFilter } from "./CrmDateRangeFilter";
+import { PAGE_SIZE, ShowMoreButton } from "@/components/ui/ShowMoreButton";
 import { formatCount, formatTHBCompact, formatThaiDateOnly } from "@/lib/tiktok/format";
 
-/** Client-side search + channel filter + sort over the full order list —
- * same "334 rows fits fine in the browser" reasoning as CustomersPageClient
- * (design DoD §6). Revisit with server-side pagination only if order volume
- * grows an order of magnitude (YAGNI, per handoff "ห้าม over-engineer"). */
+/** Client-side search + channel filter + sort over the full order list; only
+ * the first `shown` rows are drawn. Server-side paging if the download itself
+ * gets slow. */
 export function OrdersPageClient({
   rows,
   requestedFrom,
@@ -31,6 +31,16 @@ export function OrdersPageClient({
   const [query, setQuery] = useState("");
   const [channelId, setChannelId] = useState<string>("all");
   const [sortKey, setSortKey] = useState<CrmOrderSortKey>("date_desc");
+
+  const [shown, setShown] = useState(PAGE_SIZE);
+
+  // Changing the date range is a router.push that keeps this state: start over.
+  const rangeKey = `${requestedFrom}|${requestedTo}`;
+  const [shownRange, setShownRange] = useState(rangeKey);
+  if (shownRange !== rangeKey) {
+    setShownRange(rangeKey);
+    setShown(PAGE_SIZE);
+  }
 
   const channelOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -134,7 +144,10 @@ export function OrdersPageClient({
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(PAGE_SIZE);
+            }}
             placeholder="ค้นหาเลขออเดอร์หรือชื่อลูกค้า..."
             className="min-h-11 w-full rounded-md border border-zinc-300 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400"
           />
@@ -143,7 +156,10 @@ export function OrdersPageClient({
           <span className="sr-only">กรองช่องทาง</span>
           <select
             value={channelId}
-            onChange={(e) => setChannelId(e.target.value)}
+            onChange={(e) => {
+              setChannelId(e.target.value);
+              setShown(PAGE_SIZE);
+            }}
             className="min-h-11 rounded-md border border-zinc-300 px-2.5 text-sm text-zinc-900"
           >
             <option value="all">ทุกช่องทาง</option>
@@ -160,7 +176,10 @@ export function OrdersPageClient({
             value={sortKey}
             onChange={(e) => {
               const v = e.target.value;
-              if (isValidCrmOrderSortKey(v)) setSortKey(v);
+              if (isValidCrmOrderSortKey(v)) {
+                setSortKey(v);
+                setShown(PAGE_SIZE);
+              }
             }}
             className="min-h-11 rounded-md border border-zinc-300 px-2.5 text-sm text-zinc-900"
           >
@@ -215,7 +234,7 @@ export function OrdersPageClient({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((o) => (
+              {filtered.slice(0, shown).map((o) => (
                 <tr key={o.id} className="border-b border-zinc-100 last:border-0 hover:bg-zinc-50">
                   <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-zinc-600">{formatThaiDateOnly(o.orderDate)}</td>
                   <td className="py-2 pr-3 font-medium text-zinc-800">
@@ -252,6 +271,7 @@ export function OrdersPageClient({
           </table>
         </div>
       )}
+      <ShowMoreButton shown={shown} total={filtered.length} onClick={() => setShown(shown + PAGE_SIZE)} />
     </div>
   );
 }

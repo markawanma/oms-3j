@@ -31,6 +31,8 @@ export default async function MarketingInboxPage() {
     return <EmptyState icon={Lock} title="หน้านี้จำกัดสิทธิ์" description="เฉพาะเจ้าของร้าน/แอดมินเท่านั้นที่ดูงานการตลาดได้" />;
   }
 
+  const typesPromise = getContentTypes().catch(() => ({ ok: false as const, error: "" }));
+
   let res;
   try {
     res = await getInboxData();
@@ -41,7 +43,7 @@ export default async function MarketingInboxPage() {
   if (!res.ok) return <PageError message={res.error} />;
   const d = res.data;
 
-  const typesRes = await getContentTypes().catch(() => ({ ok: false as const, error: "" }));
+  const typesRes = await typesPromise;
   const types: ContentTypeOption[] = typesRes.ok ? typesRes.data.map((c) => ({ code: c.code, labelTh: c.labelTh, colorHex: c.colorHex })) : [];
   const typeOf = (code: string | null) => (code ? types.find((t) => t.code === code) : undefined);
 

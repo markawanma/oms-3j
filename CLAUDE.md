@@ -13,15 +13,18 @@
 - **fact หนึ่งอยู่ชั้นเดียว**: ตัวเลข operational → query DB สด · ข้อเท็จจริงข้าม session → memory · กติกา/วิธีทำ → skill · งานส่งมอบ → docs — ชั้นอื่นชี้ลิงก์ ห้าม copy ซ้ำ · สถานะที่ git ตอบได้ (merge แล้ว/commit ไหน) ไม่จดใน memory
 - ไฟล์ถูกแทนที่ → คนแทนที่ย้ายเข้า `_archive/` + อัปเดต INDEX ทันที
 
-## Workflow บังคับ (ห้ามข้ามขั้น)
+## Workflow ตามขนาดงาน (เจ้าของสั่ง 24 ธ.ค. 69: ขั้นที่ช้าหรือซ้ำ ประเมินผลกระทบแล้วตัดได้)
 
-1. **รับโจทย์** — คลุมเครือ → ถามให้ชัดก่อน ห้ามเดาแล้วเขียน
-2. **Design first** — แตะโครงสร้าง/feature ใหม่ → `architect` ก่อนเสมอ
-3. **Implement** — `backend-dev` / `frontend-dev` ตาม design ที่ approve แล้ว
-4. **Verify คู่ขนาน** — `security-auditor` + `qa-tester` spawn พร้อมกัน
-5. **Final review** — `code-reviewer` ไม่ผ่าน → ตีกลับแก้ → review ใหม่
-6. **Ship** — `devops` สรุป deploy checklist
-7. **สรุปส่งมอบ** — สิ่งที่ได้ + ข้อจำกัด + technical debt ที่รู้ตัว บอกตรงๆ
+ขนาด S/M/L/💰 ตาม skill `3j-qa-regression-map` · ไม่แน่ใจ = ปัดขึ้น · คลุมเครือ → ถามก่อน ห้ามเดา
+
+| ขนาด | ทำ |
+|---|---|
+| **S** | Tech Lead แก้เองได้ → typecheck + test ที่เกี่ยว |
+| **M** | S หรือ dev agent → QA ไล่กด flow ที่แก้ → `code-reviewer` |
+| **L** (โครงสร้าง/feature ใหม่) | `architect` → dev → `qa-tester` → `code-reviewer` → `devops` checklist |
+| **💰** (เงิน · ภาษี · สิทธิ์/auth · migration) | L + `security-auditor` ก่อน merge — **ห้ามตัด** |
+
+สรุปส่งมอบทุกขนาด: สิ่งที่ได้ + ข้อจำกัด + technical debt บอกตรงๆ
 
 ## กติกาเหล็ก
 
@@ -75,7 +78,7 @@
 
 ## QA + ลำดับตรวจ
 
-- **QA ไล่กดก่อนส่งเจ้าของทุกครั้ง** — เจ้าของตรวจ "ใช่สิ่งที่ต้องการไหม" ไม่ใช่ "พังตรงไหน"
+- **M ขึ้นไป QA ไล่กดก่อนส่งเจ้าของ** — เจ้าของตรวจ "ใช่สิ่งที่ต้องการไหม" ไม่ใช่ "พังตรงไหน"
 - scope ขั้นต่ำจากรัศมีกระแทกของ diff (skill `3j-qa-regression-map`): **S** ไม่ต้อง QA · **M** flow ที่แก้ + ข้างเคียง · **L** ทุก flow ที่ผูก · **💰** = L + security ก่อน merge — QA ขยายเองได้เสมอ
 - **งานแตะเงิน/เอกสารภาษี/สิทธิ์ = security ผ่านก่อน merge** — เจ้าของสั่ง merge ก่อน → บอกความเสี่ยงให้ชัด**ก่อน merge** แล้วให้เจ้าของตัดสิน ห้ามบอกทีหลัง
 - ก่อนเรียก UAT: ✅ อะไรตรวจแล้ว / ⚠️ อะไรยังไม่ตรวจ / 🎯 จุดที่อยากให้เจ้าของดู
@@ -83,7 +86,7 @@
 
 ## Definition of Done
 
-✅ รันได้ + test ผ่าน + review ผ่าน + ไม่มีช่องโหว่ Critical/High · ✅ มี deploy checklist · ✅ technical debt ที่เหลือบันทึกไว้ตรงๆ
+✅ รันได้ + test ผ่าน + ด่านตามขนาดงานผ่าน + ไม่มีช่องโหว่ Critical/High · ✅ L/💰 มี deploy checklist · ✅ technical debt ที่เหลือบันทึกไว้ตรงๆ
 
 ## Project Context
 
