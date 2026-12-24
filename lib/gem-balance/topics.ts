@@ -30,7 +30,7 @@ const LIST: { id: TopicId; label: string; role: number | null }[] = [
   { id: "love", label: "ความรัก", role: null }, // ตามเพศ: ชาย=ทรัพย์ หญิง=งาน
   { id: "express", label: "การพูดและไอเดีย", role: 1 },
   { id: "learn", label: "เรียนรู้และคนช่วยเหลือ", role: 4 },
-  { id: "self", label: "เรี่ยวแรงและเพื่อน", role: 0 },
+  { id: "self", label: "เพื่อนและหุ้นส่วน", role: 0 },
 ];
 
 export function dailyTopics(t: Tables, r: Reading, q: Day, sex?: Sex): Topic[] {

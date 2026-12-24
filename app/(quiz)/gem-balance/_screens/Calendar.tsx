@@ -2,8 +2,10 @@
 import { useMemo, useRef } from "react";
 import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, MONTHS, TH, when } from "@/lib/gem-balance/copy";
 import type { Day, Reading } from "@/lib/gem-balance/engine";
-import { GEMS, type GemId } from "@/lib/gem-balance/rank";
+import { GEMS, type Element, type GemId } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
+import { COLOURS } from "@/lib/gem-balance/deep-copy";
+import { balanceDay } from "@/lib/gem-balance/balance-day";
 import { dailyTopics } from "@/lib/gem-balance/topics";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
@@ -21,6 +23,20 @@ const BADGE = { support: [STATUS_TONE.suitable, "วันหนุน"], carefu
 // ปฏิทินทั่วไป (ยังไม่มีดวง): พลอยตามธาตุของราศีบนของวัน · ธาตุไฟมีสองเม็ด แยก 丙 (หยาง) / 丁 (หยิน)
 export const dayGem = (q: Day): GemId =>
   q.gem ?? (q.stem === "fire" ? (q.day[0] === "丙" ? "garnet" : "amethyst") : GEMS.find((g) => g.element === q.stem)!.id);
+
+// สีตัวอักษรของธาตุ — เข้มกว่า ECOL เพื่อให้อ่านบนพื้นขาวได้
+const INK: Record<Element, string> = { wood: "#3F6B1C", fire: "#A82F1A", earth: "#7A5608", metal: "#52626B", water: "#1D5E8C" };
+const ELEMENT_WORD = /((?:[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥] )?ธาตุ(?:ไม้|ไฟ|ดิน|ทอง|น้ำ))/;
+/** ระบายสีคำว่า "ธาตุX" ในข้อความ */
+function Colored({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(ELEMENT_WORD).map((part, i) =>
+        i % 2 ? <b key={i} style={{ color: INK[(Object.keys(TH) as Element[]).find((e) => part.endsWith(TH[e]))!] }}>{part}</b> : part,
+      )}
+    </>
+  );
+}
 
 export function CalendarScreen(props: {
   engine: Engine;
@@ -43,11 +59,13 @@ export function CalendarScreen(props: {
     const t = new Date(y, m - 1 + n, 1);
     props.onCal({ y: t.getFullYear(), m: t.getMonth() + 1, d: 1 });
   };
-  const gem = GEMS.find((g) => g.id === dayGem(q))!;
+  const stoneOf = (x: Day): GemId => (r && balanceDay(r, x)?.gem) || dayGem(x);
+  const balance = r ? balanceDay(r, q) : null;
+  const gem = GEMS.find((g) => g.id === stoneOf(q))!;
   // การ์ด "พลอยวันนี้" = วันนี้ของเครื่องเสมอ ไม่ขึ้นกับเดือนที่กำลังเปิดดู
   const today = engine.daily(r, now.getFullYear(), now.getMonth() + 1, now.getDate());
-  const todayGem = GEMS.find((g) => g.id === dayGem(today))!;
-  const natalGem = r?.gems.find((g) => g.id === q.gem);
+  const todayGem = GEMS.find((g) => g.id === stoneOf(today))!;
+  const natalGem = r?.gems.find((g) => g.id === gem.id);
   const list = (level: Day["level"]) => days.map((x, k) => (x.level === level ? k + 1 : 0)).filter(Boolean).join(", ") || "ไม่มี";
   const lines = dayLines(r, q, person?.goal ?? null);
 
@@ -87,7 +105,7 @@ export function CalendarScreen(props: {
           {days.map((x, k) => {
             const isToday = k + 1 === now.getDate() && m === now.getMonth() + 1 && y === now.getFullYear();
             const label = x.level ? DAY_LABEL[x.level] : "";
-            const stone = GEMS.find((g) => g.id === dayGem(x))!;
+            const stone = GEMS.find((g) => g.id === stoneOf(x))!;
             return (
               <button
                 key={k}
@@ -111,7 +129,7 @@ export function CalendarScreen(props: {
           })}
         </div>
         <ul aria-label="ความหมายของเม็ดพลอยในปฏิทิน" className={`${SMALL} flex flex-wrap justify-center gap-x-3 gap-y-1`}>
-          {GEMS.filter((g) => days.some((x) => dayGem(x) === g.id)).map((g) => (
+          {GEMS.filter((g) => days.some((x) => stoneOf(x) === g.id)).map((g) => (
             <li key={g.id} className="flex items-center gap-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={GEM_URI[g.id]} alt="" className="size-4" />
@@ -165,7 +183,7 @@ export function CalendarScreen(props: {
           </div>
         )}
         <p className={SOFT}>วัน <span lang="zh">{q.day}</span> · เดือน <span lang="zh">{q.month}</span> · ปี <span lang="zh">{q.year}</span> · จันทรคติจีน วันที่ {q.lunarDay} เดือน {q.lunarMonth}{q.leap ? " (เดือนอธิกมาส)" : ""}</p>
-        {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
+        {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}><Colored text={l} /></li>)}</ul>}
         {!r && (
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -189,11 +207,11 @@ export function CalendarScreen(props: {
                 <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span> <StatusTag status={natalGem.status} />
               </div>
             </div>
-            <p className={SOFT}>{q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`}</p>
+            <p className={SOFT}><Colored text={balance ? balance.text : q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`} /></p>
             {effect && (
               <dl className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
                 <div><dt className="inline font-semibold">เสริม: </dt><dd className="inline">เรื่อง{effect.boost}</dd></div>
-                <div><dt className="inline font-semibold">ปรับสมดุล: </dt><dd className="inline">{effect.fix}</dd></div>
+                <div><dt className="inline font-semibold">ปรับสมดุล: </dt><dd className="inline"><Colored text={balance ? `เติมธาตุ${TH[balance.element]} ด้วยพลอย${gem.th} หรือใส่สี${COLOURS[balance.element]}` : effect.fix} /></dd></div>
               </dl>
             )}
           </>
