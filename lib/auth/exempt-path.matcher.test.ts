@@ -86,6 +86,11 @@ const PATHS: string[] = [
   "/x/ring-size/og.png",
   "/og.png",
   "/ring-size/og.png.rsc",
+  // oem-estimate — exact เท่านั้น
+  "/oem-estimate", "/oem-estimate/", "/oem-estimates", "/oem-estimate-admin", "/oem-estimate/x", "/oem-estimate/x.png", "/OEM-ESTIMATE",
+  "/oem-estimate/../oem", "/oem", "/oem/quote",
+  "/api/oem-estimate", "/api/oem-estimate/price", "/api/oem-estimate/price/", "/api/oem-estimate/price/x", "/api/oem-estimate/prices",
+  "/api/oem-estimate/submit", "/api/oem-estimate/submit/", "/api/oem-estimate/submit/x", "/api/oem-estimate/submits",
   // gem-quiz (ต้องไม่เปลี่ยนพฤติกรรม)
   "/gem-quiz",
   "/gem-quiz/",

@@ -319,7 +319,7 @@ const LAYER2_ONLY_PATHS = [
 ];
 const ALLOWED_ON_TOOLS = [
   "/ring-size", "/ring-size/", "/gem-quiz", "/gem-quiz/", "/ring-builder", "/ring-builder/", "/gem-balance", "/gem-balance/", "/api/gem-quiz/submit", "/api/gem-balance/submit", "/api/ring-size/event",
-  "/api/ring-builder/quote", "/_next/static/chunks/main.js", "/_next/image", "/3j-logo.png", "/gem-quiz/og.png", "/ring-size/og.png", "/ring-size/3j-mark.png",
+  "/api/ring-builder/quote", "/oem-estimate", "/api/oem-estimate/price", "/api/oem-estimate/submit", "/_next/static/chunks/main.js", "/_next/image", "/3j-logo.png", "/gem-quiz/og.png", "/ring-size/og.png", "/ring-size/3j-mark.png",
 ];
 
 describe("M1: matcher has-host — middleware รันทุก path บน tools. (รวม path ที่ exempt บน app.)", () => {
