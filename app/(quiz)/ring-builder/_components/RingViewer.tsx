@@ -123,13 +123,13 @@ export default function RingViewer({ designId, top, bottom, slots, ariaLabel, on
 
   return (
     <>
-      {/* touch-pan-y: ลากแนวนอนหมุนแหวน · ลากแนวตั้งยังเลื่อนหน้าได้ (ห้าม touch-action:none ทั้งเวที) */}
+      {/* touch-none (เจ้าของสั่ง 24 ธ.ค.): ลากบนแหวน = หมุนอย่างเดียว หน้าไม่เลื่อนตาม · เลื่อนหน้าให้ปัดนอกกรอบ (เวทีสูง 40dvh) */}
       <canvas
         ref={canvasRef}
         role="img"
         aria-label={ariaLabel}
         tabIndex={0}
-        className="absolute inset-0 h-full w-full cursor-grab touch-pan-y focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--gq-burgundy)] active:cursor-grabbing"
+        className="absolute inset-0 h-full w-full cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--gq-burgundy)] active:cursor-grabbing"
       />
       {showReset && (
         <button
