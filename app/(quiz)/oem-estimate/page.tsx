@@ -3,6 +3,8 @@ import type { StaticImageData } from "next/image";
 import { Logo } from "@/components/brand/Logo";
 import { FAQ, STEPS } from "@/lib/oem-estimate/copy";
 import { LINE_OA_URL } from "@/lib/shop/line";
+import channelRing from "../ring-builder/_assets/channel4-1.jpg";
+import bypassRing from "../ring-builder/_assets/bypass2-1.jpg";
 import { EstimateProvider, HeaderExit } from "./_components/EstimateProvider";
 import { FlipPhotoCard } from "./_components/FlipPhotoCard";
 import { BTN_OUTLINE, BTN_PRIMARY, FOCUS, H2, HELP } from "./_components/styles";
@@ -27,8 +29,8 @@ const KIND_CARDS: Card[] = [
   { name: "สร้อย", kind: "สร้อยคอ", path: "M8 8c0 20 8 30 16 30s16-10 16-30M11 22l4 2M16 32l3-3M32 32l-3-3M37 22l-4 2M24 38v5" },
 ];
 
-// ยังไม่มีรูป 7 รูป — ได้รูปแล้ว static import จาก ./_assets/ แล้วใส่ตามชื่อการ์ด (spec §4)
-const PHOTOS: Partial<Record<string, StaticImageData>> = {};
+// รูปถ่ายจริงชุดเดียวกับ /ring-builder (เจ้าของสั่งใช้ไปก่อน 24 ธ.ค. 69) · การ์ดที่ยังไม่มีรูปของตัวเองใช้ไอคอน (spec §4)
+const PHOTOS: Partial<Record<string, StaticImageData>> = { "เงิน 925": channelRing, "แหวน": bypassRing };
 
 const icon = (path: string) => (
   <svg width="64" height="64" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
