@@ -30,7 +30,7 @@ export default async function CrmImportPage() {
 
   // Started now so it loads alongside the history; errors are handled below.
   const orphanPromise = getOrphanBacklog().catch((err) => {
-    console.error("CrmImportPage: getOrphanBacklog threw", err);
+    console.error("CrmImportPage: getOrphanBacklog threw", err instanceof Error ? err.name : "unknown");
     return null;
   });
 
