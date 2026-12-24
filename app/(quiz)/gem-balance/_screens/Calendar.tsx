@@ -2,7 +2,7 @@
 import { useMemo, useRef } from "react";
 import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, MONTHS, TH, when } from "@/lib/gem-balance/copy";
 import type { Day, Reading } from "@/lib/gem-balance/engine";
-import { GEMS } from "@/lib/gem-balance/rank";
+import { GEMS, type GemId } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
@@ -16,6 +16,10 @@ const COL_START = ["col-start-1", "col-start-2", "col-start-3", "col-start-4", "
 const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", careful: "bg-[#FFF1DA] text-[#6B4300]", normal: "bg-white" };
 const BAR = { support: "bg-[#1F5132]", careful: "bg-[#6B4300]", normal: "bg-[#5C4D49]" };
 const BADGE = { support: [STATUS_TONE.suitable, "วันหนุน"], careful: [STATUS_TONE.caution, "วันชง"], normal: [STATUS_TONE.not_recommended, "วันปกติ"] } as const;
+
+// ปฏิทินทั่วไป (ยังไม่มีดวง): พลอยตามธาตุของราศีบนของวัน · ธาตุไฟมีสองเม็ด แยก 丙 (หยาง) / 丁 (หยิน)
+export const dayGem = (q: Day): GemId =>
+  q.gem ?? (q.stem === "fire" ? (q.day[0] === "丙" ? "garnet" : "amethyst") : GEMS.find((g) => g.element === q.stem)!.id);
 
 export function CalendarScreen(props: {
   engine: Engine;
@@ -37,7 +41,7 @@ export function CalendarScreen(props: {
     const t = new Date(y, m - 1 + n, 1);
     props.onCal({ y: t.getFullYear(), m: t.getMonth() + 1, d: 1 });
   };
-  const gem = r && GEMS.find((g) => g.id === q.gem);
+  const gem = GEMS.find((g) => g.id === dayGem(q))!;
   const natalGem = r?.gems.find((g) => g.id === q.gem);
   const list = (level: Day["level"]) => days.map((x, k) => (x.level === level ? k + 1 : 0)).filter(Boolean).join(", ") || "ไม่มี";
   const lines = dayLines(r, q, person?.goal ?? null);
@@ -61,26 +65,38 @@ export function CalendarScreen(props: {
           {days.map((x, k) => {
             const isToday = k + 1 === now.getDate() && m === now.getMonth() + 1 && y === now.getFullYear();
             const label = x.level ? DAY_LABEL[x.level] : "";
+            const stone = GEMS.find((g) => g.id === dayGem(x))!;
             return (
               <button
                 key={k}
                 type="button"
                 aria-pressed={k + 1 === d}
-                aria-label={`${k + 1} ${MONTHS[m - 1]} ${x.day}${label ? " วัน" + label : ""}${r ? ` ${x.score} คะแนน` : ""}`}
+                aria-label={`${k + 1} ${MONTHS[m - 1]} ${x.day}${label ? " วัน" + label : ""}${r ? ` ${x.score} คะแนน` : ""} พลอย${stone.th}`}
                 onClick={() => {
                   props.onCal({ y, m, d: k + 1 });
                   detail.current?.scrollIntoView?.({ block: "nearest" });
                 }}
-                className={`grid min-h-[92px] min-w-0 content-start justify-items-center rounded-xl border border-[var(--gq-border)] py-1 leading-tight ${TONE[x.level ?? "normal"]} ${k + 1 === d ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS} ${k ? "" : COL_START[first]}`}
+                className={`grid ${r ? "min-h-[116px]" : "min-h-[84px]"} min-w-0 content-start justify-items-center rounded-xl border border-[var(--gq-border)] py-1 leading-tight ${TONE[x.level ?? "normal"]} ${k + 1 === d ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS} ${k ? "" : COL_START[first]}`}
               >
                 <i className={`min-w-[26px] rounded-full text-[15px] font-semibold not-italic ${isToday ? "bg-[var(--gq-burgundy)] text-white" : "text-[var(--gq-text)]"}`}>{k + 1}</i>
                 <b lang="zh" className="whitespace-nowrap font-quiz-serif text-base font-semibold"><span style={{ color: ECOL[x.stem] }}>{x.day[0]}</span><span style={{ color: ECOL[x.branch] }}>{x.day[1]}</span></b>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={GEM_URI[stone.id]} alt="" data-gem={stone.id} className="my-0.5 size-6" />
                 {r && <span className="text-sm font-semibold">{x.score}</span>}
                 <em className="text-[13px] font-semibold not-italic">{label}</em>
               </button>
             );
           })}
         </div>
+        <ul aria-label="ความหมายของเม็ดพลอยในปฏิทิน" className={`${SMALL} flex flex-wrap justify-center gap-x-3 gap-y-1`}>
+          {GEMS.filter((g) => days.some((x) => dayGem(x) === g.id)).map((g) => (
+            <li key={g.id} className="flex items-center gap-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={GEM_URI[g.id]} alt="" className="size-4" />
+              {g.th}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section ref={detail} className={CARD_MAIN}>
@@ -112,7 +128,19 @@ export function CalendarScreen(props: {
         )}
         <p className={SOFT}>วัน <span lang="zh">{q.day}</span> · เดือน <span lang="zh">{q.month}</span> · ปี <span lang="zh">{q.year}</span> · จันทรคติจีน วันที่ {q.lunarDay} เดือน {q.lunarMonth}{q.leap ? " (เดือนอธิกมาส)" : ""}</p>
         {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
-        {gem && natalGem && (
+        {!r && (
+          <div className="flex items-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
+            <div>
+              <span className={SOFT}>พลอยตามธาตุของวัน</span>
+              <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
+              <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span>
+              <span className={`${SMALL} block`}>ยังไม่ได้เทียบกับดวงของคุณ</span>
+            </div>
+          </div>
+        )}
+        {natalGem && (
           <>
             <div className="flex items-center gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -147,7 +175,7 @@ export function CalendarScreen(props: {
         <button type="button" className={BTN_PLAIN} onClick={props.onToday}>วันนี้</button>
         {r && <button type="button" className={BTN_PLAIN} onClick={props.onBack}>กลับไปผลดวง</button>}
       </div>
-      <p className={SMALL}>พลังรายวันเป็นเรื่องชั่วคราว ไม่เปลี่ยนธาตุประจำตัวหรือผลดวงของคุณ คะแนน วันหนุน และวันชงเป็นกติกาของ GEM BALANCE ไม่ใช่ฤกษ์ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
+      <p className={SMALL}>พลังรายวันเป็นเรื่องชั่วคราว ไม่เปลี่ยนธาตุประจำตัวหรือผลดวงของคุณ คะแนน วันหนุน วันชง และพลอยประจำวันเป็นกติกาของ GEM BALANCE ไม่ใช่ฤกษ์ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
     </div>
   );
 }
