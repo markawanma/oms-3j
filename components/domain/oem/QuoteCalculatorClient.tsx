@@ -291,11 +291,12 @@ export function QuoteCalculatorClient({
         expectedTotal: shownTotal,
       });
       if (!result.ok) {
-        let message = result.error;
-        if ("priceChanged" in result) {
-          message = `${result.error} — เดิมแสดง ${formatTHB(shownTotal)} ตรวจยอดใหม่แล้วกด "ออกใบเสนอราคา" อีกครั้ง`;
-          setPriceRefresh((n) => n + 1);
-        }
+        // ด่านเดิมของ DB (22023) อาจติดเพราะราคาเปลี่ยนได้เหมือนกัน — คำนวณใหม่ทุกครั้งให้จอ (และช่องเหตุผล) ตรงกับราคาล่าสุด
+        setPriceRefresh((n) => n + 1);
+        const message =
+          "priceChanged" in result
+            ? `${result.error} — เดิมแสดง ${formatTHB(shownTotal)} ตรวจยอดใหม่แล้วกด "ออกใบเสนอราคา" อีกครั้ง`
+            : result.error;
         setSaveError(message);
         toast.push(message, "error");
         return;

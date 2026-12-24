@@ -210,7 +210,7 @@ describe("calcPrice — อ่านผลที่มีราคาพิเ�
 });
 
 describe("saveQuote — 0203 ยอดที่จอแสดง", () => {
-  it.each([undefined, null, Number.NaN, Number.POSITIVE_INFINITY])("ออกใบโดย expectedTotal = %s → ไม่เรียก RPC", async (bad) => {
+  it.each([undefined, null, Number.NaN, Number.POSITIVE_INFINITY, "100" as unknown as number])("ออกใบโดย expectedTotal = %s → ไม่เรียก RPC", async (bad) => {
     const { saveQuote } = await import("./oem");
     const r = await saveQuote({ items: [{ input: barInput() }], status: "quoted", expectedTotal: bad });
     expect(r.ok).toBe(false);

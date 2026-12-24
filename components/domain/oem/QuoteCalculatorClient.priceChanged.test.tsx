@@ -3,7 +3,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 const calcPrices = vi.fn();
 const saveQuote = vi.fn();
@@ -44,22 +47,26 @@ const answer = (quoteTotal: number) => ({
 });
 const issue = () => screen.getByRole("button", { name: "ออกใบเสนอราคา" }) as HTMLButtonElement;
 
+async function renderFilled() {
+  render(
+    <ToastProvider>
+      <QuoteCalculatorClient setting={{ marginTargetPct: 0.3, barMarginPct: 0.2, marginHardFloorPct: 0, marginFloorPct: 0 } as OemSettingData} />
+    </ToastProvider>
+  );
+  fireEvent.change(screen.getByLabelText("ประเภทชิ้นงาน"), { target: { value: OEM_ITEM_KIND_OPTIONS[0] } });
+  fireEvent.change(screen.getByLabelText("ระดับความยากขัด"), { target: { value: OEM_POLISH_TIER_OPTIONS[0] } });
+  fireEvent.change(screen.getByLabelText("น้ำหนัก/ชิ้น (กรัม)"), { target: { value: "3.5" } });
+  fireEvent.change(screen.getByLabelText("จำนวน (ชิ้น)"), { target: { value: "50" } });
+  await waitFor(() => expect(issue().disabled).toBe(false), { timeout: 3000 });
+}
+
 describe("OEM calculator — price changed at issue time", () => {
   it("sends the shown total, recalculates on priceChanged, and needs a second click", async () => {
     calcPrices.mockResolvedValueOnce(answer(10000)).mockResolvedValue(answer(10500));
     saveQuote
       .mockResolvedValueOnce({ ok: false, error: "ราคาเปลี่ยน", priceChanged: true })
       .mockResolvedValue({ ok: true, data: { quoteId: "q1" } });
-    render(
-      <ToastProvider>
-        <QuoteCalculatorClient setting={{ marginTargetPct: 0.3, barMarginPct: 0.2, marginHardFloorPct: 0, marginFloorPct: 0 } as OemSettingData} />
-      </ToastProvider>
-    );
-    fireEvent.change(screen.getByLabelText("ประเภทชิ้นงาน"), { target: { value: OEM_ITEM_KIND_OPTIONS[0] } });
-    fireEvent.change(screen.getByLabelText("ระดับความยากขัด"), { target: { value: OEM_POLISH_TIER_OPTIONS[0] } });
-    fireEvent.change(screen.getByLabelText("น้ำหนัก/ชิ้น (กรัม)"), { target: { value: "3.5" } });
-    fireEvent.change(screen.getByLabelText("จำนวน (ชิ้น)"), { target: { value: "50" } });
-    await waitFor(() => expect(issue().disabled).toBe(false), { timeout: 3000 });
+    await renderFilled();
 
     fireEvent.click(issue());
     await waitFor(() => expect(calcPrices).toHaveBeenCalledTimes(2), { timeout: 3000 });
@@ -72,5 +79,15 @@ describe("OEM calculator — price changed at issue time", () => {
     fireEvent.click(issue());
     await waitFor(() => expect(push).toHaveBeenCalledWith("/oem/quotes/q1"), { timeout: 3000 });
     expect(saveQuote.mock.calls[1][0]).toMatchObject({ expectedTotal: 10500 });
+  });
+
+  it("recalculates after any issue failure, so a gate caused by a new price is visible", async () => {
+    calcPrices.mockResolvedValue(answer(10000));
+    saveQuote.mockResolvedValue({ ok: false, error: "ต้องใส่เหตุผลอนุมัติ" });
+    await renderFilled();
+    fireEvent.click(issue());
+    await waitFor(() => expect(calcPrices).toHaveBeenCalledTimes(2), { timeout: 3000 });
+    expect(screen.queryByText(/เดิมแสดง/)).toBeNull();
+    expect(push).not.toHaveBeenCalled();
   });
 });

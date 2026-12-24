@@ -45,7 +45,7 @@ begin
 
   -- T2 ยอดคลาด (บาทเดียว) / null / NaN = OQ001 และไม่เกิดแถวใหม่
   select count(*) into v_n0 from analytics.oem_quote where shop_id = v_shop;
-  foreach v_total2 in array array[v_total + 1, v_total - 0.02, null, 'NaN'::numeric] loop
+  foreach v_total2 in array array[v_total + 1, v_total - 0.02, null, 'NaN'::numeric, 'Infinity'::numeric] loop
     begin
       perform analytics.oem_quote_issue_checked(p_shop_id => v_shop, p_items => v_items, p_expected_total => v_total2,
         p_discount_thb => v_disc, p_approval_note => 'verify 0203');
