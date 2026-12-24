@@ -214,6 +214,13 @@ describe("4 state ของ dialog", () => {
     await waitFor(() => expect(confirmBtn()).not.toHaveAttribute("aria-disabled"));
   });
 
+  it("error: คำขอ preview ล้ม (reject) → ไม่ค้างที่กำลังคิดต้นทุน · มีปุ่มตรวจอีกครั้ง · กดยืนยันไม่ได้", async () => {
+    previewMock.mockRejectedValue(new Error("network"));
+    render(<ProductionDoneDialog order={order} items={items} onClose={() => {}} onDone={() => {}} />);
+    expect(await screen.findByRole("button", { name: "ตรวจอีกครั้ง" }, { timeout: 3000 })).toBeTruthy();
+    expect(confirmBtn().getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("ทุกรายการ 0 ชิ้น: เตือน + ปุ่ม aria-disabled", async () => {
     await renderWith({ items: [previewItem({ qtyUsed: 0, skipped: true, unitCost: null })] });
     const input = await screen.findByRole("spinbutton", { name: /จำนวนที่ผลิตได้จริง SKU-1/ });

@@ -163,6 +163,11 @@ export function ProductionDoneDialog({
           return;
         }
         setPreview(result.data);
+      }).catch(() => {
+        // คำขอล้ม (เน็ตหลุด) — ไม่งั้นค้างที่ "กำลังคิดต้นทุน…" โดยไม่มีปุ่มลองใหม่
+        if (cancelled) return;
+        setPreviewLoading(false);
+        setPreviewError("คิดต้นทุนไม่สำเร็จ — ตรวจการเชื่อมต่อแล้วกดตรวจอีกครั้ง");
       });
     }, DEBOUNCE_MS);
     return () => {
