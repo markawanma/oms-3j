@@ -1,5 +1,5 @@
 "use client";
-// ดูดวงเชิงลึก · รอบแรกเปิดฟรี · รอบสอง (ร่างกายตามธาตุ, วัยจร) เห็นเฉพาะ ?beta=1
+// ดูดวงเชิงลึก · เปิดฟรีทุกหมวด (เจ้าของสั่ง 25 ธ.ค. 69 ให้ซินแสและหลายคนลอง)
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH, when } from "@/lib/gem-balance/copy";
 import { bestDays, elementExtremes, favourElements, moneyPace, months } from "@/lib/gem-balance/deep";
@@ -51,7 +51,6 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
   const { engine, person, r } = props;
   const sex = person.input.sex;
   const [pick, setPick] = useState(0);
-  const beta = new URLSearchParams(window.location.search).has("beta");
   const [now] = useState(() => new Date());
   const list = useMemo(() => months(engine, r, now, sex), [engine, r, now, sex]);
   const best = useMemo(() => bestDays(engine, r, now, sex), [engine, r, now, sex]);
@@ -66,7 +65,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
   const sel = list[pick];
   const gems = r.gems.filter((g) => g.status === "recommended" || g.status === "suitable").slice(0, 3);
   const { low, high } = elementExtremes(r);
-  const luck = beta ? engine.luckPillars(toBirth(person.input)) : [];
+  const luck = engine.luckPillars(toBirth(person.input));
   const palaces = (k: ("year" | "day")[]) => k.map((x) => (x === "year" ? `ปีนักษัตรเกิดของคุณ (${ANIMALS[BRANCH_CHARS.indexOf(r.pillars.year[1])]})` : "วันเกิดของคุณ (เรือนคู่)")).join("และ");
   const monthName = (p: { y: number; m: number }) => `${SHORT_MONTH[p.m - 1]} ${String(p.y + 543).slice(2)}`;
 
@@ -143,9 +142,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
         </ul>
       </Section>
 
-      {beta && (
-        <>
-          <p className={WARN}>ส่วนด้านล่างเป็นรุ่นทดสอบ รอซินแสตรวจ ยังไม่เปิดให้คนทั่วไป</p>
+          <p className={WARN}>สองหมวดด้านล่างเป็นรุ่นทดลอง อยู่ระหว่างให้ซินแสตรวจ</p>
           <Section hue="body" han="身" title="ร่างกายตามธาตุ">
             {low.length + high.length === 0 && <p>ธาตุในดวงกระจายค่อนข้างดี ดูแลการกิน การนอน และออกกำลังกายตามปกติ</p>}
             {[...low.map((e) => ["low", e] as const), ...high.map((e) => ["high", e] as const)].map(([k, e]) => (
@@ -167,8 +164,6 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
             })}
             {person.input.hh === null && <p className={SMALL}>ไม่ทราบเวลาเกิด ปีเริ่มของแต่ละช่วงอาจคลาดได้</p>}
           </Section>
-        </>
-      )}
 
       <div className="grid gap-2.5">
         <button type="button" className={BTN_GO} onClick={props.onCalendar}>ดูปฏิทินของฉัน</button>
