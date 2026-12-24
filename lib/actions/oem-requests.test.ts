@@ -8,6 +8,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const rpc = vi.fn();
 const sign = vi.fn();
+const remove = vi.fn();
 const eq = vi.fn();
 let row: unknown = null;
 const builder = () => {
@@ -20,11 +21,12 @@ const builder = () => {
 };
 const client = vi.fn(() => ({
   schema: () => ({ from: () => builder(), rpc: (...a: unknown[]) => rpc(...a) }),
-  storage: { from: () => ({ createSignedUrls: (...a: unknown[]) => sign(...a) }) },
+  storage: { from: () => ({ createSignedUrls: (...a: unknown[]) => sign(...a), remove: (...a: unknown[]) => remove(...a) }) },
 }));
 vi.mock("@/lib/supabase/server", () => ({ getServiceClient: () => client() }));
 
 import {
+  deleteOemRequest,
   getOemRequest,
   getOemRequestPrefill,
   getOemWebSetting,
@@ -53,7 +55,7 @@ describe("oem-requests actions", () => {
     role.mockResolvedValue("staff");
     const results = await Promise.all([
       listOemRequests("new"), getOemRequest(ID), setOemRequestStatus(ID, "spam"), linkOemRequestQuote(ID, ID),
-      getOemRequestPrefill(ID), getOemWebSetting(), saveOemWebSetting({ tiers, webPriceEnabled: true }),
+      getOemRequestPrefill(ID), getOemWebSetting(), saveOemWebSetting({ tiers, webPriceEnabled: true }), deleteOemRequest(ID),
     ]);
     expect(results.every((r) => !r.ok)).toBe(true);
     expect(client).not.toHaveBeenCalled();
@@ -104,5 +106,36 @@ describe("oem-requests actions", () => {
   ])("ขั้นที่ผิด %j ไม่ถึง DB", async (bad) => {
     expect((await saveOemWebSetting({ tiers: bad, webPriceEnabled: true })).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteOemRequest", () => {
+  beforeEach(() => {
+    remove.mockResolvedValue({ error: null });
+    rpc.mockResolvedValue({ data: 1, error: null });
+  });
+
+  it("id ผิดรูปแบบ = ไม่แตะ Storage/DB", async () => {
+    expect((await deleteOemRequest("x")).ok).toBe(false);
+    expect(client).not.toHaveBeenCalled();
+  });
+
+  it("ลบรูปก่อน แล้วลบแถวแบบไม่จำกัดอายุ", async () => {
+    expect((await deleteOemRequest(ID)).ok).toBe(true);
+    expect(remove).toHaveBeenCalledWith([1, 2, 3].map((n) => `shop-1/${ID}/${n}.jpg`));
+    expect(rpc).toHaveBeenCalledWith("oem_web_request_delete", { p_shop_id: "shop-1", p_ids: [ID], p_expired_only: false });
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]);
+  });
+
+  it("ลบรูปไม่สำเร็จ = ไม่ลบแถว", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    remove.mockResolvedValue({ error: { message: "down" } });
+    expect((await deleteOemRequest(ID)).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("ไม่มีแถวถูกลบ = บอกว่าไม่พบ", async () => {
+    rpc.mockResolvedValue({ data: 0, error: null });
+    expect(await deleteOemRequest(ID)).toEqual({ ok: false, error: "ไม่พบคำขอนี้" });
   });
 });
