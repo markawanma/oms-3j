@@ -47,6 +47,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
   const gems = r.gems.filter((g) => g.status === "recommended" || g.status === "suitable").slice(0, 3);
   const { low, high } = elementExtremes(r);
   const luck = beta ? engine.luckPillars(toBirth(person.input)) : [];
+  const palaces = (k: ("year" | "day")[]) => k.map((x) => (x === "year" ? `ปีนักษัตรเกิดของคุณ (${ANIMALS[BRANCH_CHARS.indexOf(r.pillars.year[1])]})` : "วันเกิดของคุณ (เรือนคู่)")).join("และ");
   const monthName = (p: { y: number; m: number }) => `${SHORT_MONTH[p.m - 1]} ${String(p.y + 543).slice(2)}`;
 
   return (
@@ -78,7 +79,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
 
       <section className={CARD}>
         <h2 className={H2}>ปี {year + 543} (ปี{ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])]})</h2>
-        <p>{yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? YEAR_NOTE.combine : YEAR_NOTE[yr.level]}</p>
+        <p>{yr.clash.length ? `ปีนี้ชงกับ${palaces(yr.clash)} ${YEAR_NOTE.clash}` : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaces(yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level]}</p>
         <p className={SMALL}>ปีตามปฏิทินจีนเริ่มราววันที่ 4 ก.พ.</p>
       </section>
 

@@ -13,7 +13,7 @@ import { FormScreen } from "./_screens/Form";
 import { ResultScreen } from "./_screens/Result";
 import { StartScreen } from "./_screens/Start";
 
-const DeepScreen = dynamic(() => import("./_screens/Deep"), { ssr: false });
+const DeepScreen = dynamic(() => import("./_screens/Deep"), { ssr: false, loading: () => <EngineState failed={false} onRetry={() => {}} /> });
 
 type View = "start" | "form" | "result" | "cal" | "deep";
 

@@ -54,11 +54,20 @@ export function dailyTopics(t: Tables, r: Reading, q: Day, sex?: Sex): Topic[] {
         : held >= 0.4 ? `ธาตุของวันกดธาตุ${th}อยู่`
         : fed >= 0.4 ? `ธาตุของวันช่วยส่งธาตุ${th}` : "ทรงตัว ไม่มีแรงหนุนหรือแรงกดเด่น";
     }
+    if (id === "love") {
+      // ความรักมีฐานของตัวเอง ไม่งั้นจะเป็นเลขเดียวกับการเงิน(ชาย)/การงาน(หญิง):
+      // ครึ่งหนึ่งมาจากธาตุคู่ อีกส่วนมาจากธาตุราศีล่างของวันเทียบกับเรือนคู่ (ราศีล่างวันเกิด)
+      const palace = t.STEM[t.HIDDEN[r.pillars.day[1]][0]], today = t.STEM[t.HIDDEN[day][0]];
+      const rel = (today - palace + 5) % 5; // 0 ธาตุเดียวกัน · 4 ให้กำเนิด · 3 ข่ม · 1 เรือนคู่ส่งออก · 2 เรือนคู่ข่มวัน
+      v = v * 0.5 + [8, -4, 2, -10, 12][rel];
+      if (rel === 4) why = "ธาตุของวันหนุนเรือนคู่ บรรยากาศดี";
+      else if (rel === 3) why = "ธาตุของวันกดเรือนคู่ ถนอมน้ำใจกัน";
+    }
     // เสาที่เกี่ยวกับเรื่องนั้น: ราศีล่างวันเกิด = เรือนคู่ · ราศีล่างเดือนเกิด = เรือนงาน
     const house = id === "love" ? r.pillars.day[1] : id === "work" ? r.pillars.month[1] : null;
     if (house && clash(day, house)) { v -= 15; why = id === "love" ? "วันชงกับเรือนคู่ ใจเย็นไว้" : "วันชงกับเรือนงาน ตรวจทานให้ดี"; }
     else if (house && combine(day, house)) { v += 12; why = id === "love" ? "วันสมพงษ์กับเรือนคู่" : "วันสมพงษ์กับเรือนงาน"; }
-    if (id === "love" && isPeach(day, [r.pillars.year[1], r.pillars.day[1]])) { v += 12; why = "วันดอกท้อ เสน่ห์และเรื่องรักเด่น"; }
+    if (id === "love" && isPeach(day, [r.pillars.year[1], r.pillars.day[1]])) { v += 12; if (!clash(day, r.pillars.day[1])) why = "วันดอกท้อ เสน่ห์และเรื่องรักเด่น"; }
     return { id, label, v, why: why || "ทรงตัว" };
   });
   const mean = raw.reduce((a, x) => a + x.v, 0) / raw.length;
