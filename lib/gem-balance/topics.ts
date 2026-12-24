@@ -18,6 +18,9 @@ export interface Topic {
 const BR = "子丑寅卯辰巳午未申酉戌亥";
 const clash = (a: string, b: string) => (BR.indexOf(a) + 6) % 12 === BR.indexOf(b);
 const combine = (a: string, b: string) => (BR.indexOf(a) + BR.indexOf(b)) % 12 === 1;
+// ดาวดอกท้อ 桃花: ราศีล่างปี/วันเกิดอยู่กลุ่มสามประสานไหน → ราศีดอกท้อของกลุ่มนั้น
+const PEACH: [string, string][] = [["申子辰", "酉"], ["寅午戌", "卯"], ["巳酉丑", "午"], ["亥卯未", "子"]];
+const isPeach = (day: string, birth: string[]) => PEACH.some(([group, star]) => star === day && birth.some((b) => group.includes(b)));
 const SPLIT: Record<number, number[]> = { 1: [1], 2: [0.7, 0.3], 3: [0.6, 0.3, 0.1] };
 const TH_EL = ["ไม้", "ไฟ", "ดิน", "ทอง", "น้ำ"];
 // role = ธาตุเทียบกับธาตุประจำตัว (0 เพื่อน · 1 แสดงออก · 2 ทรัพย์ · 3 งาน · 4 ผู้หนุน)
@@ -55,6 +58,7 @@ export function dailyTopics(t: Tables, r: Reading, q: Day, sex?: Sex): Topic[] {
     const house = id === "love" ? r.pillars.day[1] : id === "work" ? r.pillars.month[1] : null;
     if (house && clash(day, house)) { v -= 15; why = id === "love" ? "วันชงกับเรือนคู่ ใจเย็นไว้" : "วันชงกับเรือนงาน ตรวจทานให้ดี"; }
     else if (house && combine(day, house)) { v += 12; why = id === "love" ? "วันสมพงษ์กับเรือนคู่" : "วันสมพงษ์กับเรือนงาน"; }
+    if (id === "love" && isPeach(day, [r.pillars.year[1], r.pillars.day[1]])) { v += 12; why = "วันดอกท้อ เสน่ห์และเรื่องรักเด่น"; }
     return { id, label, v, why: why || "ทรงตัว" };
   });
   const mean = raw.reduce((a, x) => a + x.v, 0) / raw.length;

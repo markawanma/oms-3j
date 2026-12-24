@@ -6,6 +6,7 @@ declare module "lunar-javascript" {
     getMonth(): string;
     getDay(): string;
     getTime(): string;
+    getYun(gender: 0 | 1): { getDaYun(): { getStartYear(): number; getGanZhi(): string }[] };
   }
   export interface Lunar {
     getEightChar(): EightChar;

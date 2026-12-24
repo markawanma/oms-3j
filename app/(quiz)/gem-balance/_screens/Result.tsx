@@ -126,6 +126,7 @@ export function ResultScreen(props: {
   onSelect: (id: GemId) => void;
   onGoal: (g: Goal) => void;
   onCalendar: () => void;
+  onDeep: () => void;
   onOther: () => void;
   onEdit: () => void;
   onWipe: () => void;
@@ -223,6 +224,7 @@ export function ResultScreen(props: {
 
       <div className="grid gap-2.5">
         <button type="button" className={BTN_GO} onClick={props.onCalendar}>ดูปฏิทินของฉัน</button>
+        <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>
         <button type="button" className={BTN_PLAIN} onClick={props.onOther}>ทำแบบทดสอบของอีกคน</button>
         <button type="button" className={BTN_PLAIN} onClick={props.onEdit}>แก้ข้อมูลเกิด</button>
         {props.canWipe && <button type="button" className={BTN_PLAIN} onClick={props.onWipe}>ลบข้อมูลของฉัน</button>}

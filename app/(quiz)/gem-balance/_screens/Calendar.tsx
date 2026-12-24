@@ -30,6 +30,7 @@ export function CalendarScreen(props: {
   onCal: (c: CalDate) => void;
   onToday: () => void;
   onFull: () => void;
+  onDeep: () => void;
   onBack: () => void;
 }) {
   const { engine, person, r, cal } = props;
@@ -51,9 +52,7 @@ export function CalendarScreen(props: {
   const lines = dayLines(r, q, person?.goal ?? null);
 
   const advice = r ? dayAdvice(q) : null;
-  // รุ่นทดลอง: คะแนนแยกเรื่องเห็นเฉพาะลิงก์ที่มี ?beta=1 (แค่ซ่อนไว้ ไม่ใช่ระบบเก็บเงิน)
-  const beta = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("beta");
-  const topics = beta && r ? dailyTopics(engine, r, q, person?.input.sex) : [];
+  const topics = r ? dailyTopics(engine, r, q, person?.input.sex) : [];
   const effect = r && natalGem ? gemEffect(r, person?.goal ?? "balance", natalGem.element, q.level) : null;
 
   return (
@@ -139,7 +138,7 @@ export function CalendarScreen(props: {
         )}
         {topics.length > 0 && (
           <div className="grid gap-2.5 rounded-[14px] border border-[var(--gq-border)] p-3.5">
-            <h3 className="font-semibold">แยกรายเรื่อง (ทดลอง)</h3>
+            <h3 className="font-semibold">แยกรายเรื่อง</h3>
             <ul className="grid gap-2.5">
               {topics.map((x) => (
                 <li key={x.id} className="grid gap-0.5">
@@ -212,6 +211,7 @@ export function CalendarScreen(props: {
       )}
       <div className="grid gap-2.5">
         <button type="button" className={BTN_PLAIN} onClick={props.onToday}>วันนี้</button>
+        {r && <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>}
         {r && <button type="button" className={BTN_PLAIN} onClick={props.onBack}>กลับไปผลดวง</button>}
       </div>
       <p className={SMALL}>พลังรายวันเป็นเรื่องชั่วคราว ไม่เปลี่ยนธาตุประจำตัวหรือผลดวงของคุณ คะแนน วันหนุน วันชง และพลอยประจำวันเป็นกติกาของ GEM BALANCE ไม่ใช่ฤกษ์ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
