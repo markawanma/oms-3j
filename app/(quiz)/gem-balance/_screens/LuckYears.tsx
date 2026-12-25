@@ -7,7 +7,7 @@ import { STEM_CHARS } from "@/lib/gem-balance/copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, type Sex } from "@/lib/gem-balance/rank";
 import type { Engine } from "../_components/load-engine";
-import { FOCUS, SMALL, SOFT } from "../_components/ui";
+import { FOCUS, SMALL, SOFT, TAP } from "../_components/ui";
 
 export interface Drill { from: number | null; year: number | null }
 export const SHORT_MONTH = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" ");
@@ -20,10 +20,11 @@ export function MonthGrid({ list, pick, onPick }: { list: Period[]; pick?: numbe
   return (
     <div className="grid grid-cols-4 gap-1.5">
       {list.map((p, i) => (
-        <button key={`${p.y}-${p.m}`} type="button" aria-pressed={pick === undefined ? undefined : i === pick} onClick={() => onPick(i)} className={`grid justify-items-center rounded-xl border border-[var(--gq-border)] py-1.5 leading-tight ${TONE[p.level]} ${i === pick ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS}`}>
+        <button key={`${p.y}-${p.m}`} type="button" aria-pressed={pick === undefined ? undefined : i === pick} onClick={() => onPick(i)} className={`grid justify-items-center rounded-xl border ${TAP} py-1.5 leading-tight ${TONE[p.level]} ${i === pick ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS}`}>
           <b className="text-sm font-semibold">{SHORT_MONTH[p.m - 1]} {String(p.y + 543).slice(2)}</b>
           <span className="text-lg font-semibold">{p.score}</span>
           <span className="text-xs">{PACE[p.level]}</span>
+          <span aria-hidden="true" className="text-xs font-semibold text-[var(--gq-burgundy)]">{pick === undefined ? "เปิด ›" : i === pick ? "✓ เลือก" : "ดู"}</span>
         </button>
       ))}
     </div>
@@ -62,9 +63,9 @@ export function LuckYears(props: {
                   const gz = engine.daily(null, y, 6, 15).year, yr = engine.rate(r, gz), shown = drill.year === y;
                   return (
                     <li key={y} className="grid gap-1.5">
-                      <button type="button" disabled={!inCalendar(y)} aria-expanded={shown} onClick={() => props.onDrill({ from: p.from, year: shown ? null : y })} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--gq-border)] px-3 text-left font-semibold disabled:opacity-40 ${TONE[yr.level]} ${FOCUS}`}>
+                      <button type="button" disabled={!inCalendar(y)} aria-expanded={shown} onClick={() => props.onDrill({ from: p.from, year: shown ? null : y })} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border ${TAP} px-3 text-left font-semibold disabled:opacity-40 ${TONE[yr.level]} ${FOCUS}`}>
                         <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
-                        <span>{yr.score} · {PACE[yr.level]}</span>
+                        <span>{yr.score} · {PACE[yr.level]} <span aria-hidden="true" className="ml-1 text-[var(--gq-burgundy)]">{shown ? "▲" : "▼"}</span></span>
                       </button>
                       {shown && (
                         <>

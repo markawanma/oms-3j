@@ -7,7 +7,7 @@ import { checkInput, FIRST_YEAR, type Input, type Person } from "@/lib/gem-balan
 import { SexPick } from "../_components/SexPick";
 import { BTN_GO, FOCUS, H1, H3, SMALL, SOFT, WARN } from "../_components/ui";
 
-const SELECT = `min-h-[50px] w-full min-w-0 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-2 disabled:opacity-50 ${FOCUS}`;
+const SELECT = `min-h-[50px] w-full min-w-0 rounded-xl border-[1.5px] border-[#8F857B] bg-white px-2 disabled:opacity-50 ${FOCUS}`;
 const CHECK = "flex min-h-11 cursor-pointer items-start gap-3 py-2";
 const BOX = `mt-0.5 h-[22px] w-[22px] flex-none accent-[#A2191D] ${FOCUS}`;
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -101,7 +101,7 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
         <legend className="mb-1.5 font-semibold">อยากเสริมเรื่องอะไร</legend>
         <div className="grid grid-cols-2 gap-2">
           {GOALS.map(([k, t]) => (
-            <label key={k} className="flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-[var(--gq-border)] px-3 py-2 leading-tight has-[:checked]:border-[var(--gq-burgundy)] has-[:checked]:bg-[var(--gq-burgundy-soft)]">
+            <label key={k} className="flex min-h-[52px] cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-[#8F857B] px-3 py-2 leading-tight has-[:checked]:border-[var(--gq-burgundy)] has-[:checked]:bg-[var(--gq-burgundy-soft)]">
               <input type="radio" name="goal" className={`h-[18px] w-[18px] flex-none accent-[#A2191D] ${FOCUS}`} checked={goal === k} onChange={() => setGoal(k)} />
               {t}
             </label>

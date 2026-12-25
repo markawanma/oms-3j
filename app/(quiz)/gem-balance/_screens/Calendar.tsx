@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef } from "react";
-import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, goalNote, GOALS, MONTHS, TH, when } from "@/lib/gem-balance/copy";
+import { DAY_LABEL, dayAdvice, dayLines, gemEffect, INK, GOAL_NAME, goalNote, GOALS, MONTHS, TH, when } from "@/lib/gem-balance/copy";
 import type { Day, Reading } from "@/lib/gem-balance/engine";
 import { GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
@@ -29,8 +29,6 @@ const BADGE = { support: [STATUS_TONE.suitable, "วันหนุน"], carefu
 export const dayGem = (q: Day): GemId =>
   q.gem ?? (q.stem === "fire" ? (q.day[0] === "丙" ? "garnet" : "amethyst") : GEMS.find((g) => g.element === q.stem)!.id);
 
-// สีตัวอักษรของธาตุ — เข้มกว่า ECOL เพื่อให้อ่านบนพื้นขาวได้
-const INK: Record<Element, string> = { wood: "#3F6B1C", fire: "#A82F1A", earth: "#7A5608", metal: "#52626B", water: "#1D5E8C" };
 const ELEMENT_WORD = /((?:[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥] )?ธาตุ(?:ไม้|ไฟ|ดิน|ทอง|น้ำ))/;
 /** ระบายสีคำว่า "ธาตุX" ในข้อความ */
 function Colored({ text }: { text: string }) {
@@ -107,6 +105,7 @@ export function CalendarScreen(props: {
             <span className={SOFT}>พลอยวันนี้ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
             <b className="font-quiz-serif text-lg font-semibold leading-tight">{todayGem.th}</b>
           </span>
+          <span aria-hidden="true" className="ml-auto flex-none text-sm font-semibold text-[var(--gq-burgundy)]">แตะดู ›</span>
         </button>
         {!r && <button type="button" className={BTN_GO} onClick={props.onFull}>เริ่มแบบเต็ม</button>}
         <div className="grid grid-cols-[52px_minmax(0,1fr)_52px] items-center text-center">
@@ -114,6 +113,7 @@ export function CalendarScreen(props: {
           <h2 aria-live="polite" className={H2}>{MONTHS[m - 1]} {y + 543}</h2>
           <button type="button" className={`${BTN_PLAIN} !px-0 text-2xl`} aria-label="เดือนถัดไป" disabled={y >= 2099 && m === 12} onClick={() => step(1)}>›</button>
         </div>
+        <p className={SMALL}>แตะวันที่เพื่อดูรายละเอียดของวันนั้น</p>
         <div className="grid grid-cols-7 gap-[3px] text-center">
           {SHORT.map((w) => <span key={w} className="text-sm font-semibold text-[var(--gq-text-muted)]">{w}</span>)}
           {days.map((x, k) => {
@@ -130,10 +130,10 @@ export function CalendarScreen(props: {
                   props.onCal({ y, m, d: k + 1 });
                   detail.current?.scrollIntoView?.({ block: "nearest" });
                 }}
-                className={`grid ${r ? "min-h-[116px]" : "min-h-[84px]"} min-w-0 content-start justify-items-center rounded-xl border border-[var(--gq-border)] py-1 leading-tight ${TONE[x.level ?? "normal"]} ${k + 1 === d ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS} ${k ? "" : COL_START[first]}`}
+                className={`grid ${r ? "min-h-[116px]" : "min-h-[84px]"} min-w-0 content-start justify-items-center rounded-xl border border-[#8F857B] py-1 leading-tight ${TONE[x.level ?? "normal"]} ${k + 1 === d ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS} ${k ? "" : COL_START[first]}`}
               >
                 <i className={`min-w-[26px] rounded-full text-[15px] font-semibold not-italic ${isToday ? "bg-[var(--gq-burgundy)] text-white" : "text-[var(--gq-text)]"}`}>{k + 1}</i>
-                <b lang="zh" className="whitespace-nowrap font-quiz-serif text-base font-semibold"><span style={{ color: ECOL[x.stem] }}>{x.day[0]}</span><span style={{ color: ECOL[x.branch] }}>{x.day[1]}</span></b>
+                <b lang="zh" className="whitespace-nowrap font-quiz-serif text-base font-semibold"><span style={{ color: INK[x.stem] }}>{x.day[0]}</span><span style={{ color: INK[x.branch] }}>{x.day[1]}</span></b>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={GEM_URI[stone.id]} alt="" data-gem={stone.id} className="my-0.5 size-6" />
                 {r && <span className="text-sm font-semibold">{x.score}</span>}
@@ -153,7 +153,7 @@ export function CalendarScreen(props: {
         </ul>
       </section>
 
-      <section ref={detail} className={CARD_MAIN}>
+      <section ref={detail} className={`${CARD_MAIN} scroll-mt-20`}>
         <h2 className={H2}>วัน{WEEKDAYS[new Date(y, m - 1, d).getDay()]}ที่ {d} {MONTHS[m - 1]} {y + 543}</h2>
         {r && q.level && (
           <div className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5 font-semibold">
@@ -171,7 +171,7 @@ export function CalendarScreen(props: {
         {r && person && (
           <div className="grid gap-1 rounded-2xl border border-[var(--gq-border)] p-3">
             <label htmlFor="gb-cal-goal" className="font-semibold">เรื่องที่อยากเสริม</label>
-            <select id="gb-cal-goal" value={person.goal} onChange={(e) => props.onGoal(e.target.value as Goal)} className={`min-h-11 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-3 font-medium ${FOCUS}`}>
+            <select id="gb-cal-goal" value={person.goal} onChange={(e) => props.onGoal(e.target.value as Goal)} className={`min-h-11 rounded-xl border-[1.5px] border-[#8F857B] bg-white px-3 font-medium ${FOCUS}`}>
               {GOALS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
             </select>
             <p className={SMALL}>{goalNote(r, person.goal)}</p>

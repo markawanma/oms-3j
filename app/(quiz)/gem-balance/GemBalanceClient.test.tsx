@@ -282,3 +282,25 @@ describe("ปฏิทิน + วัยจรรายปี", () => {
     expect(screen.getAllByRole("button", { name: /^ปี \d{4}/ })).toHaveLength(10);
   });
 });
+
+describe("ปุ่มย้อนกลับ", () => {
+  it("ย้อนทีละจอตามทางที่มา", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    expect(screen.queryByRole("button", { name: /ย้อนกลับ/ })).toBeNull();
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ไปปฏิทิน" }));
+    await user.click(await screen.findByRole("button", { name: "ดูดวงเชิงลึก" }));
+    await screen.findByRole("heading", { name: "วัยจร 10 ปี" });
+    const back = () => user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+    await back();
+    expect(screen.getByRole("heading", { name: "ปฏิทินของคุณ" })).toBeTruthy();
+    await back();
+    expect(screen.getByText("สี่เสาของคุณ")).toBeTruthy();
+    await back();
+    expect(screen.getByRole("heading", { name: "ข้อมูลเกิดของคุณ" })).toBeTruthy();
+    await back();
+    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+  });
+});

@@ -2,10 +2,13 @@
 import { STATUS } from "@/lib/gem-balance/copy";
 import type { Status } from "@/lib/gem-balance/rank";
 
+/** ขอบของสิ่งที่กดได้ เข้มพอให้แยกจากกรอบตกแต่ง (>= 3:1 บนพื้นขาว) */
+export const TAP = "border-[#8F857B] shadow-[0_2px_0_#D8D0C7] cursor-pointer";
+export const PICKED = "border-[var(--gq-burgundy)] bg-[var(--gq-burgundy-soft)] ring-2 ring-[var(--gq-burgundy)] cursor-pointer";
 export const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#8A6A3A]";
 const BTN = `inline-flex min-h-[52px] items-center justify-center rounded-[14px] border-[1.5px] px-5 py-2 text-center font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`;
 export const BTN_GO = `${BTN} border-[var(--gq-burgundy)] bg-[var(--gq-burgundy)] text-white hover:bg-[var(--gq-burgundy-dark)]`;
-export const BTN_PLAIN = `${BTN} border-[var(--gq-border)] bg-white hover:bg-[var(--gq-burgundy-soft)]`;
+export const BTN_PLAIN = `${BTN} border-[#8F857B] shadow-[0_2px_0_#D8D0C7] bg-white hover:bg-[var(--gq-burgundy-soft)]`;
 export const CARD = "grid min-w-0 content-start gap-3 rounded-[18px] border border-[var(--gq-border)] bg-white p-4";
 export const CARD_MAIN = "grid min-w-0 content-start gap-3 rounded-[18px] border-2 border-[var(--gq-burgundy)] bg-white p-4";
 export const H1 = "font-quiz-serif text-[28px] font-semibold leading-snug outline-none";

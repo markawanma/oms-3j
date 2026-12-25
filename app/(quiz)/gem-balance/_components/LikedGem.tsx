@@ -7,7 +7,7 @@ import type { Reading } from "@/lib/gem-balance/engine";
 import { companion } from "@/lib/gem-balance/pairing";
 import { GEMS, type GemId, type RankedGem } from "@/lib/gem-balance/rank";
 import { GEM_URI } from "./art";
-import { CARD, FOCUS, H2, SMALL, SOFT, StatusTag } from "./ui";
+import { CARD, FOCUS, H2, PICKED, SMALL, SOFT, StatusTag, TAP } from "./ui";
 
 const thOf = (id: GemId) => GEMS.find((g) => g.id === id)!.th;
 
@@ -30,9 +30,10 @@ export function LikedGem({ r }: { r: Reading }) {
       <p className={SOFT}>แตะพลอยสีที่ชอบ จะบอกว่าใส่ได้เลยหรือควรใส่คู่กับอะไร</p>
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="พลอยสีที่ชอบ">
         {GEMS.map((x) => (
-          <button key={x.id} type="button" aria-pressed={x.id === liked} onClick={() => setLiked(x.id)} className={`grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] py-2 leading-tight ${x.id === liked ? "border-[var(--gq-burgundy)] ring-1 ring-[var(--gq-burgundy)]" : "border-[var(--gq-border)]"} ${FOCUS}`}>
+          <button key={x.id} type="button" aria-pressed={x.id === liked} onClick={() => setLiked(x.id)} className={`relative grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] py-2 leading-tight ${x.id === liked ? PICKED : TAP} ${FOCUS}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={GEM_URI[x.id]} alt="" className="size-10" />
+            {x.id === liked && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-xs not-italic text-white">✓</i>}
             <span className="text-sm font-semibold">{x.th}</span>
           </button>
         ))}

@@ -1,7 +1,7 @@
 "use client";
 import { useRef } from "react";
 import {
-  ANIMALS, BRANCH_CHARS, confidenceNotes, CONFIDENCE, ECOL, elementAdvice, EN, goalNote, GOALS, HAN, LEVEL, ringHref,
+  ANIMALS, BRANCH_CHARS, confidenceNotes, CONFIDENCE, ECOL, INK, elementAdvice, EN, goalNote, GOALS, HAN, LEVEL, ringHref,
   sortElements, STEM_CHARS, STEM_IMAGE, TH, when, why,
 } from "@/lib/gem-balance/copy";
 import type { Reading } from "@/lib/gem-balance/engine";
@@ -10,7 +10,7 @@ import type { Person } from "@/lib/gem-balance/saved";
 import { PairNote } from "../_components/LikedGem";
 import { ResultCard } from "../_components/ResultCard";
 import { GEM_URI, STEM_URI } from "../_components/art";
-import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT, StatusTag } from "../_components/ui";
+import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, PICKED, SMALL, SOFT, StatusTag, TAP } from "../_components/ui";
 
 const PILLAR_NAMES = [["year", "ปี"], ["month", "เดือน"], ["day", "วัน"], ["hour", "ยาม"]] as const;
 const gemOf = (id: GemId) => GEMS.find((g) => g.id === id)!;
@@ -82,7 +82,7 @@ function Wheel({ r }: { r: Reading }) {
         const [x, y] = at(i * 72 - 90, 112), mine = e === me, useful = r.useful.includes(e);
         return (
           <g key={e} opacity={mine || useful || !r.useful.length ? 1 : 0.4}>
-            <circle cx={x} cy={y} r={mine ? 42 : 34} fill={ECOL[e]} />
+            <circle cx={x} cy={y} r={mine ? 42 : 34} fill={INK[e]} />
             {useful && <circle cx={x} cy={y} r={mine ? 47 : 39} fill="none" stroke="#a2191d" strokeWidth="3" strokeDasharray="5 4" />}
             <text x={x} y={y + 1} textAnchor="middle" fill="#fff" fontWeight="600" fontSize="20">{TH[e]}</text>
             <text x={x} y={y + 21} textAnchor="middle" fill="#fff" fontSize="15">{mine ? "คุณ" : HAN[e]}</text>
@@ -103,7 +103,7 @@ function Chart({ r }: { r: Reading }) {
         const c = v[n], e = n ? BRANCH_ELEMENT[BRANCH_CHARS.indexOf(c)] : stemElement(c);
         return (
           <td key={k} className={`rounded-xl border py-2 align-top ${k === "day" && !n ? "border-2 border-[var(--gq-burgundy)]" : "border-[var(--gq-border)]"}`}>
-            <b lang="zh" className="block font-quiz-serif text-[32px] leading-tight" style={{ color: ECOL[e] }}>{c}</b>
+            <b lang="zh" className="block font-quiz-serif text-[32px] leading-tight" style={{ color: INK[e] }}>{c}</b>
             <span className={`block ${SMALL}`}>{TH[e]}{n ? "" : STEM_CHARS.indexOf(c) % 2 ? "หยิน" : "หยาง"}</span>
             {n ? <span className={`block ${SMALL}`}>{ANIMALS[BRANCH_CHARS.indexOf(c)]}</span> : k === "day" ? <span className={`block ${SMALL}`}>ตัวคุณ</span> : null}
           </td>
@@ -156,18 +156,20 @@ export function ResultScreen(props: {
           {GOALS.map(([k, t]) => (
             <label key={k} className="cursor-pointer">
               <input type="radio" name="goal2" className="peer sr-only" checked={k === goal} onChange={() => props.onGoal(k)} />
-              <span className="grid min-h-11 place-items-center rounded-full border-[1.5px] border-[var(--gq-border)] px-4 py-1.5 font-medium peer-checked:border-[var(--gq-burgundy)] peer-checked:bg-[var(--gq-burgundy)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#8A6A3A]">{t}</span>
+              <span className="grid min-h-11 place-items-center rounded-full border-[1.5px] border-[#8F857B] cursor-pointer px-4 py-1.5 font-medium peer-checked:border-[var(--gq-burgundy)] peer-checked:bg-[var(--gq-burgundy)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#8A6A3A]">{t}</span>
             </label>
           ))}
         </div>
         <h2 className={H2}>{best}</h2>
         <p role="status" className="sr-only">{best}</p>
         <p className={SOFT}>{goalNote(r, goal)}</p>
+        <p className={SMALL}>แตะพลอยเพื่อดูเหตุผล</p>
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="พลอยทั้ง 6 ชนิด แตะเพื่อดูเหตุผล">
           {GEMS.map((x) => r.gems.find((g) => g.id === x.id)!).map((g) => (
-            <button key={g.id} type="button" aria-pressed={g.id === sel.id} onClick={() => props.onSelect(g.id)} className={`grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] px-0.5 py-2.5 leading-tight ${g.id === sel.id ? "border-[var(--gq-burgundy)] ring-1 ring-[var(--gq-burgundy)]" : "border-[var(--gq-border)]"} ${FOCUS}`}>
+            <button key={g.id} type="button" aria-pressed={g.id === sel.id} onClick={() => props.onSelect(g.id)} className={`relative grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] px-0.5 py-2.5 leading-tight ${g.id === sel.id ? PICKED : TAP} ${FOCUS}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={GEM_URI[g.id]} alt="" className="w-14" />
+              {g.id === sel.id && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-xs not-italic text-white">✓</i>}
               <b className="text-[15px] font-semibold">{gemOf(g.id).th}</b>
               <StatusTag status={g.status} small />
             </button>
@@ -222,7 +224,7 @@ export function ResultScreen(props: {
         <p className={SMALL}>แถวบนของเสาวันคือธาตุประจำตัวคุณ คำนวณตามหลักปาจื้อสายสมดุลธาตุ (扶抑)</p>
       </section>
 
-      <section ref={cardBox} className={CARD}>
+      <section ref={cardBox} className={`${CARD} scroll-mt-20`}>
         <h2 className={H2}>การ์ดผลของคุณ</h2>
         <p className={SOFT}>บันทึกไว้ดู หรือส่งให้เพื่อนได้ ในรูปไม่มีวันเกิด เวลา หรือจังหวัดเกิดของคุณ</p>
         <ResultCard r={r} />

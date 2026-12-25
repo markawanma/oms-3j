@@ -14,7 +14,7 @@ function gemBody(c: string): string {
     const l = Math.cos(((i + 0.5) * Math.PI) / 4 + Math.PI / 4), col = l > 0 ? "#fff" : "#000", op = Math.abs(l) * 0.3 + 0.04;
     f += `<polygon points="${s([o[i * 2], o[i * 2 + 1], o[(i * 2 + 2) % 16], m[i]])}" fill="${col}" opacity="${op.toFixed(2)}"/><polygon points="${s([t[i], m[i], t[(i + 1) % 8]])}" fill="${col}" opacity="${(op * 0.6).toFixed(2)}"/>`;
   }
-  return `<circle cx="50" cy="50" r="47" fill="${c}" stroke="#000" stroke-opacity=".2"/>${f}<polygon points="${s(t)}" fill="#fff" opacity=".2"/><path d="M38 33l10-4-6 14z" fill="#fff" opacity=".65"/>`;
+  return `<circle cx="50" cy="50" r="47" fill="${c}" stroke="#000" stroke-opacity=".45" stroke-width="2"/>${f}<polygon points="${s(t)}" fill="#fff" opacity=".2"/><path d="M38 33l10-4-6 14z" fill="#fff" opacity=".65"/>`;
 }
 export const GEM_URI = Object.fromEntries(Object.entries(GEM_COLOR).map(([id, c]) => [id, svgUri(gemBody(c))])) as Record<GemId, string>;
 
