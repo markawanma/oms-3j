@@ -124,7 +124,6 @@ export function ResultScreen(props: {
   person: Person;
   r: Reading;
   sel: GemId | null;
-  canWipe: boolean;
   onSelect: (id: GemId) => void;
   onGoal: (g: Goal) => void;
   onCalendar: () => void;
@@ -238,7 +237,7 @@ export function ResultScreen(props: {
         <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>
         <button type="button" className={BTN_PLAIN} onClick={props.onOther}>ทำแบบทดสอบของอีกคน</button>
         <button type="button" className={BTN_PLAIN} onClick={props.onEdit}>แก้ข้อมูลเกิด</button>
-        {props.canWipe && <button type="button" className={BTN_PLAIN} onClick={props.onWipe}>ลบข้อมูลของฉัน</button>}
+        <button type="button" className={BTN_PLAIN} onClick={props.onWipe}>ลบข้อมูลของฉัน</button>
       </div>
       <p className={SMALL}>ผลนี้คำนวณตามหลักปาจื้อและการเทียบสีพลอยกับธาตุของ GEM BALANCE เป็นความเชื่อส่วนบุคคล ไม่มีหลักฐานทางวิทยาศาสตร์รองรับ และไม่รับประกันผลด้านการเงิน การงาน ความรัก หรือสุขภาพ โปรดใช้วิจารณญาณ</p>
     </div>

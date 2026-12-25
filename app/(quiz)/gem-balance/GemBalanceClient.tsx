@@ -264,7 +264,6 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             person={cur}
             r={reading}
             sel={sel}
-            canWipe={saved !== null}
             onSelect={setSel}
             onGoal={changeGoal}
             onCalendar={() => openCal(cur)}

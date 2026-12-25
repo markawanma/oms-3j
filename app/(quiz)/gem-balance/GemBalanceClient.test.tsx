@@ -80,7 +80,11 @@ describe("GemBalanceClient", () => {
     expect((screen.getByRole("radio", { name: "การเงิน" }) as HTMLInputElement).checked).toBe(true);
     expect(await screen.findByText("ทำรูปไม่สำเร็จ")).toBeTruthy();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
-    expect(screen.queryByRole("button", { name: "ลบข้อมูลของฉัน" })).toBeNull();
+    // ไม่ได้ติ๊กจำก็ลบได้ — กันคนถัดไปบนเครื่องเดียวกันเห็นผล
+    await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+    act(() => window.history.forward());
+    expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
   });
 
   it("จำข้อมูล → สลับเรื่องอัปเดต → ลบได้ · ไม่ทราบเวลา", async () => {
