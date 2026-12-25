@@ -23,14 +23,23 @@ const today = (): CalDate => {
   return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
 };
 
+// ผลดวงที่พักไว้ตอนกดไปหน้าแหวน — อยู่ในหน่วยความจำเท่านั้น (ไม่เขียนข้อมูลเกิดลงเครื่อง) รีโหลด/ปิดแท็บแล้วหาย
+type Kept = {
+  cur: Person; sel: GemId | null; engine: Engine | null; stack: View[]; at: number;
+  drill: Drill; cal: CalDate; fromDeep: boolean; y: number;
+};
+let kept: Kept | null = null;
+
 export function GemBalanceClient({ token = null }: { token?: string | null }) {
-  const [view, setView] = useState<View>("start");
-  const [cur, setCur] = useState<Person | null>(null);
+  // กู้เฉพาะเมื่อย้อนกลับมาที่ entry เดิมของประวัติ เปิดเข้ามาใหม่จะเริ่มหน้าแรกตามปกติ
+  const [from] = useState(() => (kept && typeof window !== "undefined" && window.history.state?.gb === kept.at ? kept : null));
+  const [view, setView] = useState<View>(from ? "result" : "start");
+  const [cur, setCur] = useState<Person | null>(from?.cur ?? null);
   const [saved, setSaved] = useState<Person | null>(null);
   const [seed, setSeed] = useState<Person | null>(null); // ค่าตั้งต้นของฟอร์ม
-  const [sel, setSel] = useState<GemId | null>(null);
-  const [cal, setCal] = useState<CalDate>({ y: 2000, m: 1, d: 1 });
-  const [engine, setEngine] = useState<Engine | null>(null);
+  const [sel, setSel] = useState<GemId | null>(from?.sel ?? null);
+  const [cal, setCal] = useState<CalDate>(from?.cal ?? { y: 2000, m: 1, d: 1 });
+  const [engine, setEngine] = useState<Engine | null>(() => from?.engine ?? null);
   const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
@@ -40,12 +49,41 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const sentNow = useRef(false); // สำรองเมื่อ localStorage ถูกปิด
   const hp = useRef<HTMLInputElement>(null);
   // วัยจร → ปี → เดือน → ปฏิทิน: จำช่วง/ปีที่เปิดและตำแหน่งเลื่อนไว้ กลับมาแล้วอยู่ที่เดิม
-  const [drill, setDrill] = useState<Drill>({ from: null, year: null });
-  const [fromDeep, setFromDeep] = useState(false);
+  const [drill, setDrill] = useState<Drill>(from?.drill ?? { from: null, year: null });
+  const [fromDeep, setFromDeep] = useState(from?.fromDeep ?? false);
   const returnY = useRef<number | null>(null);
-  const trail = useRef<View[]>([]); // จอที่ผ่านมา ใช้กับปุ่มย้อนกลับ
+  // จอที่ผ่านมา = หนึ่งจอต่อหนึ่ง entry ในประวัติเบราว์เซอร์ ปุ่มย้อนกลับของมือถือจึงย้อนทีละจอ
+  const stack = useRef<View[]>(from?.stack ?? ["start"]);
+  const at = useRef(from?.at ?? 0);
+  const onPop = useRef<(e: PopStateEvent) => void>(() => {});
+  // ค่าตั้งต้นของฟอร์มแยกตาม entry ในประวัติ — ฟอร์ม "อีกคน" ต้องไม่ถูกเติมข้อมูลคนก่อน
+  const forms = useRef<Record<number, { seed: Person | null; other: boolean }>>({});
+  const rewound = useRef(from !== null); // กู้ผลได้แล้ว ไม่ต้องถอยประวัติ
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
+
+  useEffect(() => {
+    kept = null; // ใช้แล้วทิ้ง
+    if (from) requestAnimationFrame(() => window.scrollTo(0, from.y));
+  }, [from]);
+
+  useEffect(() => {
+    // รีโหลด/กลับจากหน้าอื่นมาค้างกลางประวัติ → ถอยไป entry แรกของเครื่องมือ (ครั้งเดียว กัน StrictMode ถอยซ้ำ)
+    if (!rewound.current) {
+      rewound.current = true;
+      const d = window.history.state?.gb;
+      if (d > 0) window.history.go(-d);
+      else window.history.replaceState({ ...window.history.state, gb: 0 }, "");
+    }
+    const prev = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual"; // ตำแหน่งเลื่อนเราคุมเอง
+    const pop = (e: PopStateEvent) => onPop.current(e);
+    window.addEventListener("popstate", pop);
+    return () => {
+      window.removeEventListener("popstate", pop);
+      window.history.scrollRestoration = prev;
+    };
+  }, []);
 
   useEffect(() => {
     if (view === "start" || engine || failed) return;
@@ -76,8 +114,12 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setView(v);
   };
   const go = (v: View) => {
-    if (v === "start") trail.current = [];
-    else if (v !== view) trail.current.push(view);
+    if (v === "start") return moveTo(0);
+    if (v !== view) {
+      stack.current = [...stack.current.slice(0, at.current + 1), v];
+      at.current += 1;
+      window.history.pushState({ ...window.history.state, gb: at.current }, "");
+    }
     show(v);
   };
 
@@ -101,6 +143,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     otherPerson.current = other;
     setSeed(prefill);
     go("form");
+    forms.current[at.current] = { seed: prefill, other };
   };
   const showResult = (p: Person) => {
     setDrill({ from: null, year: null });
@@ -110,6 +153,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     go("result");
   };
   const submit = (p: Person, keep: boolean) => {
+    forms.current[at.current] = { seed: p, other: false }; // ย้อนมาหลังส่งแล้ว = แก้ข้อมูลชุดนี้
     if (keep) {
       storePerson(p, ENGINE_VERSION);
       setSaved(loadPerson());
@@ -129,24 +173,42 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setCur(next);
     setSel(null);
   };
-  const back = () => {
-    const v = trail.current.pop() ?? "start";
+  const reveal = (v: View) => {
     // จอผลดวง/เชิงลึกต้องมีข้อมูลเกิด ถ้าถูกล้างไปแล้วให้กลับหน้าแรก
-    if (!cur && (v === "result" || v === "deep")) return go("start");
+    if (!cur && (v === "result" || v === "deep")) return moveTo(0);
     if (v === "form") {
-      otherPerson.current = false; // ฟอร์มนี้คือการแก้ผลที่เพิ่งดู = ทำซ้ำ
-      setSeed(cur);
+      const f = forms.current[at.current] ?? { seed: cur, other: false };
+      otherPerson.current = f.other;
+      setSeed(f.seed);
     }
     show(v);
   };
+  // เปลี่ยนจอทันที แล้วเลื่อนประวัติเบราว์เซอร์ตาม (popstate ที่ตามมาจะตรงกับ at อยู่แล้ว)
+  const moveTo = (i: number) => {
+    const delta = i - at.current;
+    at.current = i;
+    reveal(stack.current[i] ?? "start");
+    if (delta) window.history.go(delta);
+  };
+  const back = () => (at.current > 0 ? moveTo(at.current - 1) : go("start"));
   // ปุ่ม "กลับไป…" ในจอ = ถอยไปจอนั้น ไม่ต่อทางเดินใหม่
   const backTo = (v: View) => {
-    const i = trail.current.lastIndexOf(v);
+    const i = at.current > 0 ? stack.current.lastIndexOf(v, at.current - 1) : -1;
     if (i < 0) return go(v);
-    trail.current.length = i;
-    show(v);
+    moveTo(i);
+  };
+  // ปุ่มย้อนกลับ/ไปหน้าของเบราว์เซอร์
+  onPop.current = (e) => {
+    const d = e.state?.gb;
+    if (typeof d !== "number" || d === at.current) return;
+    at.current = d;
+    const v = stack.current[d];
+    if (!v) return moveTo(0); // entry ค้างจากก่อนรีโหลด → ถอยกลับไปต้นทาง
+    reveal(v);
   };
   const wipe = () => {
+    kept = null; // ลบ = ต้องไม่เหลือสำเนาในหน่วยความจำ
+    forms.current = {};
     wipePerson();
     setSaved(null);
     setCur(null);
@@ -164,6 +226,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setCal({ y, m, d: 1 });
     setFromDeep(true);
     go("cal");
+  };
+
+  const keepForRing = () => {
+    if (cur) kept = { cur, sel, engine, stack: stack.current, at: at.current, drill, cal, fromDeep, y: window.scrollY };
   };
 
   const waiting = <EngineState failed={failed} onRetry={() => setFailed(false)} />;
@@ -206,6 +272,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onOther={() => openForm(null, true)}
             onEdit={() => openForm(cur)}
             onWipe={wipe}
+            onRing={keepForRing}
           />
         ) : (
           waiting

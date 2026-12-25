@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ringHref } from "@/lib/gem-balance/copy";
@@ -351,5 +351,80 @@ describe("ย้อนกลับ: เคสจาก QA/review", () => {
     await waitFor(() => expect(f).toHaveBeenCalledTimes(3));
     expect(f.mock.calls.map((c) => JSON.parse(c[1].body as string).repeat)).toEqual([false, false, true]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("ปุ่มย้อนกลับของเบราว์เซอร์/มือถือ", () => {
+  it("ย้อนทีละจอ แล้วเดินหน้ากลับได้", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ไปปฏิทิน" }));
+    await screen.findByRole("heading", { name: "ปฏิทินของคุณ" });
+    act(() => window.history.back());
+    await screen.findByText("สี่เสาของคุณ");
+    act(() => window.history.back());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
+    act(() => window.history.back());
+    await screen.findByRole("button", { name: "เริ่มแบบเต็ม" });
+    act(() => window.history.forward());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
+  });
+});
+
+describe("ไปหน้าแหวนแล้วย้อนกลับ", () => {
+  it("กลับมาเห็นผลดวงเดิม · เปิดเข้ามาใหม่เริ่มหน้าแรก", async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    const first = render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    const link = screen.getByRole("link", { name: /^เลือกแบบแหวน/ });
+    link.addEventListener("click", (e) => e.preventDefault()); // jsdom ไม่เปลี่ยนหน้า
+    await user.click(link);
+    first.unmount();
+    const second = render(<GemBalanceClient />);
+    expect(await screen.findByText("สี่เสาของคุณ")).toBeTruthy();
+    second.unmount();
+    window.history.replaceState(null, "");
+    render(<GemBalanceClient />);
+    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+  });
+});
+
+describe("ประวัติเบราว์เซอร์: เคสจาก QA/security", () => {
+  const ring = () => screen.getByRole("link", { name: /^เลือกแบบแหวน/ });
+
+  it('"อีกคน" → ย้อน → เดินหน้า ฟอร์มยังว่าง', async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    act(() => window.history.back());
+    await screen.findByText("สี่เสาของคุณ");
+    act(() => window.history.forward());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
+    expect((screen.getByLabelText("วันที่") as HTMLSelectElement).value).toBe("");
+  });
+
+  it("Ctrl-คลิกแหวนไม่พักผลไว้ · ลบข้อมูลแล้วไม่กลับมา", async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    const first = render(<GemBalanceClient />);
+    await fill(user, { keep: true });
+    await screen.findByText("สี่เสาของคุณ");
+    const gb = window.history.state.gb;
+    const stop = (e: Event) => e.preventDefault();
+    ring().addEventListener("click", stop);
+    fireEvent.click(ring(), { ctrlKey: true });
+    fireEvent.click(ring());
+    await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    first.unmount();
+    window.history.replaceState({ gb }, "");
+    render(<GemBalanceClient />);
+    expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
   });
 });
