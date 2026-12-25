@@ -304,3 +304,52 @@ describe("ปุ่มย้อนกลับ", () => {
     expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
   });
 });
+
+describe("ย้อนกลับ: เคสจาก QA/review", () => {
+  const back = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+
+  it('ปุ่ม "กลับไปผลดวง" แล้วกดย้อนกลับ ไม่เด้งกลับไปจอเดิม', async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ไปดวงเชิงลึก" }));
+    await user.click(await screen.findByRole("button", { name: "กลับไปผลดวง" }));
+    await back(user);
+    expect(screen.getByRole("heading", { name: "ข้อมูลเกิดของคุณ" })).toBeTruthy();
+  });
+
+  it('"ทำของอีกคน" แล้วย้อนกลับ ผลเดิมยังอยู่', async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await back(user);
+    expect(screen.getByText("สี่เสาของคุณ")).toBeTruthy();
+  });
+
+  it("อีกคน → ย้อนมาฟอร์มแล้วส่งใหม่ = นับเป็นทำซ้ำ", async () => {
+    const user = userEvent.setup();
+    const f = vi.fn().mockResolvedValue({ status: 204 });
+    vi.stubGlobal("fetch", f);
+    render(<GemBalanceClient token="t" />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    const again = async () => {
+      await user.click(screen.getByLabelText(/ฉันยินยอม/));
+      await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+      await screen.findByText("สี่เสาของคุณ");
+    };
+    await user.click(screen.getByRole("radio", { name: "ผู้หญิง" }));
+    for (const [label, v] of [["วันที่", "3"], ["เดือน", "2"], ["ปี พ.ศ.", "1984"], ["จังหวัดที่เกิด", "เชียงใหม่"]]) await user.selectOptions(screen.getByLabelText(label), v);
+    await user.click(screen.getByLabelText("ไม่ทราบเวลาเกิด"));
+    await again();
+    await back(user);
+    await again();
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(3));
+    expect(f.mock.calls.map((c) => JSON.parse(c[1].body as string).repeat)).toEqual([false, false, true]);
+    vi.unstubAllGlobals();
+  });
+});

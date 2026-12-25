@@ -3,14 +3,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH, when } from "@/lib/gem-balance/copy";
 import { bestDays, elementExtremes, favourElements, moneyPace, months } from "@/lib/gem-balance/deep";
-import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, LUCK_ROLE, PARTNER, PERSONA, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
+import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS } from "@/lib/gem-balance/rank";
 import { toBirth, type Person } from "@/lib/gem-balance/saved";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
-import { LuckYears, MonthGrid, PACE, SHORT_MONTH, type Drill } from "./LuckYears";
-import { BTN_GO, BTN_PLAIN, FOCUS, H1, H2, H3, SMALL, SOFT, WARN } from "../_components/ui";
+import { LuckYears, MonthGrid, SHORT_MONTH, type Drill } from "./LuckYears";
+import { BTN_GO, BTN_PLAIN, H1, H2, H3, SMALL, SOFT, WARN } from "../_components/ui";
 
 const ROWS = [["work", "การงาน"], ["money", "การเงิน"], ["love", "ความรัก"], ["express", "การพูดและไอเดีย"], ["learn", "เรียนรู้และคนช่วยเหลือ"], ["self", "เพื่อนและหุ้นส่วน"]] as const;
 

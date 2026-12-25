@@ -69,6 +69,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   }, [view]);
   const show = (v: View) => {
     moved.current = true;
+    if (v === "start") {
+      returnY.current = null;
+      setDrill({ from: null, year: null });
+    }
     setView(v);
   };
   const go = (v: View) => {
@@ -129,7 +133,17 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     const v = trail.current.pop() ?? "start";
     // จอผลดวง/เชิงลึกต้องมีข้อมูลเกิด ถ้าถูกล้างไปแล้วให้กลับหน้าแรก
     if (!cur && (v === "result" || v === "deep")) return go("start");
-    if (v === "form") setSeed(cur);
+    if (v === "form") {
+      otherPerson.current = false; // ฟอร์มนี้คือการแก้ผลที่เพิ่งดู = ทำซ้ำ
+      setSeed(cur);
+    }
+    show(v);
+  };
+  // ปุ่ม "กลับไป…" ในจอ = ถอยไปจอนั้น ไม่ต่อทางเดินใหม่
+  const backTo = (v: View) => {
+    const i = trail.current.lastIndexOf(v);
+    if (i < 0) return go(v);
+    trail.current.length = i;
     show(v);
   };
   const wipe = () => {
@@ -189,10 +203,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onGoal={changeGoal}
             onCalendar={() => openCal(cur)}
             onDeep={() => go("deep")}
-            onOther={() => {
-              setCur(null);
-              openForm(null, true);
-            }}
+            onOther={() => openForm(null, true)}
             onEdit={() => openForm(cur)}
             onWipe={wipe}
           />
@@ -200,13 +211,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
           waiting
         ))}
       {view === "deep" &&
-        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => go("result")} onCalendar={() => openCal(cur)} drill={drill} onDrill={setDrill} onMonth={openMonth} /> : waiting)}
+        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => backTo("result")} onCalendar={() => openCal(cur)} drill={drill} onDrill={setDrill} onMonth={openMonth} /> : waiting)}
       {view === "cal" &&
         (engine ? (
           <CalendarScreen engine={engine} person={cur} r={reading} cal={cal} onCal={setCal} onToday={() => {
             setCal(today());
             window.scrollTo(0, 0);
-          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => go(fromDeep ? "deep" : "result")} onGoal={changeGoal} fromDeep={fromDeep} />
+          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => backTo(fromDeep ? "deep" : "result")} onGoal={changeGoal} fromDeep={fromDeep} />
         ) : (
           waiting
         ))}
