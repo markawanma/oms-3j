@@ -9,11 +9,9 @@ import { EL, GEMS } from "@/lib/gem-balance/rank";
 import { toBirth, type Person } from "@/lib/gem-balance/saved";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
+import { LuckYears, MonthGrid, PACE, SHORT_MONTH, type Drill } from "./LuckYears";
 import { BTN_GO, BTN_PLAIN, FOCUS, H1, H2, H3, SMALL, SOFT, WARN } from "../_components/ui";
 
-const SHORT_MONTH = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" ");
-const PACE = { support: "หนุน", normal: "ทรงตัว", careful: "ค่อยๆ ไป" } as const;
-const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", normal: "bg-white", careful: "bg-[#FFF1DA] text-[#6B4300]" };
 const ROWS = [["work", "การงาน"], ["money", "การเงิน"], ["love", "ความรัก"], ["express", "การพูดและไอเดีย"], ["learn", "เรียนรู้และคนช่วยเหลือ"], ["self", "เพื่อนและหุ้นส่วน"]] as const;
 
 function Bar({ label, value }: { label: string; value: number }) {
@@ -47,7 +45,7 @@ function Section({ hue, han, title, children }: { hue: keyof typeof HUE; han: st
   );
 }
 
-export default function DeepScreen(props: { engine: Engine; person: Person; r: Reading; onBack: () => void; onCalendar: () => void }) {
+export default function DeepScreen(props: { engine: Engine; person: Person; r: Reading; onBack: () => void; onCalendar: () => void; drill: Drill; onDrill: (d: Drill) => void; onMonth: (y: number, m: number) => void }) {
   const { engine, person, r } = props;
   const sex = person.input.sex;
   const [pick, setPick] = useState(0);
@@ -99,15 +97,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
       </Section>
 
       <Section hue="month" han="月" title="12 เดือนข้างหน้า">
-        <div className="grid grid-cols-4 gap-1.5">
-          {list.map((p, i) => (
-            <button key={monthName(p)} type="button" aria-pressed={i === pick} onClick={() => setPick(i)} className={`grid justify-items-center rounded-xl border border-[var(--gq-border)] py-1.5 leading-tight ${TONE[p.level]} ${i === pick ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS}`}>
-              <b className="text-sm font-semibold">{monthName(p)}</b>
-              <span className="text-lg font-semibold">{p.score}</span>
-              <span className="text-xs">{PACE[p.level]}</span>
-            </button>
-          ))}
-        </div>
+        <MonthGrid list={list} pick={pick} onPick={setPick} />
         <h3 className={H3}>{MONTHS[sel.m - 1]} {sel.y + 543}{sel.level !== "normal" ? ` · เดือน${DAY_LABEL[sel.level]}` : ""}</h3>
         <ul className="grid gap-2">{ROWS.map(([id, label]) => <Bar key={id} label={label} value={sel.topics[id]} />)}</ul>
         <p className={SMALL}>แต่ละเดือนของปฏิทินจีนเปลี่ยนราววันที่ 4–8</p>
@@ -151,17 +141,8 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
             <p className={SMALL}>เป็นความเชื่อตามตำราจีน ไม่ใช่การตรวจหรือวินิจฉัยโรค มีอาการให้พบแพทย์ และตรวจสุขภาพตามปกติ</p>
           </Section>
           <Section hue="luck" han="運" title="วัยจร 10 ปี">
-            {luck.slice(0, 8).map((p) => {
-              const on = now.getFullYear() >= p.from && now.getFullYear() <= p.to;
-              const x = engine.rate(r, p.gz);
-              const role = (EL.indexOf(EL[Math.floor(STEM_CHARS.indexOf(p.gz[0]) / 2)]) - dm + 5) % 5;
-              return (
-                <div key={p.from} className={`rounded-[14px] border p-3 ${on ? "border-2 border-[var(--gq-burgundy)]" : "border-[var(--gq-border)]"}`}>
-                  <p className="flex justify-between font-semibold"><span>พ.ศ. {p.from + 543}–{p.to + 543} <span lang="zh">{p.gz}</span></span><span>{x.score} · {PACE[x.level]}</span></p>
-                  <p className={SOFT}>{LUCK_ROLE[role]}{on ? " (ช่วงปัจจุบัน)" : ""}</p>
-                </div>
-              );
-            })}
+            <p className={SMALL}>แตะช่วง 10 ปีเพื่อดูรายปี แตะปีเพื่อดูรายเดือน แล้วแตะเดือนเพื่อเปิดปฏิทิน</p>
+            <LuckYears engine={engine} r={r} sex={sex} luck={luck.slice(0, 8)} now={now} drill={props.drill} onDrill={props.onDrill} onMonth={props.onMonth} />
             {person.input.hh === null && <p className={SMALL}>ไม่ทราบเวลาเกิด ปีเริ่มของแต่ละช่วงอาจคลาดได้</p>}
           </Section>
 

@@ -33,6 +33,8 @@ const LIST: { id: TopicId; label: string; role: number | null }[] = [
   { id: "self", label: "เพื่อนและหุ้นส่วน", role: 0 },
 ];
 
+export const TOPIC_ROLE = Object.fromEntries(LIST.map((x) => [x.id, x.role])) as Record<TopicId, number | null>;
+
 export function dailyTopics(t: Tables, r: Reading, q: Day, sex?: Sex): Topic[] {
   if (q.score === undefined) return [];
   // สัดส่วนธาตุของวัน น้ำหนักเดียวกับเสาวันใน strength()

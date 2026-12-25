@@ -249,3 +249,32 @@ describe("เพศ (ใช้กับเรื่องความรัก)"
     expect(Object.keys(sent).sort()).toEqual(["climate", "dm", "engineVersion", "goal", "hp", "level", "repeat", "src", "token"]);
   });
 });
+
+describe("ปฏิทิน + วัยจรรายปี", () => {
+  it("เปลี่ยนเรื่องในปฏิทินได้ · วัยจร → ปี → เดือน → ปฏิทิน → กลับมายังเปิดปีเดิม · สีที่ชอบ", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ดูปฏิทินของฉัน" }));
+    const goal = await screen.findByLabelText("เรื่องที่อยากเสริม");
+    await user.selectOptions(goal, "wealth");
+    expect(screen.getByText(/อยากเสริมการเงิน/)).toBeTruthy();
+    const liked = screen.getByRole("group", { name: "พลอยสีที่ชอบ" });
+    await user.click(within(liked).getAllByRole("button")[0]);
+    expect(screen.getByRole("status").textContent).toMatch(/ใส่สีนี้ได้เลย|ใส่คู่กับ/);
+
+    await user.click(screen.getByRole("button", { name: "ดูดวงเชิงลึก" }));
+    const open = (await screen.findAllByRole("button", { name: /ดูรายปี/ }))[2];
+    await user.click(open);
+    const years = screen.getAllByRole("button", { name: /^ปี \d{4}/ });
+    expect(years).toHaveLength(10);
+    await user.click(years[0]);
+    const year = Number(years[0].textContent!.match(/\d{4}/)![0]);
+    const march = screen.getByRole("button", { name: new RegExp(`^มี\\.ค\\. ${String(year).slice(2)}`) });
+    await user.click(march);
+    expect(await screen.findByRole("heading", { name: `มีนาคม ${year}` })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "กลับไปดูดวงเชิงลึก" }));
+    expect(screen.getAllByRole("button", { name: /^ปี \d{4}/ })).toHaveLength(10);
+  });
+});

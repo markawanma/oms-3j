@@ -9,6 +9,7 @@ import { loadEngine, type Engine } from "./_components/load-engine";
 import { sendResult, wasSent } from "./_components/send-result";
 import { EngineState, FOCUS } from "./_components/ui";
 import { CalendarScreen, type CalDate } from "./_screens/Calendar";
+import type { Drill } from "./_screens/LuckYears";
 import { FormScreen } from "./_screens/Form";
 import { ResultScreen } from "./_screens/Result";
 import { StartScreen } from "./_screens/Start";
@@ -38,6 +39,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const otherPerson = useRef(false); // ฟอร์มเปิดจาก "ทำของอีกคน" = ไม่ใช่การทำซ้ำ
   const sentNow = useRef(false); // สำรองเมื่อ localStorage ถูกปิด
   const hp = useRef<HTMLInputElement>(null);
+  // วัยจร → ปี → เดือน → ปฏิทิน: จำช่วง/ปีที่เปิดและตำแหน่งเลื่อนไว้ กลับมาแล้วอยู่ที่เดิม
+  const [drill, setDrill] = useState<Drill>({ from: null, year: null });
+  const [fromDeep, setFromDeep] = useState(false);
+  const returnY = useRef<number | null>(null);
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
 
@@ -56,8 +61,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   // เปลี่ยนจอ = เลื่อนขึ้นบน + ย้าย focus ไปหัวจอ (ไม่ทำตอนโหลดหน้าแรก)
   useEffect(() => {
     if (!moved.current) return;
-    window.scrollTo(0, 0);
     root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    const back = view === "deep" ? returnY.current : null;
+    if (view === "deep") returnY.current = null;
+    window.scrollTo(0, back ?? 0);
   }, [view]);
   const go = (v: View) => {
     moved.current = true;
@@ -86,6 +93,8 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     go("form");
   };
   const showResult = (p: Person) => {
+    setDrill({ from: null, year: null });
+    returnY.current = null;
     setCur(p);
     setSel(null);
     go("result");
@@ -120,6 +129,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const openCal = (p: Person | null) => {
     setCur(p);
     setCal(today());
+    setFromDeep(false);
+    go("cal");
+  };
+  const openMonth = (y: number, m: number) => {
+    returnY.current = window.scrollY;
+    setCal({ y, m, d: 1 });
+    setFromDeep(true);
     go("cal");
   };
 
@@ -166,13 +182,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
           waiting
         ))}
       {view === "deep" &&
-        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => go("result")} onCalendar={() => openCal(cur)} /> : waiting)}
+        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => go("result")} onCalendar={() => openCal(cur)} drill={drill} onDrill={setDrill} onMonth={openMonth} /> : waiting)}
       {view === "cal" &&
         (engine ? (
           <CalendarScreen engine={engine} person={cur} r={reading} cal={cal} onCal={setCal} onToday={() => {
             setCal(today());
             window.scrollTo(0, 0);
-          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => go("result")} />
+          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => go(fromDeep ? "deep" : "result")} onGoal={changeGoal} fromDeep={fromDeep} />
         ) : (
           waiting
         ))}

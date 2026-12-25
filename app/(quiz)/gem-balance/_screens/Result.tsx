@@ -7,6 +7,7 @@ import {
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
+import { PairNote } from "../_components/LikedGem";
 import { ResultCard } from "../_components/ResultCard";
 import { GEM_URI, STEM_URI } from "../_components/art";
 import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT, StatusTag } from "../_components/ui";
@@ -174,6 +175,7 @@ export function ResultScreen(props: {
             <span className={SOFT}>{gemOf(sel.id).name} · ธาตุ{TH[sel.element]}</span> <StatusTag status={sel.status} />
           </p>
           <p>{why(sel, r, goal)}</p>
+          <PairNote r={r} gem={sel} />
         </div>
         <div className="grid gap-2.5">
           <a className={BTN_GO} href={ringHref(sel.id)}>เลือกแบบแหวน{gemOf(sel.id).th}</a>

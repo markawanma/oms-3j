@@ -4,7 +4,7 @@ import type { Day, Reading } from "./engine";
 
 const TH_EL: Record<Element, string> = { wood: "ไม้", fire: "ไฟ", earth: "ดิน", metal: "ทอง", water: "น้ำ" };
 // role ของก้านฟ้าวันเทียบกับธาตุประจำตัว (0 เดียวกัน · 1 เราส่งออก · 2 เราข่ม · 3 ข่มเรา · 4 หนุนเรา) → ธาตุที่เติม (เทียบกับธาตุประจำตัว)
-const ADD = [1, 4, 0, 4, 1];
+export const ADD = [1, 4, 0, 4, 1];
 
 export function balanceDay(r: Reading, q: Day): { element: Element; gem: GemId; text: string } | null {
   if (r.useful.length || q.role === undefined) return null;

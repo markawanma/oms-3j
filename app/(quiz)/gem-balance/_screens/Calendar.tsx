@@ -1,14 +1,16 @@
 "use client";
 import { useMemo, useRef } from "react";
-import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, MONTHS, TH, when } from "@/lib/gem-balance/copy";
+import { DAY_LABEL, dayAdvice, dayLines, gemEffect, ECOL, GOAL_NAME, goalNote, GOALS, MONTHS, TH, when } from "@/lib/gem-balance/copy";
 import type { Day, Reading } from "@/lib/gem-balance/engine";
-import { GEMS, type Element, type GemId } from "@/lib/gem-balance/rank";
+import { GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
 import { COLOURS } from "@/lib/gem-balance/deep-copy";
 import { balanceDay } from "@/lib/gem-balance/balance-day";
-import { dailyTopics } from "@/lib/gem-balance/topics";
+import { dailyTopics, type TopicId } from "@/lib/gem-balance/topics";
+import { topicGem } from "@/lib/gem-balance/pairing";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
+import { LikedGem } from "../_components/LikedGem";
 import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT, STATUS_TONE, StatusTag, WARN } from "../_components/ui";
 
 export interface CalDate { y: number; m: number; d: number }
@@ -16,6 +18,9 @@ export interface CalDate { y: number; m: number; d: number }
 const WEEKDAYS = "อาทิตย์ จันทร์ อังคาร พุธ พฤหัสบดี ศุกร์ เสาร์".split(" ");
 const SHORT = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 const COL_START = ["col-start-1", "col-start-2", "col-start-3", "col-start-4", "col-start-5", "col-start-6", "col-start-7"];
+// เรื่องที่อยากเสริม → แถวคะแนนรายเรื่องที่ยกขึ้นบนสุด
+const GOAL_TOPIC: Partial<Record<Goal, TopicId>> = { wealth: "money", career: "work", love: "love", expression: "express", learning: "learn" };
+const gemTh = (id: GemId) => GEMS.find((g) => g.id === id)!.th;
 const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", careful: "bg-[#FFF1DA] text-[#6B4300]", normal: "bg-white" };
 const BAR = { support: "bg-[#1F5132]", careful: "bg-[#6B4300]", normal: "bg-[#5C4D49]" };
 const BADGE = { support: [STATUS_TONE.suitable, "วันหนุน"], careful: [STATUS_TONE.caution, "วันชง"], normal: [STATUS_TONE.not_recommended, "วันปกติ"] } as const;
@@ -48,6 +53,8 @@ export function CalendarScreen(props: {
   onFull: () => void;
   onDeep: () => void;
   onBack: () => void;
+  onGoal: (g: Goal) => void;
+  fromDeep?: boolean;
 }) {
   const { engine, person, r, cal } = props;
   const { y, m } = cal;
@@ -71,6 +78,9 @@ export function CalendarScreen(props: {
 
   const advice = r ? dayAdvice(q) : null;
   const topics = r ? dailyTopics(engine, r, q, person?.input.sex) : [];
+  const mine = person ? GOAL_TOPIC[person.goal] : undefined;
+  const rows = [...topics].sort((a, b) => Number(b.id === mine) - Number(a.id === mine));
+  const hot = new Set([...topics].sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.id));
   const effect = r && natalGem ? gemEffect(r, person?.goal ?? "balance", natalGem.element, q.level) : null;
 
   return (
@@ -95,6 +105,17 @@ export function CalendarScreen(props: {
           </span>
         </button>
         {!r && <button type="button" className={BTN_GO} onClick={props.onFull}>เริ่มแบบเต็ม</button>}
+        {r && person && (
+          <div className="grid gap-1 rounded-2xl border border-[var(--gq-border)] p-3">
+            <label className="grid gap-1 font-semibold">
+              เรื่องที่อยากเสริม
+              <select value={person.goal} onChange={(e) => props.onGoal(e.target.value as Goal)} className={`min-h-11 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-3 font-medium ${FOCUS}`}>
+                {GOALS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+              </select>
+            </label>
+            <p className={SMALL}>{goalNote(r, person.goal)}</p>
+          </div>
+        )}
         <div className="grid grid-cols-[52px_minmax(0,1fr)_52px] items-center text-center">
           <button type="button" className={`${BTN_PLAIN} !px-0 text-2xl`} aria-label="เดือนก่อน" disabled={y <= 1950 && m === 1} onClick={() => step(-1)}>‹</button>
           <h2 aria-live="polite" className={H2}>{MONTHS[m - 1]} {y + 543}</h2>
@@ -157,16 +178,30 @@ export function CalendarScreen(props: {
         {topics.length > 0 && (
           <div className="grid gap-2.5 rounded-[14px] border border-[var(--gq-border)] p-3.5">
             <h3 className="font-semibold">แยกรายเรื่อง</h3>
-            <ul className="grid gap-2.5">
-              {topics.map((x) => (
-                <li key={x.id} className="grid gap-0.5">
-                  <span className="flex justify-between font-semibold"><span>{x.label}</span><span>{x.score}%</span></span>
-                  <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-[var(--gq-divider)]">
-                    <span className="block h-full rounded-full bg-[var(--gq-burgundy)]" style={{ width: `${x.score}%` }} />
-                  </span>
-                  <span className={SMALL}>{x.why}</span>
-                </li>
-              ))}
+            <p className={SMALL}>วันหนึ่งใส่ได้หลายสี เลือก 1–3 เรื่องที่วันนี้ต้องใช้ ไม่ต้องใส่ครบ</p>
+            <ul className="grid gap-3">
+              {rows.map((x) => {
+                const { gem: stone, extra } = topicGem(r!, x.id, person?.input.sex);
+                return (
+                  <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-2">
+                    <span className="grid gap-0.5">
+                      <span className="flex justify-between gap-2 font-semibold">
+                        <span>{x.label}{hot.has(x.id) && <span className="ml-1.5 rounded-full bg-[#E4F1E8] px-2 py-0.5 text-xs text-[#1F5132]">เด่นวันนี้</span>}</span>
+                        <span>{x.score}%</span>
+                      </span>
+                      <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-[var(--gq-divider)]">
+                        <span className="block h-full rounded-full bg-[var(--gq-burgundy)]" style={{ width: `${x.score}%` }} />
+                      </span>
+                    </span>
+                    <span className="grid justify-items-center text-center text-xs leading-tight">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={GEM_URI[stone.id]} alt="" data-topic-gem={stone.id} className="size-9" />
+                      {gemTh(stone.id)}
+                    </span>
+                    <span className={`${SMALL} col-span-2`}>{x.why}{extra ? ` · สีตรงเรื่องคือ${gemTh(extra.id)} ใส่คู่กันได้` : ""}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
@@ -218,6 +253,8 @@ export function CalendarScreen(props: {
         )}
       </section>
 
+      {r && <LikedGem r={r} />}
+
       {r && (
         <>
           <section className="grid grid-cols-2 gap-3">
@@ -230,7 +267,7 @@ export function CalendarScreen(props: {
       <div className="grid gap-2.5">
         <button type="button" className={BTN_PLAIN} onClick={props.onToday}>วันนี้</button>
         {r && <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>}
-        {r && <button type="button" className={BTN_PLAIN} onClick={props.onBack}>กลับไปผลดวง</button>}
+        {r && <button type="button" className={BTN_PLAIN} onClick={props.onBack}>{props.fromDeep ? "กลับไปดูดวงเชิงลึก" : "กลับไปผลดวง"}</button>}
       </div>
       <p className={SMALL}>พลังรายวันเป็นเรื่องชั่วคราว ไม่เปลี่ยนธาตุประจำตัวหรือผลดวงของคุณ คะแนน วันหนุน วันชง และพลอยประจำวันเป็นกติกาของ GEM BALANCE ไม่ใช่ฤกษ์ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
     </div>
