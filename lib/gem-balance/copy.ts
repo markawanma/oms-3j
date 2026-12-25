@@ -7,6 +7,8 @@ import type { Input } from "./saved";
 export const TH: Record<Element, string> = { wood: "ไม้", fire: "ไฟ", earth: "ดิน", metal: "ทอง", water: "น้ำ" };
 export const EN: Record<Element, string> = { wood: "Wood", fire: "Fire", earth: "Earth", metal: "Metal", water: "Water" };
 export const HAN: Record<Element, string> = { wood: "木", fire: "火", earth: "土", metal: "金", water: "水" };
+/** สีตัวอักษรของธาตุ เข้มกว่า ECOL เพื่อให้อ่านบนพื้นขาวได้ (>= 4.5:1) */
+export const INK: Record<Element, string> = { wood: "#3F6B1C", fire: "#A82F1A", earth: "#7A5608", metal: "#52626B", water: "#1D5E8C" };
 export const ECOL: Record<Element, string> = { wood: "#5E8C31", fire: "#C23B22", earth: "#B98312", metal: "#8B98A0", water: "#2C78B0" };
 export const GEM_COLOR: Record<GemId, string> = { peridot: "#8DB62F", garnet: "#A3162B", amethyst: "#8A55BF", citrine: "#E8A91E", white_topaz: "#DDE7EC", blue_topaz: "#3E9BD6" };
 export const MONTHS = "มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม".split(" ");

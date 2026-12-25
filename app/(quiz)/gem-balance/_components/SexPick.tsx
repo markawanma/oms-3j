@@ -10,7 +10,7 @@ export function SexPick({ value, onPick }: { value?: Sex; onPick: (s: Sex) => vo
       <legend className="mb-1.5 font-semibold">เพศ</legend>
       <div className="grid grid-cols-2 gap-2">
         {OPTIONS.map(([k, t]) => (
-          <label key={k} className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-3 has-[:checked]:border-[var(--gq-burgundy)]">
+          <label key={k} className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-[#8F857B] cursor-pointer bg-white px-3 has-[:checked]:border-[var(--gq-burgundy)]">
             <input type="radio" name="sex" className={`h-[18px] w-[18px] flex-none accent-[#A2191D] ${FOCUS}`} checked={value === k} onChange={() => onPick(k)} />
             {t}
           </label>

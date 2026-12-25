@@ -7,8 +7,9 @@ import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import { loadPerson, storePerson, toBirth, wipePerson, type Person } from "@/lib/gem-balance/saved";
 import { loadEngine, type Engine } from "./_components/load-engine";
 import { sendResult, wasSent } from "./_components/send-result";
-import { EngineState, FOCUS } from "./_components/ui";
+import { EngineState, FOCUS, TAP } from "./_components/ui";
 import { CalendarScreen, type CalDate } from "./_screens/Calendar";
+import type { Drill } from "./_screens/LuckYears";
 import { FormScreen } from "./_screens/Form";
 import { ResultScreen } from "./_screens/Result";
 import { StartScreen } from "./_screens/Start";
@@ -38,6 +39,11 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const otherPerson = useRef(false); // ฟอร์มเปิดจาก "ทำของอีกคน" = ไม่ใช่การทำซ้ำ
   const sentNow = useRef(false); // สำรองเมื่อ localStorage ถูกปิด
   const hp = useRef<HTMLInputElement>(null);
+  // วัยจร → ปี → เดือน → ปฏิทิน: จำช่วง/ปีที่เปิดและตำแหน่งเลื่อนไว้ กลับมาแล้วอยู่ที่เดิม
+  const [drill, setDrill] = useState<Drill>({ from: null, year: null });
+  const [fromDeep, setFromDeep] = useState(false);
+  const returnY = useRef<number | null>(null);
+  const trail = useRef<View[]>([]); // จอที่ผ่านมา ใช้กับปุ่มย้อนกลับ
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
 
@@ -56,12 +62,23 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   // เปลี่ยนจอ = เลื่อนขึ้นบน + ย้าย focus ไปหัวจอ (ไม่ทำตอนโหลดหน้าแรก)
   useEffect(() => {
     if (!moved.current) return;
-    window.scrollTo(0, 0);
     root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+    const back = view === "deep" ? returnY.current : null;
+    if (view === "deep") returnY.current = null;
+    window.scrollTo(0, back ?? 0);
   }, [view]);
-  const go = (v: View) => {
+  const show = (v: View) => {
     moved.current = true;
+    if (v === "start") {
+      returnY.current = null;
+      setDrill({ from: null, year: null });
+    }
     setView(v);
+  };
+  const go = (v: View) => {
+    if (v === "start") trail.current = [];
+    else if (v !== view) trail.current.push(view);
+    show(v);
   };
 
   const reading = useMemo(() => (engine && cur ? engine.read(toBirth(cur.input), cur.goal) : null), [engine, cur]);
@@ -86,6 +103,8 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     go("form");
   };
   const showResult = (p: Person) => {
+    setDrill({ from: null, year: null });
+    returnY.current = null;
     setCur(p);
     setSel(null);
     go("result");
@@ -110,6 +129,23 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setCur(next);
     setSel(null);
   };
+  const back = () => {
+    const v = trail.current.pop() ?? "start";
+    // จอผลดวง/เชิงลึกต้องมีข้อมูลเกิด ถ้าถูกล้างไปแล้วให้กลับหน้าแรก
+    if (!cur && (v === "result" || v === "deep")) return go("start");
+    if (v === "form") {
+      otherPerson.current = false; // ฟอร์มนี้คือการแก้ผลที่เพิ่งดู = ทำซ้ำ
+      setSeed(cur);
+    }
+    show(v);
+  };
+  // ปุ่ม "กลับไป…" ในจอ = ถอยไปจอนั้น ไม่ต่อทางเดินใหม่
+  const backTo = (v: View) => {
+    const i = trail.current.lastIndexOf(v);
+    if (i < 0) return go(v);
+    trail.current.length = i;
+    show(v);
+  };
   const wipe = () => {
     wipePerson();
     setSaved(null);
@@ -120,6 +156,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const openCal = (p: Person | null) => {
     setCur(p);
     setCal(today());
+    setFromDeep(false);
+    go("cal");
+  };
+  const openMonth = (y: number, m: number) => {
+    returnY.current = window.scrollY;
+    setCal({ y, m, d: 1 });
+    setFromDeep(true);
     go("cal");
   };
 
@@ -129,10 +172,15 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     <div ref={root} className="flex min-w-0 flex-col text-base leading-relaxed">
       {/* honeypot: คนมองไม่เห็น bot ที่กรอกทุกช่องถูก server ทิ้งเงียบ */}
       <input ref={hp} name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-      <header className="flex items-center gap-3 border-b border-[var(--gq-divider)] px-4 py-2 text-sm">
+      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white border-b border-[var(--gq-divider)] px-4 py-2 text-sm">
+        {view !== "start" && (
+          <button type="button" className={`min-h-11 rounded-xl border-[1.5px] px-3 font-semibold ${TAP} ${FOCUS}`} onClick={back}>
+            ‹ ย้อนกลับ
+          </button>
+        )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/3j-logo.png" alt="3J Jewelry" className="h-10 w-auto" />
-        <span>GEM BALANCE</span>
+        <span className={view === "start" ? "" : "sr-only"}>GEM BALANCE</span>
         {view !== "start" && (
           <button type="button" className={`ml-auto min-h-11 px-2 font-semibold text-[var(--gq-burgundy)] ${FOCUS}`} onClick={() => go("start")}>
             หน้าแรก
@@ -155,10 +203,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onGoal={changeGoal}
             onCalendar={() => openCal(cur)}
             onDeep={() => go("deep")}
-            onOther={() => {
-              setCur(null);
-              openForm(null, true);
-            }}
+            onOther={() => openForm(null, true)}
             onEdit={() => openForm(cur)}
             onWipe={wipe}
           />
@@ -166,13 +211,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
           waiting
         ))}
       {view === "deep" &&
-        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => go("result")} onCalendar={() => openCal(cur)} /> : waiting)}
+        (engine && cur && reading ? <DeepScreen engine={engine} person={cur} r={reading} onBack={() => backTo("result")} onCalendar={() => openCal(cur)} drill={drill} onDrill={setDrill} onMonth={openMonth} /> : waiting)}
       {view === "cal" &&
         (engine ? (
           <CalendarScreen engine={engine} person={cur} r={reading} cal={cal} onCal={setCal} onToday={() => {
             setCal(today());
             window.scrollTo(0, 0);
-          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => go("result")} />
+          }} onFull={() => openForm(null)} onDeep={() => go("deep")} onBack={() => backTo(fromDeep ? "deep" : "result")} onGoal={changeGoal} fromDeep={fromDeep} />
         ) : (
           waiting
         ))}

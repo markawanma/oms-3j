@@ -62,6 +62,7 @@ describe("GemBalanceClient", () => {
     render(<GemBalanceClient />);
     await fill(user, { noConsent: true });
     expect(screen.getByRole("alert").textContent).toBe("กรุณากดยินยอมให้ใช้ข้อมูลเพื่อคำนวณผล");
+    expect(document.activeElement).toBe(screen.getByLabelText(/ฉันยินยอม/)); // โฟกัสไปที่ช่องที่ผิด
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
   });
 
@@ -247,5 +248,108 @@ describe("เพศ (ใช้กับเรื่องความรัก)"
     const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(sent.goal).toBe("love");
     expect(Object.keys(sent).sort()).toEqual(["climate", "dm", "engineVersion", "goal", "hp", "level", "repeat", "src", "token"]);
+  });
+});
+
+describe("ปฏิทิน + วัยจรรายปี", () => {
+  it("เปลี่ยนเรื่องในปฏิทินได้ · วัยจร → ปี → เดือน → ปฏิทิน → กลับมายังเปิดปีเดิม · สีที่ชอบ", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ดูปฏิทินของฉัน" }));
+    const goal = await screen.findByLabelText("เรื่องที่อยากเสริม");
+    await user.selectOptions(goal, "wealth");
+    expect(screen.getByText(/อยากเสริมการเงิน/)).toBeTruthy();
+    // พลอยหลักของวันต้องอยู่เหนือพลอยรายเรื่อง (เคยถูกดันลงล่างจนเหมือนหาย)
+    const main = screen.getByText("พลอยหลักของวัน"), extra = screen.getByRole("heading", { name: "พลอยเสริมแยกรายเรื่อง" });
+    expect(main.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const liked = screen.getByRole("group", { name: "พลอยสีที่ชอบ" });
+    await user.click(within(liked).getAllByRole("button")[0]);
+    expect(screen.getByRole("status").textContent).toMatch(/ใส่สีนี้ได้เลย|ใส่คู่กับ/);
+
+    await user.click(screen.getByRole("button", { name: "ดูดวงเชิงลึก" }));
+    const open = (await screen.findAllByRole("button", { name: /ดูรายปี/ }))[2];
+    await user.click(open);
+    const years = screen.getAllByRole("button", { name: /^ปี \d{4}/ });
+    expect(years).toHaveLength(10);
+    await user.click(years[0]);
+    const year = Number(years[0].textContent!.match(/\d{4}/)![0]);
+    const march = screen.getByRole("button", { name: new RegExp(`^มี\\.ค\\. ${String(year).slice(2)}`) });
+    await user.click(march);
+    expect(await screen.findByRole("heading", { name: `มีนาคม ${year}` })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "กลับไปดูดวงเชิงลึก" }));
+    expect(screen.getAllByRole("button", { name: /^ปี \d{4}/ })).toHaveLength(10);
+  });
+});
+
+describe("ปุ่มย้อนกลับ", () => {
+  it("ย้อนทีละจอตามทางที่มา", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    expect(screen.queryByRole("button", { name: /ย้อนกลับ/ })).toBeNull();
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ไปปฏิทิน" }));
+    await user.click(await screen.findByRole("button", { name: "ดูดวงเชิงลึก" }));
+    await screen.findByRole("heading", { name: "วัยจร 10 ปี" });
+    const back = () => user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+    await back();
+    expect(screen.getByRole("heading", { name: "ปฏิทินของคุณ" })).toBeTruthy();
+    await back();
+    expect(screen.getByText("สี่เสาของคุณ")).toBeTruthy();
+    await back();
+    expect(screen.getByRole("heading", { name: "ข้อมูลเกิดของคุณ" })).toBeTruthy();
+    await back();
+    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+  });
+});
+
+describe("ย้อนกลับ: เคสจาก QA/review", () => {
+  const back = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+
+  it('ปุ่ม "กลับไปผลดวง" แล้วกดย้อนกลับ ไม่เด้งกลับไปจอเดิม', async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ไปดวงเชิงลึก" }));
+    await user.click(await screen.findByRole("button", { name: "กลับไปผลดวง" }));
+    await back(user);
+    expect(screen.getByRole("heading", { name: "ข้อมูลเกิดของคุณ" })).toBeTruthy();
+  });
+
+  it('"ทำของอีกคน" แล้วย้อนกลับ ผลเดิมยังอยู่', async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await back(user);
+    expect(screen.getByText("สี่เสาของคุณ")).toBeTruthy();
+  });
+
+  it("อีกคน → ย้อนมาฟอร์มแล้วส่งใหม่ = นับเป็นทำซ้ำ", async () => {
+    const user = userEvent.setup();
+    const f = vi.fn().mockResolvedValue({ status: 204 });
+    vi.stubGlobal("fetch", f);
+    render(<GemBalanceClient token="t" />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    const again = async () => {
+      await user.click(screen.getByLabelText(/ฉันยินยอม/));
+      await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+      await screen.findByText("สี่เสาของคุณ");
+    };
+    await user.click(screen.getByRole("radio", { name: "ผู้หญิง" }));
+    for (const [label, v] of [["วันที่", "3"], ["เดือน", "2"], ["ปี พ.ศ.", "1984"], ["จังหวัดที่เกิด", "เชียงใหม่"]]) await user.selectOptions(screen.getByLabelText(label), v);
+    await user.click(screen.getByLabelText("ไม่ทราบเวลาเกิด"));
+    await again();
+    await back(user);
+    await again();
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(3));
+    expect(f.mock.calls.map((c) => JSON.parse(c[1].body as string).repeat)).toEqual([false, false, true]);
+    vi.unstubAllGlobals();
   });
 });
