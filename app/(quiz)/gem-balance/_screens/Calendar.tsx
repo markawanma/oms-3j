@@ -218,7 +218,7 @@ export function CalendarScreen(props: {
                   <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-2">
                     <span className="grid gap-0.5">
                       <span className="flex justify-between gap-2 font-semibold">
-                        <span>{x.label}{hot.has(x.id) && <span className="ml-1.5 rounded-full bg-[#E4F1E8] px-2 py-0.5 text-xs text-[#1F5132]">เด่นวันนี้</span>}</span>
+                        <span>{x.label}{hot.has(x.id) && <span className="ml-1.5 rounded-full bg-[#E4F1E8] px-2 py-0.5 text-xs text-[#1F5132]">สูงสุดวันนี้</span>}</span>
                         <span>{x.score}%</span>
                       </span>
                       <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-[var(--gq-divider)]">
