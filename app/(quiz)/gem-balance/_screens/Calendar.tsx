@@ -175,9 +175,41 @@ export function CalendarScreen(props: {
             <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนดูจากธาตุที่ดวงมีน้อย การชง และการสมพงษ์"}</span>
           </div>
         )}
+        {!r && (
+          <div className="flex items-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
+            <div>
+              <span className={SOFT}>พลอยตามธาตุของวัน</span>
+              <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
+              <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span>
+              <span className={`${SMALL} block`}>ยังไม่ได้เทียบกับดวงของคุณ</span>
+            </div>
+          </div>
+        )}
+        {natalGem && (
+          <>
+            <div className="flex items-center gap-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
+              <div>
+                <span className={SOFT}>พลอยหลักของวัน</span>
+                <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
+                <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span> <StatusTag status={natalGem.status} />
+              </div>
+            </div>
+            <p className={SOFT}><Colored text={balance ? balance.text : q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`} /></p>
+            {effect && (
+              <dl className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
+                <div><dt className="inline font-semibold">เสริม: </dt><dd className="inline">เรื่อง{effect.boost}</dd></div>
+                <div><dt className="inline font-semibold">ปรับสมดุล: </dt><dd className="inline"><Colored text={balance ? `เติมธาตุ${TH[balance.element]} ด้วยพลอย${gem.th} หรือใส่สี${COLOURS[balance.element]}` : effect.fix} /></dd></div>
+              </dl>
+            )}
+          </>
+        )}
         {topics.length > 0 && (
           <div className="grid gap-2.5 rounded-[14px] border border-[var(--gq-border)] p-3.5">
-            <h3 className="font-semibold">แยกรายเรื่อง</h3>
+            <h3 className="font-semibold">พลอยเสริมแยกรายเรื่อง</h3>
             <p className={SMALL}>วันหนึ่งใส่ได้หลายสี เลือก 1–3 เรื่องที่วันนี้ต้องใช้ ไม่ต้องใส่ครบ</p>
             <ul className="grid gap-3">
               {rows.map((x) => {
@@ -219,38 +251,6 @@ export function CalendarScreen(props: {
         )}
         <p className={SOFT}>วัน <span lang="zh">{q.day}</span> · เดือน <span lang="zh">{q.month}</span> · ปี <span lang="zh">{q.year}</span> · จันทรคติจีน วันที่ {q.lunarDay} เดือน {q.lunarMonth}{q.leap ? " (เดือนอธิกมาส)" : ""}</p>
         {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}><Colored text={l} /></li>)}</ul>}
-        {!r && (
-          <div className="flex items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
-            <div>
-              <span className={SOFT}>พลอยตามธาตุของวัน</span>
-              <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
-              <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span>
-              <span className={`${SMALL} block`}>ยังไม่ได้เทียบกับดวงของคุณ</span>
-            </div>
-          </div>
-        )}
-        {natalGem && (
-          <>
-            <div className="flex items-center gap-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
-              <div>
-                <span className={SOFT}>พลอยของวันนี้</span>
-                <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
-                <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span> <StatusTag status={natalGem.status} />
-              </div>
-            </div>
-            <p className={SOFT}><Colored text={balance ? balance.text : q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`} /></p>
-            {effect && (
-              <dl className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
-                <div><dt className="inline font-semibold">เสริม: </dt><dd className="inline">เรื่อง{effect.boost}</dd></div>
-                <div><dt className="inline font-semibold">ปรับสมดุล: </dt><dd className="inline"><Colored text={balance ? `เติมธาตุ${TH[balance.element]} ด้วยพลอย${gem.th} หรือใส่สี${COLOURS[balance.element]}` : effect.fix} /></dd></div>
-              </dl>
-            )}
-          </>
-        )}
       </section>
 
       {r && <LikedGem r={r} />}

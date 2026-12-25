@@ -260,6 +260,9 @@ describe("ปฏิทิน + วัยจรรายปี", () => {
     const goal = await screen.findByLabelText("เรื่องที่อยากเสริม");
     await user.selectOptions(goal, "wealth");
     expect(screen.getByText(/อยากเสริมการเงิน/)).toBeTruthy();
+    // พลอยหลักของวันต้องอยู่เหนือพลอยรายเรื่อง (เคยถูกดันลงล่างจนเหมือนหาย)
+    const main = screen.getByText("พลอยหลักของวัน"), extra = screen.getByRole("heading", { name: "พลอยเสริมแยกรายเรื่อง" });
+    expect(main.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const liked = screen.getByRole("group", { name: "พลอยสีที่ชอบ" });
     await user.click(within(liked).getAllByRole("button")[0]);
     expect(screen.getByRole("status").textContent).toMatch(/ใส่สีนี้ได้เลย|ใส่คู่กับ/);
