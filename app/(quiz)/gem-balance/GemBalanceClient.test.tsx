@@ -372,3 +372,23 @@ describe("ปุ่มย้อนกลับของเบราว์เซ�
     await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
   });
 });
+
+describe("ไปหน้าแหวนแล้วย้อนกลับ", () => {
+  it("กลับมาเห็นผลดวงเดิม · เปิดเข้ามาใหม่เริ่มหน้าแรก", async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    const first = render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    const link = screen.getByRole("link", { name: /^เลือกแบบแหวน/ });
+    link.addEventListener("click", (e) => e.preventDefault()); // jsdom ไม่เปลี่ยนหน้า
+    await user.click(link);
+    first.unmount();
+    const second = render(<GemBalanceClient />);
+    expect(await screen.findByText("สี่เสาของคุณ")).toBeTruthy();
+    second.unmount();
+    window.history.replaceState(null, "");
+    render(<GemBalanceClient />);
+    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+  });
+});

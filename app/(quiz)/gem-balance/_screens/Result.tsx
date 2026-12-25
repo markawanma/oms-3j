@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRef } from "react";
 import {
   ANIMALS, BRANCH_CHARS, confidenceNotes, CONFIDENCE, ECOL, INK, elementAdvice, EN, goalNote, GOALS, HAN, LEVEL, ringHref,
@@ -131,6 +132,7 @@ export function ResultScreen(props: {
   onOther: () => void;
   onEdit: () => void;
   onWipe: () => void;
+  onRing: () => void;
 }) {
   const { r, person } = props;
   const { goal, input } = person;
@@ -184,7 +186,8 @@ export function ResultScreen(props: {
           <PairNote r={r} gem={sel} />
         </div>
         <div className="grid gap-2.5">
-          <a className={BTN_GO} href={ringHref(sel.id)}>เลือกแบบแหวน{gemOf(sel.id).th}</a>
+          {/* Link: เปลี่ยนหน้าโดยไม่โหลดใหม่ ย้อนกลับมาจึงยังเห็นผลดวง · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}
+          <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={props.onRing}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
           <button type="button" className={BTN_PLAIN} onClick={() => cardBox.current?.scrollIntoView({ block: "start" })}>บันทึกผลเป็นรูป</button>
         </div>
         <p className={SMALL}>การจับคู่พลอยกับธาตุเป็นสัญลักษณ์ของ GEM BALANCE ไม่ใช่มาตรฐานปาจื้อ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
