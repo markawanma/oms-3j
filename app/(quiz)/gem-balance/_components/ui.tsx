@@ -2,7 +2,7 @@
 import { STATUS } from "@/lib/gem-balance/copy";
 import type { Status } from "@/lib/gem-balance/rank";
 
-export const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#C8A777]";
+export const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#8A6A3A]";
 const BTN = `inline-flex min-h-[52px] items-center justify-center rounded-[14px] border-[1.5px] px-5 py-2 text-center font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`;
 export const BTN_GO = `${BTN} border-[var(--gq-burgundy)] bg-[var(--gq-burgundy)] text-white hover:bg-[var(--gq-burgundy-dark)]`;
 export const BTN_PLAIN = `${BTN} border-[var(--gq-border)] bg-white hover:bg-[var(--gq-burgundy-soft)]`;

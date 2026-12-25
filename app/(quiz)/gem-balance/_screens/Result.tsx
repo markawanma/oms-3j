@@ -145,6 +145,10 @@ export function ResultScreen(props: {
 
   return (
     <div className="grid gap-5 p-4 pb-10">
+      <nav aria-label="ทางลัด" className="grid grid-cols-2 gap-2">
+        <button type="button" className={`${BTN_PLAIN} !min-h-11 !px-2`} onClick={props.onCalendar}>ไปปฏิทิน</button>
+        <button type="button" className={`${BTN_PLAIN} !min-h-11 !px-2`} onClick={props.onDeep}>ไปดวงเชิงลึก</button>
+      </nav>
       <section className={CARD_MAIN}>
         <p className={SOFT}>เกิด {when(input)}</p>
         <h1 tabIndex={-1} className={H1}>อยากเสริมเรื่องอะไร</h1>
@@ -152,7 +156,7 @@ export function ResultScreen(props: {
           {GOALS.map(([k, t]) => (
             <label key={k} className="cursor-pointer">
               <input type="radio" name="goal2" className="peer sr-only" checked={k === goal} onChange={() => props.onGoal(k)} />
-              <span className="grid min-h-11 place-items-center rounded-full border-[1.5px] border-[var(--gq-border)] px-4 py-1.5 font-medium peer-checked:border-[var(--gq-burgundy)] peer-checked:bg-[var(--gq-burgundy)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#C8A777]">{t}</span>
+              <span className="grid min-h-11 place-items-center rounded-full border-[1.5px] border-[var(--gq-border)] px-4 py-1.5 font-medium peer-checked:border-[var(--gq-burgundy)] peer-checked:bg-[var(--gq-burgundy)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#8A6A3A]">{t}</span>
             </label>
           ))}
         </div>

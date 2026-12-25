@@ -62,6 +62,7 @@ describe("GemBalanceClient", () => {
     render(<GemBalanceClient />);
     await fill(user, { noConsent: true });
     expect(screen.getByRole("alert").textContent).toBe("กรุณากดยินยอมให้ใช้ข้อมูลเพื่อคำนวณผล");
+    expect(document.activeElement).toBe(screen.getByLabelText(/ฉันยินยอม/)); // โฟกัสไปที่ช่องที่ผิด
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
   });
 

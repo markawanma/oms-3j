@@ -81,6 +81,11 @@ export function CalendarScreen(props: {
   const mine = person ? GOAL_TOPIC[person.goal] : undefined;
   const rows = [...topics].sort((a, b) => Number(b.id === mine) - Number(a.id === mine));
   const hot = new Set([...topics].sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.id));
+  const pairs = new Map<GemId, string[]>();
+  for (const t of r ? rows : []) {
+    const { extra } = topicGem(r!, t.id, person?.input.sex);
+    if (extra) pairs.set(extra.id, [...(pairs.get(extra.id) ?? []), t.label]);
+  }
   const effect = r && natalGem ? gemEffect(r, person?.goal ?? "balance", natalGem.element, q.level) : null;
 
   return (
@@ -94,28 +99,16 @@ export function CalendarScreen(props: {
             props.onToday();
             detail.current?.scrollIntoView?.({ block: "nearest" });
           }}
-          className={`flex items-center gap-3 rounded-2xl border-2 border-[var(--gq-burgundy)] bg-[var(--gq-ivory)] p-3 text-left ${FOCUS}`}
+          className={`flex items-center gap-3 rounded-2xl border-2 border-[var(--gq-burgundy)] bg-[var(--gq-ivory)] px-3 py-2 text-left ${FOCUS}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={GEM_URI[todayGem.id]} alt="" className="size-16 flex-none" />
+          <img src={GEM_URI[todayGem.id]} alt="" className="size-10 flex-none" />
           <span className="grid min-w-0">
             <span className={SOFT}>พลอยวันนี้ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
-            <b className="font-quiz-serif text-2xl font-semibold">{todayGem.th}</b>
-            <span className={SMALL}>{r ? "เลือกจากพลอยที่เข้ากับดวงของคุณ" : `ตามธาตุ${TH[todayGem.element]}ของวัน`} · แตะเพื่อดูรายละเอียด</span>
+            <b className="font-quiz-serif text-lg font-semibold leading-tight">{todayGem.th}</b>
           </span>
         </button>
         {!r && <button type="button" className={BTN_GO} onClick={props.onFull}>เริ่มแบบเต็ม</button>}
-        {r && person && (
-          <div className="grid gap-1 rounded-2xl border border-[var(--gq-border)] p-3">
-            <label className="grid gap-1 font-semibold">
-              เรื่องที่อยากเสริม
-              <select value={person.goal} onChange={(e) => props.onGoal(e.target.value as Goal)} className={`min-h-11 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-3 font-medium ${FOCUS}`}>
-                {GOALS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-              </select>
-            </label>
-            <p className={SMALL}>{goalNote(r, person.goal)}</p>
-          </div>
-        )}
         <div className="grid grid-cols-[52px_minmax(0,1fr)_52px] items-center text-center">
           <button type="button" className={`${BTN_PLAIN} !px-0 text-2xl`} aria-label="เดือนก่อน" disabled={y <= 1950 && m === 1} onClick={() => step(-1)}>‹</button>
           <h2 aria-live="polite" className={H2}>{MONTHS[m - 1]} {y + 543}</h2>
@@ -175,6 +168,15 @@ export function CalendarScreen(props: {
             <span className={`${SMALL} font-normal`}>{r.useful.length ? "คิดจากธาตุของวันที่หนุนดวงคุณ การชง และการสมพงษ์" : "ดวงคุณสมดุลอยู่แล้ว คะแนนดูจากธาตุที่ดวงมีน้อย การชง และการสมพงษ์"}</span>
           </div>
         )}
+        {r && person && (
+          <div className="grid gap-1 rounded-2xl border border-[var(--gq-border)] p-3">
+            <label htmlFor="gb-cal-goal" className="font-semibold">เรื่องที่อยากเสริม</label>
+            <select id="gb-cal-goal" value={person.goal} onChange={(e) => props.onGoal(e.target.value as Goal)} className={`min-h-11 rounded-xl border-[1.5px] border-[var(--gq-border)] bg-white px-3 font-medium ${FOCUS}`}>
+              {GOALS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+            </select>
+            <p className={SMALL}>{goalNote(r, person.goal)}</p>
+          </div>
+        )}
         {!r && (
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -213,7 +215,7 @@ export function CalendarScreen(props: {
             <p className={SMALL}>วันหนึ่งใส่ได้หลายสี เลือก 1–3 เรื่องที่วันนี้ต้องใช้ ไม่ต้องใส่ครบ</p>
             <ul className="grid gap-3">
               {rows.map((x) => {
-                const { gem: stone, extra } = topicGem(r!, x.id, person?.input.sex);
+                const { gem: stone } = topicGem(r!, x.id, person?.input.sex);
                 return (
                   <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-2">
                     <span className="grid gap-0.5">
@@ -230,11 +232,14 @@ export function CalendarScreen(props: {
                       <img src={GEM_URI[stone.id]} alt="" data-topic-gem={stone.id} className="size-9" />
                       {gemTh(stone.id)}
                     </span>
-                    <span className={`${SMALL} col-span-2`}>{x.why}{extra ? ` · สีตรงเรื่องคือ${gemTh(extra.id)} ใส่คู่กันได้` : ""}</span>
+                    <span className={`${SMALL} col-span-2`}>{x.why}</span>
                   </li>
                 );
               })}
             </ul>
+            {pairs.size > 0 && (
+              <p className={SMALL}>อยากใส่สีตรงเรื่อง ใส่คู่กับพลอยในแถวได้: {[...pairs].map(([id, labels]) => `${gemTh(id)} (${labels.join(" ")})`).join(" · ")}</p>
+            )}
           </div>
         )}
         {advice && (
