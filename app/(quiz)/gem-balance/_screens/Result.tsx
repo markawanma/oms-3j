@@ -187,7 +187,7 @@ export function ResultScreen(props: {
         </div>
         <div className="grid gap-2.5">
           {/* Link: เปลี่ยนหน้าโดยไม่โหลดใหม่ ย้อนกลับมาจึงยังเห็นผลดวง · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}
-          <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={props.onRing}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
+          <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) props.onRing(); }}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
           <button type="button" className={BTN_PLAIN} onClick={() => cardBox.current?.scrollIntoView({ block: "start" })}>บันทึกผลเป็นรูป</button>
         </div>
         <p className={SMALL}>การจับคู่พลอยกับธาตุเป็นสัญลักษณ์ของ GEM BALANCE ไม่ใช่มาตรฐานปาจื้อ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>

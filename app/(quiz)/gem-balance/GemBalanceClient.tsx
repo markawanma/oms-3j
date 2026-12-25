@@ -56,6 +56,8 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const stack = useRef<View[]>(from?.stack ?? ["start"]);
   const at = useRef(from?.at ?? 0);
   const onPop = useRef<(e: PopStateEvent) => void>(() => {});
+  // ค่าตั้งต้นของฟอร์มแยกตาม entry ในประวัติ — ฟอร์ม "อีกคน" ต้องไม่ถูกเติมข้อมูลคนก่อน
+  const forms = useRef<Record<number, { seed: Person | null; other: boolean }>>({});
   const rewound = useRef(from !== null); // กู้ผลได้แล้ว ไม่ต้องถอยประวัติ
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
@@ -141,6 +143,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     otherPerson.current = other;
     setSeed(prefill);
     go("form");
+    forms.current[at.current] = { seed: prefill, other };
   };
   const showResult = (p: Person) => {
     setDrill({ from: null, year: null });
@@ -150,6 +153,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     go("result");
   };
   const submit = (p: Person, keep: boolean) => {
+    forms.current[at.current] = { seed: p, other: false }; // ย้อนมาหลังส่งแล้ว = แก้ข้อมูลชุดนี้
     if (keep) {
       storePerson(p, ENGINE_VERSION);
       setSaved(loadPerson());
@@ -173,8 +177,9 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     // จอผลดวง/เชิงลึกต้องมีข้อมูลเกิด ถ้าถูกล้างไปแล้วให้กลับหน้าแรก
     if (!cur && (v === "result" || v === "deep")) return moveTo(0);
     if (v === "form") {
-      otherPerson.current = false; // ฟอร์มนี้คือการแก้ผลที่เพิ่งดู = ทำซ้ำ
-      setSeed(cur);
+      const f = forms.current[at.current] ?? { seed: cur, other: false };
+      otherPerson.current = f.other;
+      setSeed(f.seed);
     }
     show(v);
   };
@@ -197,9 +202,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     const d = e.state?.gb;
     if (typeof d !== "number" || d === at.current) return;
     at.current = d;
-    reveal(stack.current[d] ?? "start");
+    const v = stack.current[d];
+    if (!v) return moveTo(0); // entry ค้างจากก่อนรีโหลด → ถอยกลับไปต้นทาง
+    reveal(v);
   };
   const wipe = () => {
+    kept = null; // ลบ = ต้องไม่เหลือสำเนาในหน่วยความจำ
+    forms.current = {};
     wipePerson();
     setSaved(null);
     setCur(null);
