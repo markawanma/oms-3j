@@ -43,9 +43,31 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const [drill, setDrill] = useState<Drill>({ from: null, year: null });
   const [fromDeep, setFromDeep] = useState(false);
   const returnY = useRef<number | null>(null);
-  const trail = useRef<View[]>([]); // จอที่ผ่านมา ใช้กับปุ่มย้อนกลับ
+  // จอที่ผ่านมา = หนึ่งจอต่อหนึ่ง entry ในประวัติเบราว์เซอร์ ปุ่มย้อนกลับของมือถือจึงย้อนทีละจอ
+  const stack = useRef<View[]>(["start"]);
+  const at = useRef(0);
+  const onPop = useRef<(e: PopStateEvent) => void>(() => {});
+  const rewound = useRef(false);
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
+
+  useEffect(() => {
+    // รีโหลด/กลับจากหน้าอื่นมาค้างกลางประวัติ → ถอยไป entry แรกของเครื่องมือ (ครั้งเดียว กัน StrictMode ถอยซ้ำ)
+    if (!rewound.current) {
+      rewound.current = true;
+      const d = window.history.state?.gb;
+      if (d > 0) window.history.go(-d);
+      else window.history.replaceState({ ...window.history.state, gb: 0 }, "");
+    }
+    const prev = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual"; // ตำแหน่งเลื่อนเราคุมเอง
+    const pop = (e: PopStateEvent) => onPop.current(e);
+    window.addEventListener("popstate", pop);
+    return () => {
+      window.removeEventListener("popstate", pop);
+      window.history.scrollRestoration = prev;
+    };
+  }, []);
 
   useEffect(() => {
     if (view === "start" || engine || failed) return;
@@ -76,8 +98,12 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setView(v);
   };
   const go = (v: View) => {
-    if (v === "start") trail.current = [];
-    else if (v !== view) trail.current.push(view);
+    if (v === "start") return moveTo(0);
+    if (v !== view) {
+      stack.current = [...stack.current.slice(0, at.current + 1), v];
+      at.current += 1;
+      window.history.pushState({ ...window.history.state, gb: at.current }, "");
+    }
     show(v);
   };
 
@@ -129,22 +155,35 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setCur(next);
     setSel(null);
   };
-  const back = () => {
-    const v = trail.current.pop() ?? "start";
+  const reveal = (v: View) => {
     // จอผลดวง/เชิงลึกต้องมีข้อมูลเกิด ถ้าถูกล้างไปแล้วให้กลับหน้าแรก
-    if (!cur && (v === "result" || v === "deep")) return go("start");
+    if (!cur && (v === "result" || v === "deep")) return moveTo(0);
     if (v === "form") {
       otherPerson.current = false; // ฟอร์มนี้คือการแก้ผลที่เพิ่งดู = ทำซ้ำ
       setSeed(cur);
     }
     show(v);
   };
+  // เปลี่ยนจอทันที แล้วเลื่อนประวัติเบราว์เซอร์ตาม (popstate ที่ตามมาจะตรงกับ at อยู่แล้ว)
+  const moveTo = (i: number) => {
+    const delta = i - at.current;
+    at.current = i;
+    reveal(stack.current[i] ?? "start");
+    if (delta) window.history.go(delta);
+  };
+  const back = () => (at.current > 0 ? moveTo(at.current - 1) : go("start"));
   // ปุ่ม "กลับไป…" ในจอ = ถอยไปจอนั้น ไม่ต่อทางเดินใหม่
   const backTo = (v: View) => {
-    const i = trail.current.lastIndexOf(v);
+    const i = at.current > 0 ? stack.current.lastIndexOf(v, at.current - 1) : -1;
     if (i < 0) return go(v);
-    trail.current.length = i;
-    show(v);
+    moveTo(i);
+  };
+  // ปุ่มย้อนกลับ/ไปหน้าของเบราว์เซอร์
+  onPop.current = (e) => {
+    const d = e.state?.gb;
+    if (typeof d !== "number" || d === at.current) return;
+    at.current = d;
+    reveal(stack.current[d] ?? "start");
   };
   const wipe = () => {
     wipePerson();

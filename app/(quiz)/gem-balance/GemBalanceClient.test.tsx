@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ringHref } from "@/lib/gem-balance/copy";
@@ -351,5 +351,24 @@ describe("ย้อนกลับ: เคสจาก QA/review", () => {
     await waitFor(() => expect(f).toHaveBeenCalledTimes(3));
     expect(f.mock.calls.map((c) => JSON.parse(c[1].body as string).repeat)).toEqual([false, false, true]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("ปุ่มย้อนกลับของเบราว์เซอร์/มือถือ", () => {
+  it("ย้อนทีละจอ แล้วเดินหน้ากลับได้", async () => {
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ไปปฏิทิน" }));
+    await screen.findByRole("heading", { name: "ปฏิทินของคุณ" });
+    act(() => window.history.back());
+    await screen.findByText("สี่เสาของคุณ");
+    act(() => window.history.back());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
+    act(() => window.history.back());
+    await screen.findByRole("button", { name: "เริ่มแบบเต็ม" });
+    act(() => window.history.forward());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
   });
 });
