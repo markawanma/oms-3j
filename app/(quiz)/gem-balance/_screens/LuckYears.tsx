@@ -70,7 +70,7 @@ export function LuckYears(props: {
                           <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
                           {tags && <span className="text-sm text-[var(--gq-burgundy)]">{tags}</span>}
                         </span>
-                        <span>{yr.score} · {PACE[yr.level]} <span aria-hidden="true" className="ml-1 text-[var(--gq-burgundy)]">{shown ? "▲" : "▼"}</span></span>
+                        <span className="flex-none">{yr.score} · {PACE[yr.level]} <span aria-hidden="true" className="ml-1 text-[var(--gq-burgundy)]">{shown ? "▲" : "▼"}</span></span>
                       </button>
                       {shown && (
                         <>
