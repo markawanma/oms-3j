@@ -54,3 +54,13 @@ export function favourElements(r: Reading): Element[] {
 
 /** เกณฑ์สุขภาพ (รอบสอง): น้อย ≤8% · มาก ≥35% */
 export const elementExtremes = (r: Reading) => ({ low: EL.filter((e) => r.shares[e] <= 8), high: EL.filter((e) => r.shares[e] >= 35) });
+
+const BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
+/** ปีชงตามปีนักษัตรเกิด แบบที่คนไทยดูกัน: ตรงข้าม = ชงตรง · ห่าง 0/3/9 ช่อง = ชงร่วม (ไม่มีเปอร์เซ็นต์ที่แต่ละสำนักเห็นตรงกัน) */
+export function zodiacClash(bornBranch: string, yearBranch: string): "direct" | "shared" | null {
+  const gap = (BRANCHES.indexOf(bornBranch) - BRANCHES.indexOf(yearBranch) + 12) % 12;
+  return gap === 6 ? "direct" : gap % 3 === 0 ? "shared" : null;
+}
+export const ZODIAC_LABEL = { direct: "ชง 100%", shared: "ชงร่วม", none: "ไม่ชง" } as const;
+/** กติกา GEM BALANCE (รอซินแสตรวจ): ปีชนเสาปีเกิดและเสาวันเกิด เสาละ 50% */
+export const baziClashPct = (hits: number) => hits * 50;

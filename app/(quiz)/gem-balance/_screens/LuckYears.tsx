@@ -2,7 +2,7 @@
 // วัยจร 10 ปี → รายปี → รายเดือน → ปฏิทิน · คะแนนใช้ engine.rate / months ชุดเดียวกับส่วนอื่น
 import { useMemo } from "react";
 import { LUCK_ROLE } from "@/lib/gem-balance/deep-copy";
-import { months, type Period } from "@/lib/gem-balance/deep";
+import { baziClashPct, months, ZODIAC_LABEL, zodiacClash, type Period } from "@/lib/gem-balance/deep";
 import { STEM_CHARS } from "@/lib/gem-balance/copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, type Sex } from "@/lib/gem-balance/rank";
@@ -61,10 +61,15 @@ export function LuckYears(props: {
               <ul className="grid gap-1.5 px-3 pb-3">
                 {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((y) => {
                   const gz = engine.daily(null, y, 6, 15).year, yr = engine.rate(r, gz), shown = drill.year === y;
+                  const zc = zodiacClash(r.pillars.year[1], gz[1]);
+                  const tags = [zc && `ปีเกิด ${ZODIAC_LABEL[zc]}`, yr.clash.length > 0 && `ปาจื้อ ชง ${baziClashPct(yr.clash.length)}%`].filter(Boolean).join(" · ");
                   return (
                     <li key={y} className="grid gap-1.5">
                       <button type="button" disabled={!inCalendar(y)} aria-expanded={shown} onClick={() => props.onDrill({ from: p.from, year: shown ? null : y })} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border ${TAP} px-3 text-left font-semibold disabled:opacity-40 ${TONE[yr.level]} ${FOCUS}`}>
-                        <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
+                        <span className="grid">
+                          <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
+                          {tags && <span className="text-sm text-[var(--gq-burgundy)]">{tags}</span>}
+                        </span>
                         <span>{yr.score} · {PACE[yr.level]} <span aria-hidden="true" className="ml-1 text-[var(--gq-burgundy)]">{shown ? "▲" : "▼"}</span></span>
                       </button>
                       {shown && (

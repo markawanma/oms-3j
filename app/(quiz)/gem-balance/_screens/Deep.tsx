@@ -2,7 +2,7 @@
 // ดูดวงเชิงลึก · เปิดฟรีทุกหมวด (เจ้าของสั่ง 25 ธ.ค. 69 ให้ซินแสและหลายคนลอง)
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH, when } from "@/lib/gem-balance/copy";
-import { bestDays, elementExtremes, favourElements, moneyPace, months } from "@/lib/gem-balance/deep";
+import { baziClashPct, bestDays, elementExtremes, favourElements, moneyPace, months, ZODIAC_LABEL, zodiacClash } from "@/lib/gem-balance/deep";
 import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS } from "@/lib/gem-balance/rank";
@@ -56,6 +56,8 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
   const year = now.getFullYear() + (now.getMonth() >= 9 ? 1 : 0);
   const yearGz = engine.daily(null, year, 6, 15).year;
   const yr = engine.rate(r, yearGz);
+  const born = r.pillars.year[1];
+  const zodiac = zodiacClash(born, yearGz[1]);
   const persona = PERSONA[STEM_CHARS.indexOf(r.dayMaster.stem)];
   const favour = favourElements(r);
   const dm = EL.indexOf(r.dayMaster.element);
@@ -75,6 +77,21 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
         {r.confidence === "low" && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ คำอ่านด้านล่างจึงใช้เป็นแนวคร่าวๆ</p>}
       </section>
 
+      <Section hue="year" han="年" title={`ปี ${year + 543} (ปี${ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])]}) ชงไหม`}>
+        <div className="grid justify-items-center gap-1 text-center">
+          <p className={SOFT}>ตามปีเกิด · คุณเกิดปี{ANIMALS[BRANCH_CHARS.indexOf(born)]}</p>
+          <p className={`text-5xl font-bold leading-tight ${zodiac ? "text-[var(--gq-burgundy)]" : "text-[#1F5132]"}`}>{ZODIAC_LABEL[zodiac ?? "none"]}</p>
+          <p>{zodiac === "direct" ? "ปีตรงข้ามกับปีเกิดของคุณ" : zodiac === "shared" ? "ไม่ได้ชงตรง แต่อยู่ในกลุ่มปีที่ชงร่วม" : "ปีเกิดของคุณไม่อยู่ในกลุ่มปีชง"}</p>
+        </div>
+        <div className="grid justify-items-center gap-1 border-t border-[var(--gq-divider)] pt-3 text-center">
+          <p className={SOFT}>ตามปาจื้อ (ดูจากวันเกิดด้วย)</p>
+          <p className={`text-4xl font-bold leading-tight ${yr.clash.length ? "text-[var(--gq-burgundy)]" : "text-[#1F5132]"}`}>{yr.clash.length ? `ชง ${baziClashPct(yr.clash.length)}%` : "ไม่ชง"}</p>
+          <p>{yr.clash.length ? `ปีนี้ชนกับ${palaces(yr.clash)}` : "ปีนี้ไม่ชนทั้งปีเกิดและวันเกิดของคุณ"}</p>
+        </div>
+        <p>{yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaces(yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level]}</p>
+        <p className={SMALL}>ปาจื้อดูปีเกิดและวันเกิด ชนอย่างละ 50% (กติกาของ GEM BALANCE) จึงอาจไม่ตรงกับการดูจากปีเกิดอย่างเดียว · ไม่ชงไม่ได้แปลว่ารับประกันปีดี · ปีตามปฏิทินจีนเริ่มราววันที่ 4 ก.พ. คนเกิด ม.ค.–ก.พ. บางตำราอาจนับปีนักษัตรต่างกัน</p>
+      </Section>
+
       <Section hue="self" han="人" title="คุณเป็นคนแบบไหน">
         <p>{persona.nature}</p>
         <div><h3 className={H3}>เวลาอยู่กับคนอื่น</h3><p>{persona.people}</p></div>
@@ -93,11 +110,6 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
       <Section hue="love" han="愛" title="ความรักและคู่">
         {spouse && <p><b>คู่ที่ดวงมักดึงดูด: </b>{PARTNER[spouse]}</p>}
         <p>{LOVE_TIP[r.strength.level]}</p>
-      </Section>
-
-      <Section hue="year" han="年" title={`ปี ${year + 543} (ปี${ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])]})`}>
-        <p>{yr.clash.length ? `ปีนี้ชงกับ${palaces(yr.clash)} ${YEAR_NOTE.clash}` : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaces(yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level]}</p>
-        <p className={SMALL}>ปีตามปฏิทินจีนเริ่มราววันที่ 4 ก.พ.</p>
       </Section>
 
       <Section hue="month" han="月" title="12 เดือนข้างหน้า">
