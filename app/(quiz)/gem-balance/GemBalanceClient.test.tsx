@@ -27,7 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const PRIVACY = "เพศ วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน";
+const PRIVACY = "เพศ วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลและการกดปุ่มแบบไม่ระบุตัวตน";
 
 async function fill(user: ReturnType<typeof userEvent.setup>, opts: { unknown?: boolean; keep?: boolean; noConsent?: boolean } = {}) {
   await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
@@ -153,6 +153,26 @@ describe("GemBalanceClient — ส่งผลแบบไม่ระบุต�
   const ok = () => vi.fn<(url: string, init: RequestInit) => Promise<{ status: number }>>().mockResolvedValue({ status: 204 });
   const bodies = (f: ReturnType<typeof ok>) => f.mock.calls.map((c) => JSON.parse(c[1].body as string));
   afterEach(() => vi.unstubAllGlobals());
+
+  it("ปุ่ม LINE: ข้อความมีแค่ชื่อพลอย · กดซ้ำนับครั้งเดียว", async () => {
+    const f = ok();
+    vi.stubGlobal("fetch", f);
+    const user = userEvent.setup();
+    render(<GemBalanceClient token="t" />);
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    const link = screen.getByRole("link", { name: /^ทัก LINE สอบถามพลอย/ });
+    const href = decodeURIComponent(link.getAttribute("href")!);
+    expect(href).toMatch(/^https:\/\/line\.me\/R\/oaMessage\/@3jjewelry\/\?สนใจเครื่องประดับพลอย/);
+    expect(href).not.toMatch(/1990|เชียงใหม่|ธาตุ/);
+    link.addEventListener("click", (e) => e.preventDefault());
+    await user.click(link);
+    await user.click(link);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(Object.keys(bodies(f)[1]).sort()).toEqual(["gem", "hp", "kind", "src", "status", "target", "token"]);
+    expect(bodies(f)[1]).toMatchObject({ kind: "click", target: "line", src: "direct" });
+  });
 
   it("กดดูผล = ส่ง 1 ครั้ง · body มีแค่รหัสหยาบ · สลับเรื่อง/ปฏิทินไม่ส่ง · แก้ข้อมูล = repeat · อีกคน = ไม่ repeat", async () => {
     const f = ok();

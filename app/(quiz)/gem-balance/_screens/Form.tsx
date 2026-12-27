@@ -110,7 +110,7 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
       </fieldset>
       <div className="grid gap-1.5 rounded-2xl border border-[var(--gq-border)] px-4 py-3.5">
         <h2 className={H3}>ข้อมูลส่วนบุคคลของคุณ</h2>
-        <p className={SOFT}>เพศ วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลแบบไม่ระบุตัวตน</p>
+        <p className={SOFT}>เพศ วันเกิด เวลา และจังหวัดเกิดใช้คำนวณในเครื่องของคุณ ไม่มีการส่งหรือเก็บข้อมูลที่ระบุตัวตนของคุณ · ร้านเก็บเฉพาะสถิติผลและการกดปุ่มแบบไม่ระบุตัวตน</p>
         <label data-field="consent" className={CHECK}>
           <input type="checkbox" className={BOX} checked={ok} onChange={(e) => { setOk(e.target.checked); setError(""); }} />
           <span>ฉันยินยอมให้ใช้ข้อมูลข้างต้นเพื่อคำนวณผล <b>(จำเป็น)</b></span>

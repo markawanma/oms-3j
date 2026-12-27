@@ -1,8 +1,26 @@
 // ส่งผลแบบไม่ระบุตัวตน (fire-and-forget) — ห้ามใส่ข้อมูลเกิด/จังหวัด/ชื่อใน body · ล้มเหลว = เงียบ
 import { ENGINE_VERSION, type Climate, type Element, type Goal, type Level } from "@/lib/gem-balance/rank";
-import { SRC_VALUES } from "@/lib/gem-balance/validate";
+import { SRC_VALUES, type Src } from "@/lib/gem-balance/validate";
+import type { Click } from "@/lib/gem-balance/click";
 
 export const SENT_KEY = "gb:sent";
+
+function currentSrc(): Src {
+  const src = new URLSearchParams(window.location.search).get("src");
+  return (SRC_VALUES as readonly (string | null)[]).includes(src) ? (src as Src) : "direct";
+}
+
+/** นับการกดปุ่ม (ไม่ระบุตัวตน) — ไม่รอผล ไม่ขวางการเปิดลิงก์ */
+export function sendClick(token: string, hp: string, c: Omit<Click, "src">): void {
+  try {
+    void fetch("/api/gem-balance/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({ token, hp, kind: "click", ...c, src: currentSrc() }),
+    }).catch(() => {});
+  } catch {}
+}
 
 export function wasSent(): boolean {
   try {
@@ -19,7 +37,6 @@ export function sendResult(
   onSaved: () => void,
 ): void {
   try {
-    const src = new URLSearchParams(window.location.search).get("src");
     void fetch("/api/gem-balance/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -32,7 +49,7 @@ export function sendResult(
         dm: r.dm,
         level: r.level,
         climate: r.climate,
-        src: (SRC_VALUES as readonly (string | null)[]).includes(src) ? src : "direct",
+        src: currentSrc(),
         repeat: r.repeat,
       }),
     }).then(
