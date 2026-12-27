@@ -22,6 +22,8 @@ export const TOOLS_PASSTHROUGH_ALTERNATIVES = [
   String.raw`api/ring-builder/quote/?$`,
   String.raw`api/oem-estimate/price/?$`,
   String.raw`api/oem-estimate/submit/?$`,
+  String.raw`robots\.txt$`,
+  String.raw`sitemap\.xml$`,
   String.raw`_next/static/`,
   String.raw`_next/image/?$`,
   String.raw`[^/]+\.(?:svg|png|jpg|jpeg|gif|webp|ico)$`,

@@ -34,6 +34,8 @@ export const TOOLS_ALLOWLIST_ITEMS = [
   "api/ring-builder/quote/?$",
   "api/oem-estimate/price/?$",
   "api/oem-estimate/submit/?$",
+  "robots\\.txt$",
+  "sitemap\\.xml$",
   "_next/static/",
   "_next/image/?$",
   "[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$",
