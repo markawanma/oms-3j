@@ -120,7 +120,7 @@ describe("redirects ชั้น (1) บน tools. — ผ่านฟังก�
   });
 
   // T8: Next หา action ตาม id จากทุก worker (พบจริงบน next start) — header next-action บน tools. ต้องถูกตัดก่อนถึง handler ทุก path รวมหน้าลูกค้า
-  it.each(["/ring-size", "/gem-quiz", "/ring-builder", "/api/gem-quiz/submit", "/dashboard"])("T8: POST %s + Next-Action บน tools. → '/'", async (p) => {
+  it.each(["/ring-size", "/gem-quiz", "/ring-builder", "/api/gem-quiz/submit", "/dashboard", "/robots.txt", "/sitemap.xml"])("T8: POST %s + Next-Action บน tools. → '/'", async (p) => {
     expect(await redirectFor(T, p, { "next-action": "004083b42856f862733af2932e6508a77377c0a638" })).toBe("/");
   });
   it("T8: POST '/' + Next-Action ไม่ถูก redirect ชั้น (1) (กันวนตัวเอง) — ตกชั้น (2) ได้ 405 (ดู middleware test)", async () => {
