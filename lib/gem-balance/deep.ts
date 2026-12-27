@@ -1,6 +1,6 @@
 // ดูดวงเชิงลึก — ส่วนคำนวณ (กติกา GEM BALANCE รอซินแสตรวจ) · รับ engine เป็นพารามิเตอร์ จึงไม่ดึง lunar เอง
 import { dailyTopics, type TopicId } from "./topics";
-import { EL, type Element, type Sex } from "./rank";
+import { EL, RANK, type Element, type Sex } from "./rank";
 import type { DayLevel, Reading } from "./engine";
 
 type Engine = typeof import("./engine");
@@ -54,3 +54,20 @@ export function favourElements(r: Reading): Element[] {
 
 /** เกณฑ์สุขภาพ (รอบสอง): น้อย ≤8% · มาก ≥35% */
 export const elementExtremes = (r: Reading) => ({ low: EL.filter((e) => r.shares[e] <= 8), high: EL.filter((e) => r.shares[e] >= 35) });
+
+const BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
+/** ปีชงตามปีนักษัตรเกิด แบบที่คนไทยดูกัน: ตรงข้าม = ชงตรง · ห่าง 0/3/9 ช่อง = ชงร่วม (ไม่มีเปอร์เซ็นต์ที่แต่ละสำนักเห็นตรงกัน) */
+export function zodiacClash(bornBranch: string, yearBranch: string): "direct" | "shared" | null {
+  const gap = (BRANCHES.indexOf(bornBranch) - BRANCHES.indexOf(yearBranch) + 12) % 12;
+  return gap === 6 ? "direct" : gap % 3 === 0 ? "shared" : null;
+}
+export const ZODIAC_LABEL = { direct: "ชง 100%", shared: "ชงร่วม", none: "ไม่ชง" } as const;
+/** กติกา GEM BALANCE (รอซินแสตรวจ): ปีชนเสาปีเกิดและเสาวันเกิด เสาละ 50% */
+export const baziClashPct = (hits: number) => hits * 50;
+
+/** พลอยประจำปี (กติกา GEM BALANCE รอซินแสตรวจ): เฉพาะพลอยที่เหมาะกับดวง · ธาตุก้านปีก่อน แล้วธาตุกิ่งปี (กติกาเดียวกับรายวัน) */
+export function yearGem(engine: Engine, r: Reading, gz: string) {
+  const ok = r.gems.filter((g) => RANK[g.status] <= 1);
+  const stem = EL[engine.STEM[gz[0]]], branch = EL[engine.STEM[engine.HIDDEN[gz[1]][0]]];
+  return (ok.find((g) => g.element === stem) ?? ok.find((g) => g.element === branch) ?? ok[0]).id;
+}

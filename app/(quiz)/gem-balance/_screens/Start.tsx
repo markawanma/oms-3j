@@ -11,8 +11,8 @@ export function StartScreen(props: { saved: Person | null; onFull: () => void; o
   return (
     <>
       <section className="grid gap-4 bg-[var(--gq-burgundy)] px-4 py-7 text-[#FFF6EF]">
-        <h1 tabIndex={-1} className="font-quiz-serif text-[30px] font-semibold leading-snug outline-none">พลอยที่เข้ากับธาตุในดวงของคุณ</h1>
-        <p>เลือกได้ว่าจะเล่นแบบเร็ว หรืออ่านจากวัน เวลา และจังหวัดที่เกิดตามหลักปาจื้อ</p>
+        <h1 tabIndex={-1} className="font-quiz-serif text-[30px] font-semibold leading-snug outline-none">ดูดวงปาจื้อ หาพลอยที่เข้ากับธาตุของคุณ</h1>
+        <p>เลือกได้ว่าจะเล่นแบบเร็ว หรืออ่านจากวัน เวลา และจังหวัดที่เกิดตามหลักปาจื้อ (BaZi)</p>
         <svg viewBox="0 0 320 320" role="img" aria-label="พลอยห้าธาตุเรียงตามวงจร ไม้ ไฟ ดิน ทอง น้ำ" className="w-full max-w-[250px] justify-self-center">
           {/* ลูกศรวงจรธาตุ: โค้ง 24° ระหว่างพลอยแต่ละคู่ (ตามตัวทดลอง) */}
           <marker id="gb-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#E9BE86" /></marker>
@@ -59,8 +59,8 @@ export function StartScreen(props: { saved: Person | null; onFull: () => void; o
           <button type="button" className={BTN_PLAIN} onClick={props.onCalendar}>เปิดปฏิทิน</button>
         </div>
         <div className={CARD}>
-          <h2 className={H2}>ปาจื้อ (ปาจื่อ) คืออะไร</h2>
-          <p>ปาจื้อแปลว่า &quot;แปดอักษร&quot; เป็นศาสตร์ดูดวงดั้งเดิมของจีน อ่านจากสี่เสา คือ ปี เดือน วัน และเวลาเกิด แต่ละเสามีอักษรสองตัว รวมเป็นแปดตัว แต่ละตัวผูกกับธาตุใดธาตุหนึ่งในห้าธาตุ ได้แก่ ไม้ ไฟ ดิน ทอง และน้ำ</p>
+          <h2 className={H2}>ปาจื้อ (BaZi) คืออะไร</h2>
+          <p>ปาจื้อ (ปาจื่อ หรือ BaZi) แปลว่า &quot;แปดอักษร&quot; เป็นศาสตร์ดูดวงดั้งเดิมของจีน อ่านจากสี่เสา คือ ปี เดือน วัน และเวลาเกิด แต่ละเสามีอักษรสองตัว รวมเป็นแปดตัว แต่ละตัวผูกกับธาตุใดธาตุหนึ่งในห้าธาตุ ได้แก่ ไม้ ไฟ ดิน ทอง และน้ำ</p>
           <h3 className={H3}>ธาตุประจำตัวดูยังไง</h3>
           <p>ธาตุประจำตัวมาจากอักษรตัวบนของเสาวันเกิด ใช้เป็นจุดอ้างอิงในการอ่านทั้งดวง ว่าธาตุของเราแข็งหรืออ่อน และธาตุใดช่วยให้สมดุล</p>
           <h3 className={H3}>ต้องใช้ข้อมูลอะไร</h3>

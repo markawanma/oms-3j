@@ -2,7 +2,7 @@
 // วัยจร 10 ปี → รายปี → รายเดือน → ปฏิทิน · คะแนนใช้ engine.rate / months ชุดเดียวกับส่วนอื่น
 import { useMemo } from "react";
 import { LUCK_ROLE } from "@/lib/gem-balance/deep-copy";
-import { months, type Period } from "@/lib/gem-balance/deep";
+import { baziClashPct, months, ZODIAC_LABEL, zodiacClash, type Period } from "@/lib/gem-balance/deep";
 import { STEM_CHARS } from "@/lib/gem-balance/copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, type Sex } from "@/lib/gem-balance/rank";
@@ -15,6 +15,15 @@ export const PACE = { support: "หนุน", normal: "ทรงตัว", car
 const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", normal: "bg-white", careful: "bg-[#FFF1DA] text-[#6B4300]" };
 /** ช่วงปีที่ปฏิทินเปิดได้ (เท่ากับปุ่มเลื่อนเดือนในหน้าปฏิทิน) */
 const inCalendar = (y: number) => y >= 1950 && y <= 2099;
+
+/** บอกว่ากดเปิด/ปิดได้ · สีเทากลาง ไม่เกี่ยวกับคะแนน */
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className={`size-3 flex-none text-[#6B6B6B] ${open ? "rotate-180" : ""}`}>
+      <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function MonthGrid({ list, pick, onPick }: { list: Period[]; pick?: number; onPick: (i: number) => void }) {
   return (
@@ -55,17 +64,22 @@ export function LuckYears(props: {
             <button type="button" aria-expanded={open} onClick={() => props.onDrill({ from: open ? null : p.from, year: null })} className={`grid w-full gap-0.5 rounded-[14px] p-3 text-left ${FOCUS}`}>
               <span className="flex justify-between gap-2 font-semibold"><span>พ.ศ. {p.from + 543}–{p.to + 543} <span lang="zh">{p.gz}</span></span><span>{x.score} · {PACE[x.level]}</span></span>
               <span className={SOFT}>{LUCK_ROLE[role]}{on ? " (ช่วงปัจจุบัน)" : ""}</span>
-              <span className="text-sm font-semibold text-[var(--gq-burgundy)]">{open ? "ซ่อนรายปี ▲" : "ดูรายปี ▼"}</span>
+              <span className="mt-1 flex items-center gap-1.5 justify-self-start rounded-full border border-[var(--gq-border)] bg-white px-3 py-1 text-sm font-semibold">{open ? "ซ่อนรายปี" : "ดูรายปี"}<Chevron open={open} /></span>
             </button>
             {open && (
               <ul className="grid gap-1.5 px-3 pb-3">
                 {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((y) => {
                   const gz = engine.daily(null, y, 6, 15).year, yr = engine.rate(r, gz), shown = drill.year === y;
+                  const zc = zodiacClash(r.pillars.year[1], gz[1]);
+                  const tags = [zc && `ปีเกิด ${ZODIAC_LABEL[zc]}`, yr.clash.length > 0 && `ปาจื้อ ชง ${baziClashPct(yr.clash.length)}%`].filter((t): t is string => !!t);
                   return (
                     <li key={y} className="grid gap-1.5">
                       <button type="button" disabled={!inCalendar(y)} aria-expanded={shown} onClick={() => props.onDrill({ from: p.from, year: shown ? null : y })} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border ${TAP} px-3 text-left font-semibold disabled:opacity-40 ${TONE[yr.level]} ${FOCUS}`}>
-                        <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
-                        <span>{yr.score} · {PACE[yr.level]} <span aria-hidden="true" className="ml-1 text-[var(--gq-burgundy)]">{shown ? "▲" : "▼"}</span></span>
+                        <span className="grid">
+                          <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
+                          {tags.length > 0 && <span className="flex flex-wrap gap-x-2 text-sm text-[var(--gq-burgundy)]">{tags.map((t) => <span key={t} className="whitespace-nowrap">{t}</span>)}</span>}
+                        </span>
+                        <span className="flex flex-none items-center gap-1.5">{yr.score} · {PACE[yr.level]} <Chevron open={shown} /></span>
                       </button>
                       {shown && (
                         <>
