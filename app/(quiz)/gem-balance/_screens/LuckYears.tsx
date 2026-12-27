@@ -16,6 +16,15 @@ const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", normal: "bg-white", caref
 /** ช่วงปีที่ปฏิทินเปิดได้ (เท่ากับปุ่มเลื่อนเดือนในหน้าปฏิทิน) */
 const inCalendar = (y: number) => y >= 1950 && y <= 2099;
 
+/** บอกว่ากดเปิด/ปิดได้ · สีเทากลาง ไม่เกี่ยวกับคะแนน */
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className={`size-3 flex-none text-[#6B6B6B] ${open ? "rotate-180" : ""}`}>
+      <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function MonthGrid({ list, pick, onPick }: { list: Period[]; pick?: number; onPick: (i: number) => void }) {
   return (
     <div className="grid grid-cols-4 gap-1.5">
@@ -55,7 +64,7 @@ export function LuckYears(props: {
             <button type="button" aria-expanded={open} onClick={() => props.onDrill({ from: open ? null : p.from, year: null })} className={`grid w-full gap-0.5 rounded-[14px] p-3 text-left ${FOCUS}`}>
               <span className="flex justify-between gap-2 font-semibold"><span>พ.ศ. {p.from + 543}–{p.to + 543} <span lang="zh">{p.gz}</span></span><span>{x.score} · {PACE[x.level]}</span></span>
               <span className={SOFT}>{LUCK_ROLE[role]}{on ? " (ช่วงปัจจุบัน)" : ""}</span>
-              <span className="text-sm font-semibold text-[var(--gq-burgundy)]">{open ? "ซ่อนรายปี ▲" : "ดูรายปี ▼"}</span>
+              <span className="mt-1 flex items-center gap-1.5 justify-self-start rounded-full border border-[var(--gq-border)] bg-white px-3 py-1 text-sm font-semibold">{open ? "ซ่อนรายปี" : "ดูรายปี"}<Chevron open={open} /></span>
             </button>
             {open && (
               <ul className="grid gap-1.5 px-3 pb-3">
@@ -70,7 +79,7 @@ export function LuckYears(props: {
                           <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
                           {tags && <span className="text-sm text-[var(--gq-burgundy)]">{tags}</span>}
                         </span>
-                        <span className="flex-none">{yr.score} · {PACE[yr.level]} <span aria-hidden="true" className="ml-1 text-[var(--gq-burgundy)]">{shown ? "▲" : "▼"}</span></span>
+                        <span className="flex flex-none items-center gap-1.5">{yr.score} · {PACE[yr.level]} <Chevron open={shown} /></span>
                       </button>
                       {shown && (
                         <>
