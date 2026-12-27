@@ -16,7 +16,7 @@ export function PairNote({ r, gem }: { r: Reading; gem: RankedGem }) {
   if (!pair) return null;
   return (
     <p className="font-medium">
-      อยากใส่{thOf(gem.id)}ก็ใส่ได้: ใส่คู่กับ{thOf(pair.gem.id)} (สี{COLOURS[pair.gem.element]}) ตามความเชื่อ ธาตุ{TH[pair.gem.element]}{pair.how}
+      ชอบ{thOf(gem.id)}ใส่ได้เลย: ใส่คู่กับ{thOf(pair.gem.id)} (สี{COLOURS[pair.gem.element]}) ตามความเชื่อ ธาตุ{TH[pair.gem.element]}{pair.how}
     </p>
   );
 }

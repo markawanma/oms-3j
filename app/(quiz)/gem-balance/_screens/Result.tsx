@@ -181,8 +181,8 @@ export function ResultScreen(props: {
             <b className="font-quiz-serif text-xl font-semibold">{gemOf(sel.id).th}</b>{" "}
             <span className={SOFT}>{gemOf(sel.id).name} · ธาตุ{TH[sel.element]}</span> <StatusTag status={sel.status} />
           </p>
-          <p>{why(sel, r, goal)}</p>
           <PairNote r={r} gem={sel} />
+          <p>{why(sel, r, goal)}</p>
         </div>
         <div className="grid gap-2.5">
           {/* Link: เปลี่ยนหน้าโดยไม่โหลดใหม่ ย้อนกลับมาจึงยังเห็นผลดวง · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}

@@ -143,8 +143,13 @@ export async function makeYearCard(d: YearCardData, SERIF: string, SANS: string)
   T(`ตามปาจื้อ: ${d.bazi}`, 940, `600 46px ${SANS}`, "#FFF6EF");
   // พลอยอยู่ฝั่งซ้ายล่าง หลบแพะในภาพ
   const GX = 345;
-  x.shadowColor = glow;
-  x.shadowBlur = 90;
+  // แสงรอบเม็ดวาดแยกเป็นวงกลม: ถ้าใช้ shadow กับรูป SVG บน iPhone แสงจะออกมาเป็นกรอบสี่เหลี่ยม
+  const halo = x.createRadialGradient(GX, 1265, 150, GX, 1265, 300);
+  halo.addColorStop(0, `${glow}88`);
+  halo.addColorStop(1, `${glow}00`);
+  x.shadowColor = "transparent";
+  x.fillStyle = halo;
+  x.fillRect(GX - 300, 965, 600, 600);
   x.drawImage(await load(GEM_URI[d.gem]), GX - 185, 1080, 370, 370);
   x.shadowColor = "rgba(10,8,30,0.85)";
   x.shadowBlur = 14;
