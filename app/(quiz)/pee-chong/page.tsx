@@ -126,8 +126,8 @@ export default function PeeChongPage() {
               const level = r.clash ?? "none";
               return (
                 <li key={r.name} id={`z${r.i}`} className={`scroll-mt-3 rounded-2xl border-2 has-[details[open]]:col-span-2 ${LEVEL[level].card}`}>
-                  <details className="group h-full">
-                    <summary className="grid h-full cursor-pointer list-none content-start justify-items-center gap-1 px-2 py-3 text-center [&::-webkit-details-marker]:hidden">
+                  <details className="group h-full open:h-auto">
+                    <summary className="grid h-full cursor-pointer list-none content-start group-open:h-auto justify-items-center gap-1 px-2 py-3 text-center [&::-webkit-details-marker]:hidden">
                       <AnimalArt index={r.i} />
                       <h3 className="font-semibold leading-tight">ปี{r.name} <span className="block text-[13px] font-normal text-[var(--gq-text-muted)]">({r.animal})</span></h3>
                       <Tag level={level} />
