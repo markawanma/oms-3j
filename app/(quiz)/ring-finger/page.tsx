@@ -34,24 +34,49 @@ const JSON_LD = JSON.stringify({
 const H2 = "font-quiz-serif text-[22px] font-semibold leading-snug text-[var(--gq-burgundy-dark)]";
 const CTA = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-center font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]";
 
-// มือขวาหงายหลังมือ: โป้งอยู่ซ้าย ก้อยอยู่ขวา · [x, ยอดนิ้ว, มุมเอียง] เรียงตาม FINGERS
-const SHAPE = [[112, 152, -40], [104, 62, -6], [150, 44, 0], [196, 60, 6], [240, 100, 14]] as const;
+// หลังมือเส้นเดียวต่อเนื่อง (โป้งอยู่ซ้าย) · แหวนเงินฝังพลอยสีประจำนิ้ว
+const OUTLINE =
+  "M116 392C116 356 102 326 82 302C62 278 40 250 26 226C16 207 36 191 52 205C68 221 80 240 96 250C100 214 96 150 92 98C90 68 128 66 130 94C133 134 136 170 140 194C142 158 141 104 141 70C141 40 182 40 182 70C182 110 180 160 183 194C186 160 187 124 190 92C193 64 232 68 229 98C227 134 221 172 219 206C224 184 231 164 237 147C245 124 277 133 269 159C260 192 256 250 249 292C242 334 222 350 220 392Z";
+
+// เรียงตาม FINGERS · band: เส้นแหวนคาดนิ้ว · gem: ตำแหน่งพลอย · tag: ป้ายความหมาย · nail: เล็บ [cx, cy, มุม] · hit: พื้นที่แตะ
+const SPOTS = [
+  { band: "M55 260Q70 254 76 238", gem: [68, 251], tag: [33, 170], nail: [39, 214, -40], hit: "M20 200L58 196L104 260L70 290Z" },
+  { band: "M103 166Q117 175 131 167", gem: [117, 170], tag: [96, 46], nail: [110, 93, -5], hit: "M90 72H132L140 196H96Z" },
+  { band: "M147 161Q161 170 176 161", gem: [161.5, 165], tag: [161, 22], nail: [161.5, 69, 0], hit: "M141 46H182V194H141Z" },
+  { band: "M191 165Q204 175 216 167", gem: [204, 170], tag: [227, 46], nail: [210, 92, 5], hit: "M190 72H230L219 204H184Z" },
+  { band: "M226 197Q238 208 252 203", gem: [239, 203], tag: [262, 108], nail: [253, 150, 17], hit: "M236 136L272 148L258 232L220 220Z" },
+] as const;
 
 function Hand() {
   return (
-    <svg viewBox="0 0 300 330" className="mx-auto w-full max-w-[300px]" role="group" aria-label="แตะนิ้วเพื่ออ่านความหมาย">
-      <rect x="84" y="170" width="176" height="150" rx="62" fill="#f1cdb0" />
+    <svg viewBox="0 0 296 392" className="mx-auto w-full max-w-[300px]" role="group" aria-label="แตะนิ้วเพื่ออ่านความหมาย">
+      <defs>
+        <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fbe0cb" />
+          <stop offset="1" stopColor="#e3ac86" />
+        </linearGradient>
+        <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.5" stopColor="#b9bfc9" />
+          <stop offset="1" stopColor="#eef0f4" />
+        </linearGradient>
+      </defs>
+      <path d={OUTLINE} fill="url(#skin)" stroke="#c98e68" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* เส้นข้อนิ้วและเอ็นหลังมือจางๆ */}
+      <path d="M101 130q11 4 22 0M150 112q11 4 22 0M199 128q11 4 21 1M242 178q9 6 18 5M118 214q6 40 22 80M161 214q-1 40 2 76M205 218q-8 38-22 74" fill="none" stroke="#c98e68" strokeWidth="1.2" strokeLinecap="round" opacity="0.45" />
       {FINGERS.map((f, i) => {
-        const [x, top, tilt] = SHAPE[i];
-        const bottom = i === 0 ? 280 : 220;
+        const { band, gem, tag, nail, hit } = SPOTS[i];
+        const [gx, gy] = gem, [tx, ty] = tag, [nx, ny, turn] = nail;
         return (
-          <a key={f.id} href={`#${f.id}`} aria-label={`${f.name} ${f.word}`}>
-            <g transform={`rotate(${tilt} ${x} ${bottom})`}>
-              <rect x={x - 20} y={top} width="40" height={bottom - top} rx="20" fill="#f1cdb0" stroke="#d9a987" />
-              <rect x={x - 23} y={top + (bottom - top) * 0.52} width="46" height="13" rx="6" fill={f.hex} />
-              <circle cx={x} cy={top + 30} r="15" fill={f.hex} />
-              <text x={x} y={top + 35} textAnchor="middle" fontSize="15" fontWeight="700" fill="#fff">{i + 1}</text>
-            </g>
+          <a key={f.id} href={`#${f.id}`} aria-label={`${f.name} ${f.word}`} className="group cursor-pointer">
+            <path d={hit} fill="transparent" />
+            <ellipse cx={nx} cy={ny} rx="11" ry="16" transform={`rotate(${turn} ${nx} ${ny})`} fill="#f7c4c0" stroke="#d99a8c" />
+            <path d={band} fill="none" stroke="#7d8492" strokeWidth="11" strokeLinecap="round" />
+            <path d={band} fill="none" stroke="url(#silver)" strokeWidth="8" strokeLinecap="round" />
+            <circle cx={gx} cy={gy} r="9" fill={f.hex} stroke="#fff" strokeWidth="2.5" />
+            <circle cx={gx - 3} cy={gy - 3} r="2.6" fill="#fff" opacity="0.75" />
+            <rect x={tx - 31} y={ty - 13} width="62" height="26" rx="13" fill={f.hex} stroke="#fff" strokeWidth="1.5" className="group-focus-visible:stroke-[#f6cd7f] group-focus-visible:[stroke-width:4]" />
+            <text x={tx} y={ty + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">{f.word}</text>
           </a>
         );
       })}
