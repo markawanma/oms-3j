@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { zodiacClash, ZODIAC_LABEL } from "@/lib/gem-balance/deep";
 import { TOOLS_ORIGIN } from "@/lib/site/hosts";
 import { ToolsHubLink } from "../_components/ToolsHubLink";
+import { AnimalArt, Icon } from "./art";
 
 // app/(quiz)/pee-chong/page.tsx — หน้าความรู้ "ปีชง" (server component static · ไม่มี DB/env/"use server")
 // URL ไม่ใส่ปี: ปีหน้าเปลี่ยนค่าคงที่ 3 ตัวด้านล่าง + ข้อความวันเริ่มปี
@@ -22,7 +23,7 @@ const birthYears = (i: number) =>
   Array.from({ length: 2569 - 2483 + 1 }, (_, k) => 2483 + k).filter((be) => (be - 543 - 4) % 12 === i);
 
 const ROWS = ANIMALS.map(([branch, name, animal], i) => ({
-  name, animal, years: birthYears(i), clash: zodiacClash(branch, YEAR_BRANCH),
+  i, name, animal, years: birthYears(i), clash: zodiacClash(branch, YEAR_BRANCH),
 }));
 const namesOf = (kind: "direct" | "shared") => ROWS.filter((r) => r.clash === kind).map((r) => `ปี${r.name}`);
 
@@ -54,7 +55,26 @@ const JSON_LD = JSON.stringify({
 
 const H2 = "font-quiz-serif text-[22px] font-semibold leading-snug text-[var(--gq-burgundy-dark)]";
 const CTA = "inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--gq-burgundy)] px-5 text-center font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]";
-const TAG = { direct: "bg-[var(--gq-burgundy)] text-white", shared: "bg-[var(--gq-burgundy-soft)] text-[var(--gq-burgundy-dark)]" } as const;
+
+// สีบอกระดับ: แดง = ชง 100% · ส้ม = ชงร่วม · เขียว = ไม่ชง (มีไอคอน+ข้อความกำกับ ไม่พึ่งสีอย่างเดียว)
+const LEVEL = {
+  direct: { icon: "alert", card: "border-[#c62828] bg-[#fdecea]", tag: "bg-[#c62828] text-white" },
+  shared: { icon: "half", card: "border-[#e08a00] bg-[#fff4df]", tag: "bg-[#9a5b00] text-white" },
+  none: { icon: "check", card: "border-[#cfe3d7] bg-[#f3f9f5]", tag: "bg-[#2e6b4f] text-white" },
+} as const;
+const HIT = [...ROWS.filter((r) => r.clash === "direct"), ...ROWS.filter((r) => r.clash === "shared")];
+
+function Tag({ level }: { level: keyof typeof LEVEL }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${LEVEL[level].tag}`}>
+      <Icon name={LEVEL[level].icon} size={14} />
+      {ZODIAC_LABEL[level]}
+    </span>
+  );
+}
+
+const PILLARS = [["ปี", "นักษัตรเกิด"], ["เดือน", "ฤดูที่เกิด"], ["วัน", "ธาตุประจำตัว"], ["เวลา", "ช่วงชีวิต"]] as const;
+const CARE = [["temple", "ไหว้หรือฝากดวง", "วัดจีน ศาลเจ้า ช่วงต้นปี"], ["gem", "ของเตือนใจ", "เครื่องประดับหรือพลอยที่ชอบ"], ["heart", "ไม่ต้องกังวล", "ไม่มีข้อไหนที่ต้องทำ"]] as const;
 
 export default function PeeChongPage() {
   return (
@@ -66,47 +86,87 @@ export default function PeeChongPage() {
           <img src="/3j-logo.png" alt="3J Jewelry" width={87} height={56} />
         </ToolsHubLink>
       </header>
-      <section className="grid gap-3 bg-[var(--gq-burgundy)] px-4 py-7 text-[#FFF6EF]">
-        <h1 className="font-quiz-serif text-[30px] font-semibold leading-snug">ปีชง {YEAR_BE} ปี{YEAR_ANIMAL} <span className="block">มีปีไหนบ้าง</span></h1>
-        <p>ปี {YEAR_BE} เป็นปี{YEAR_ANIMAL} ธาตุไฟ นักษัตรที่นับว่าชงมี 4 ปี</p>
-        <p><b>ชง 100%:</b> {namesOf("direct").join(" ")}</p>
-        <p><b>ชงร่วม:</b> {namesOf("shared").join(" ")}</p>
-        <a href="/gem-balance" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#FFF6EF] px-5 font-semibold text-[var(--gq-burgundy-dark)]">เช็กจากวันเกิดของคุณ ฟรี</a>
-      </section>
-      <div className="grid gap-7 p-4 pb-10">
-        <section className="grid gap-2">
-          <h2 className={H2}>ตารางปีชง {YEAR_BE} ครบ 12 นักษัตร</h2>
-          <ul className="grid gap-2">
-            {ROWS.map((r) => (
-              <li key={r.name} className="grid gap-1 rounded-xl border border-[var(--gq-border)] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-semibold">ปี{r.name} ({r.animal})</h3>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold ${r.clash ? TAG[r.clash] : "text-[var(--gq-text-muted)]"}`}>{ZODIAC_LABEL[r.clash ?? "none"]}</span>
-                </div>
-                <p className="text-sm text-[var(--gq-text-muted)]">เกิด พ.ศ. {r.years.join(" · ")}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-[var(--gq-text-muted)]">ถ้าเกิดเดือนมกราคมหรือต้นกุมภาพันธ์ (ก่อนวันลี่ชุน) ตามปาจื้อให้นับเป็นนักษัตรของปีก่อนหน้า</p>
-        </section>
-        <section className="grid gap-3">
-          <h2 className={H2}>ปาจื้อดูมากกว่าปีเกิด</h2>
-          <p>ปาจื้อ (BaZi) อ่านจากสี่เสา คือ ปี เดือน วัน และเวลาเกิด คนเกิดปีเดียวกันจึงมีดวงต่างกันได้ ใส่วันเกิดเพื่อดูธาตุประจำตัว ดูว่าปี{YEAR_ANIMAL}เกี่ยวกับดวงของคุณอย่างไร และพลอยเสริมประจำปีที่เข้ากับดวง</p>
-          <a href="/gem-balance" className={CTA}>ดูดวงปาจื้อจากวันเกิด</a>
-        </section>
-        <section className="grid gap-2">
-          <h2 className={H2}>ชงแล้วทำอย่างไรดี</h2>
-          <p>ตามความเชื่อ หลายคนไปฝากดวงชะตาที่วัดจีนหรือศาลเจ้าช่วงต้นปี บางคนใส่เครื่องประดับหรือพลอยที่ชอบเป็นเครื่องเตือนใจ ไม่มีข้อไหนที่ต้องทำ และไม่จำเป็นต้องกังวล</p>
-        </section>
-        <section className="grid gap-3">
-          <h2 className={H2}>คำถามที่พบบ่อย</h2>
-          {FAQ.map(([q, a]) => (
-            <div key={q} className="grid gap-1">
-              <h3 className="font-semibold">{q}</h3>
-              <p>{a}</p>
+
+      <section className="grid gap-4 bg-[#1a0f2b] bg-cover bg-bottom px-4 py-6 text-center text-[#FFF6EF]" style={{ backgroundImage: "linear-gradient(rgba(26,15,43,.82),rgba(26,15,43,.7)),url(/gem-year-goat.jpg)" }}>
+        <h1 className="font-quiz-serif text-[34px] font-semibold leading-tight text-[#f6cd7f]">
+          ปีชง {YEAR_BE} <span className="block text-[20px] text-[#FFF6EF]">ปี{YEAR_ANIMAL} ธาตุไฟ มีปีไหนบ้าง</span>
+        </h1>
+        <div className="grid grid-cols-4 gap-2">
+          {HIT.map((r) => (
+            <div key={r.name} className={`grid content-start justify-items-center gap-1 rounded-xl border-2 px-1 py-2 text-[var(--gq-text)] ${LEVEL[r.clash!].card}`}>
+              <AnimalArt index={r.i} size={56} />
+              <b className="text-[14px]">ปี{r.name}</b>
+              <b className={`text-[11px] ${r.clash === "direct" ? "text-[#c62828]" : "text-[#9a5b00]"}`}>{ZODIAC_LABEL[r.clash!]}</b>
             </div>
           ))}
+        </div>
+        <a href="/gem-balance" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#f6cd7f] px-5 font-semibold text-[#2a1406]">เช็กจากวันเกิดของคุณ ฟรี</a>
+      </section>
+
+      <div className="grid gap-8 p-4 pb-10">
+        <section className="grid gap-3">
+          <h2 className={H2}>หานักษัตรของคุณ</h2>
+          <div className="flex flex-wrap gap-2">
+            <Tag level="direct" />
+            <Tag level="shared" />
+            <Tag level="none" />
+          </div>
+          <ul className="grid grid-cols-2 gap-2">
+            {ROWS.map((r) => {
+              const level = r.clash ?? "none";
+              return (
+                <li key={r.name} className={`grid content-start justify-items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center ${LEVEL[level].card}`}>
+                  <AnimalArt index={r.i} />
+                  <h3 className="font-semibold leading-tight">ปี{r.name} <span className="block text-[13px] font-normal text-[var(--gq-text-muted)]">({r.animal})</span></h3>
+                  <Tag level={level} />
+                  <p className="text-[13px] leading-relaxed text-[var(--gq-text-muted)]">พ.ศ. {r.years.join(" · ")}</p>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--gq-border)] text-center text-[13px]">
+            <p className="bg-[var(--gq-burgundy-soft)] p-2">เกิด 1 ม.ค. ถึงก่อน ~4 ก.พ.<b className="block">นับเป็นปีก่อนหน้า</b></p>
+            <p className="p-2">เกิดหลังวันลี่ชุน (~4 ก.พ.)<b className="block">นับตามปีนั้น</b></p>
+          </div>
         </section>
+
+        <section className="grid gap-3">
+          <h2 className={H2}>ปาจื้อดูมากกว่าปีเกิด</h2>
+          <div className="grid grid-cols-4 gap-2 text-center">
+            {PILLARS.map(([name, about], i) => (
+              <div key={name} className={`grid gap-1 rounded-t-xl border-2 border-b-8 px-1 py-3 ${i === 0 ? "border-[var(--gq-burgundy)] bg-[var(--gq-burgundy-soft)]" : "border-[#d9b36c] bg-[#fdf8ee]"}`}>
+                <b className="font-quiz-serif text-[18px]">{name}</b>
+                <span className="text-[11px] leading-tight text-[var(--gq-text-muted)]">{about}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-center text-[14px]">ปีเกิดเป็นแค่ 1 ใน 4 เสา</p>
+          <a href="/gem-balance" className={CTA}>ดูดวงปาจื้อจากวันเกิด</a>
+        </section>
+
+        <section className="grid gap-3">
+          <h2 className={H2}>ชงแล้วทำอย่างไรดี</h2>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {CARE.map(([icon, head, sub]) => (
+              <div key={head} className="grid content-start justify-items-center gap-1.5 rounded-2xl bg-[var(--gq-burgundy-soft)] px-2 py-3 text-[var(--gq-burgundy-dark)]">
+                <Icon name={icon} size={34} />
+                <b className="text-[14px] leading-tight">{head}</b>
+                <span className="text-[12px] leading-snug text-[var(--gq-text-muted)]">{sub}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="grid gap-2">
+          <h2 className={H2}>คำถามที่พบบ่อย</h2>
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="rounded-xl border border-[var(--gq-border)] px-3">
+              <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">{q}</summary>
+              <p className="pb-3">{a}</p>
+            </details>
+          ))}
+        </section>
+
         <p className="text-sm text-[var(--gq-text-muted)]">ข้อมูลตามความเชื่อโหราศาสตร์จีน เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
         <ToolsHubLink variant="back" />
       </div>
