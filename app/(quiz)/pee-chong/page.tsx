@@ -8,7 +8,7 @@ import { OpenOnHash } from "./OpenOnHash";
 // app/(quiz)/pee-chong/page.tsx — หน้าความรู้ "ปีชง" (server component static · ไม่มี DB/env/"use server")
 // URL ไม่ใส่ปี: ปีหน้าเปลี่ยนค่าคงที่ 3 ตัวด้านล่าง + ข้อความวันเริ่มปี
 // ตารางชงมาจาก zodiacClash() ตัวเดียวกับหน้าดูดวง — ห้ามพิมพ์มือ
-// เจ้าของสั่งขึ้นจริง 28 ธ.ค. 69
+// เจ้าของสั่งขึ้นจริง 28 ธ.ค. 69 · ซินแสตรวจตารางชง/วันเริ่มปี/ข้อแนะนำแล้ว (เจ้าของยืนยัน 28 ธ.ค.)
 const YEAR_BE = 2570;
 const YEAR_ANIMAL = "มะแม";
 const YEAR_BRANCH = "未";
@@ -169,13 +169,18 @@ export default function PeeChongPage() {
         <section className="grid gap-3">
           <h2 className={H2}>ชงแล้วทำอย่างไรดี</h2>
           <div className="grid grid-cols-3 gap-2 text-center">
-            {CARE.map(([icon, head, sub]) => (
-              <div key={head} className="grid content-start justify-items-center gap-1.5 rounded-2xl bg-[var(--gq-burgundy-soft)] px-2 py-3 text-[var(--gq-burgundy-dark)]">
-                <Icon name={icon} size={34} />
-                <b className="text-[14px] leading-tight">{head}</b>
-                <span className="text-[12px] leading-snug text-[var(--gq-text-muted)]">{sub}</span>
-              </div>
-            ))}
+            {CARE.map(([icon, head, sub]) => {
+              const go = icon === "gem";
+              const Card = go ? "a" : "div";
+              return (
+                <Card key={head} href={go ? "/gem-balance" : undefined} className={`grid content-start justify-items-center gap-1.5 rounded-2xl bg-[var(--gq-burgundy-soft)] px-2 py-3 text-[var(--gq-burgundy-dark)] ${go ? "border-2 border-[var(--gq-burgundy)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]" : ""}`}>
+                  <Icon name={icon} size={34} />
+                  <b className="text-[14px] leading-tight">{head}</b>
+                  <span className="text-[12px] leading-snug text-[var(--gq-text-muted)]">{sub}</span>
+                  {go && <span className="text-[13px] font-semibold underline underline-offset-4">เลือกพลอย</span>}
+                </Card>
+              );
+            })}
           </div>
         </section>
 
