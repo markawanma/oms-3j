@@ -67,8 +67,8 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
   const [askChong, setAskChong] = useState(false); // เข้ามาจากลิงก์หน้าปีชง
   useEffect(() => setAskChong(new URLSearchParams(window.location.search).get("q") === "chong"), []);
-  // ค่าที่กรอกค้าง อยู่ในหน่วยความจำเท่านั้น ออกจากฟอร์มแล้วกลับมาไม่ต้องกรอกใหม่
-  const draft = useRef<FormDraft | null>(null);
+  // ค่าที่กรอกค้าง อยู่ในหน่วยความจำเท่านั้น และคืนให้เฉพาะ entry ประวัติเดิม — ฟอร์มของอีกคนต้องไม่ปนกัน
+  const draft = useRef<{ at: number; d: FormDraft } | null>(null);
 
   useEffect(() => {
     kept = null; // ใช้แล้วทิ้ง
@@ -277,7 +277,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
       {view === "start" && (
         <StartScreen saved={saved} onFull={() => openForm(null)} onAgain={() => saved && showResult(saved)} onWipe={wipe} onCalendar={() => openCal(saved)} />
       )}
-      {view === "form" && <FormScreen seed={seed} draft={draft.current} onDraft={(d) => (draft.current = d)} onSubmit={submit} />}
+      {view === "form" && <FormScreen key={at.current} seed={seed} draft={draft.current?.at === at.current ? draft.current.d : null} onDraft={(d) => (draft.current = { at: at.current, d })} onSubmit={submit} />}
       {view === "result" &&
         (cur && reading ? (
           <>

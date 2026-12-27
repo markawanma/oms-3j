@@ -21,7 +21,7 @@ export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | 
   const [f, setF] = useState(draft?.f ?? { d: str(s?.d), m: str(s?.m), y: str(s?.y), hh: str(s?.hh), mm: str(s?.mm), pv: s?.pv ?? "" });
   const [unknown, setUnknown] = useState(draft?.unknown ?? (s ? s.hh === null : false));
   const [goal, setGoal] = useState<Goal>(draft?.goal ?? seed?.goal ?? "balance");
-  const [sex, setSex] = useState<Sex | undefined>(draft?.sex ?? s?.sex);
+  const [sex, setSex] = useState<Sex | undefined>(draft ? draft.sex : s?.sex);
   const [ok, setOk] = useState(false);
   const [keep, setKeep] = useState(false);
   const [error, setError] = useState("");
