@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH, when } from "@/lib/gem-balance/copy";
 import { bestDays, elementExtremes, favourElements, moneyPace, months } from "@/lib/gem-balance/deep";
-import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
+import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS } from "@/lib/gem-balance/rank";
 import { toBirth, type Person } from "@/lib/gem-balance/saved";
@@ -77,8 +77,12 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
 
       <Section hue="self" han="人" title="คุณเป็นคนแบบไหน">
         <p>{persona.nature}</p>
-        <div><h3 className={H3}>จุดแข็ง</h3><p>{persona.good}</p></div>
-        <div><h3 className={H3}>จุดที่ควรระวัง</h3><p>{persona.watch}</p></div>
+        <div><h3 className={H3}>เวลาอยู่กับคนอื่น</h3><p>{persona.people}</p></div>
+        <div><h3 className={H3}>ตอนเจอแรงกดดัน</h3><p>{persona.stress}</p></div>
+        <div><h3 className={H3}>จุดแข็ง</h3><ul className="list-disc pl-5">{persona.good.map((t) => <li key={t}>{t}</li>)}</ul></div>
+        <div><h3 className={H3}>จุดที่ควรระวัง</h3><ul className="list-disc pl-5">{persona.watch.map((t) => <li key={t}>{t}</li>)}</ul></div>
+        <div><h3 className={H3}>คำแนะนำ</h3><p>{persona.tip}</p></div>
+        <p className={SOFT}>{SELF_NOTE[r.strength.level]}</p>
       </Section>
 
       <Section hue="work" han="業" title="งานที่เข้ากับคุณ">
