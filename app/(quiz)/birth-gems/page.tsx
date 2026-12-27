@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { TOOLS_ORIGIN } from "@/lib/site/hosts";
 import { ToolsHubLink } from "../_components/ToolsHubLink";
-import { DAYS } from "./days";
+import { BirthDayCards, DAYS, Gem } from "../_components/birth-day-stones";
 
 // app/(quiz)/birth-gems/page.tsx — หน้าความรู้ "พลอยประจำวันเกิด 7 วัน" (server component static · ไม่มี DB/env/"use server")
 
 const TITLE = "พลอยประจำวันเกิด 7 วัน สีประจำวันและแหวนพลอย | 3J Jewelry";
-const DESCRIPTION = `พลอยประจำวันเกิดตามสีประจำวัน: ${DAYS.map((d) => `${d.day} ${d.gems[0]}`).join(" · ")} พร้อมลองออกแบบแหวนพลอยฟรี`;
+const DESCRIPTION = `พลอยประจำวันเกิดตามสีประจำวัน: ${DAYS.map((d) => `${d.day} ${d.color}`).join(" · ")} ดูรายชื่อพลอยแต่ละวัน และลองออกแบบแหวนพลอยฟรี`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(TOOLS_ORIGIN),
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 const FAQ = [
-  ["พลอยประจำวันเกิดมีอะไรบ้าง", DAYS.map((d) => `วัน${d.day} ${d.color} ${d.gems[0]}`).join(" · ")],
+  ["พลอยประจำวันเกิดมีอะไรบ้าง", DAYS.map((d) => `วัน${d.day} ${d.color}: ${d.stones}`).join(" · ")],
   ["พลอยเสริมดวงใส่แล้วได้ผลจริงไหม", "เป็นความเชื่อส่วนบุคคล ไม่มีการรับรองผล เลือกเม็ดที่ชอบและใส่แล้วสบายใจ โปรดใช้วิจารณญาณ"],
   ["ใส่พลอยสีอื่นที่ไม่ตรงวันเกิดได้ไหม", "ได้ สีประจำวันเป็นแค่จุดเริ่มเลือก ชอบสีไหนใส่สีนั้นได้"],
   ["พลอยประจำวันเกิดกับปาจื้อเหมือนกันไหม", "คนละศาสตร์ สีประจำวันดูจากวันในสัปดาห์ที่เกิด ส่วนปาจื้อดูจากปี เดือน วัน และเวลาเกิด ผลจึงอาจแนะนำพลอยคนละเม็ด"],
@@ -33,19 +33,6 @@ const JSON_LD = JSON.stringify({
 
 const H2 = "font-quiz-serif text-[22px] font-semibold leading-snug text-[var(--gq-burgundy-dark)]";
 const CTA = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-center font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]";
-
-/** พลอยเจียระไนวาดเอง: สีฐาน + เหลี่ยมสว่าง/เข้มซ้อนทับ */
-function Gem({ hex, size }: { hex: string; size: number }) {
-  return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <path d="M17 10h30l13 17-28 29L4 27z" fill={hex} />
-      <path d="M17 10l7 17H4zM47 10l13 17H40z" fill="#fff" opacity=".22" />
-      <path d="M17 10h30l-7 17H24z" fill="#fff" opacity=".45" />
-      <path d="M4 27h20l8 29zM60 27H40l-8 29z" fill="#000" opacity=".14" />
-      <path d="M24 27h16l-8 29z" fill="#fff" opacity=".16" />
-    </svg>
-  );
-}
 
 export default function BirthGemsPage() {
   return (
@@ -75,19 +62,8 @@ export default function BirthGemsPage() {
       <div className="grid gap-8 p-4 pb-10">
         <section className="grid gap-3">
           <h2 className={H2}>สีและพลอย 7 วัน</h2>
-          <ul className="grid gap-3">
-            {DAYS.map((d) => (
-              <li key={d.id} id={d.id} className="flex scroll-mt-4 items-center gap-4 rounded-2xl border-2 border-l-[10px] p-4 target:shadow-lg" style={{ borderColor: d.hex, backgroundColor: `${d.hex}14` }}>
-                <Gem hex={d.hex} size={72} />
-                <div>
-                  <h3 className="font-quiz-serif text-[20px] font-semibold">วัน{d.day}</h3>
-                  <p className="text-[18px] font-semibold text-[var(--gq-burgundy-dark)]">{d.gems[0]}</p>
-                  <p className="text-[14px] text-[var(--gq-text-muted)]">{d.color}</p>
-                  {d.id === "wed" && <p className="text-[12px] text-[var(--gq-text-muted)]">เกิดพุธกลางคืน บางตำราใช้สีเทาหรือดำ</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <BirthDayCards anchors />
+          <p className="text-[14px]">บางชนิดเป็นงานสั่งทำพิเศษ <a href="https://lin.ee/PzIJl6j" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4">ทักแอดมินทาง LINE</a></p>
         </section>
 
         <section className="grid gap-3 text-center">
@@ -107,7 +83,7 @@ export default function BirthGemsPage() {
           ))}
         </section>
 
-        <p className="text-sm text-[var(--gq-text-muted)]">สีประจำวันเป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
+        <p className="text-sm text-[var(--gq-text-muted)]">แต่ละตำราจับคู่พลอยกับวันไม่เหมือนกัน เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
         <ToolsHubLink variant="back" />
       </div>
     </>
