@@ -35,6 +35,7 @@ export const TOOLS_ALLOWLIST_ITEMS = [
   "api/ring-builder/quote/?$",
   "api/oem-estimate/price/?$",
   "api/oem-estimate/submit/?$",
+  // robots/sitemap ตั้งใจไม่อยู่ใน matcher/EXEMPT_PATTERN — เปิดเฉพาะ tools. · บน app. ต้องยังติดล็อกอิน
   "robots\\.txt$",
   "sitemap\\.xml$",
   "_next/static/",
