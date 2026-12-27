@@ -248,14 +248,14 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     <div ref={root} className="flex min-w-0 flex-col text-base leading-relaxed">
       {/* honeypot: คนมองไม่เห็น bot ที่กรอกทุกช่องถูก server ทิ้งเงียบ */}
       <input ref={hp} name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white border-b border-[var(--gq-divider)] px-4 py-2 text-sm">
+      <header className="sticky top-0 z-10 flex items-center gap-1 whitespace-nowrap bg-white border-b border-[var(--gq-divider)] px-3 py-2 text-sm min-[420px]:gap-3 min-[420px]:px-4">
         {view !== "start" && (
           <button type="button" className={`min-h-11 rounded-xl border-[1.5px] px-3 font-semibold ${TAP} ${FOCUS}`} onClick={back}>
             ‹ ย้อนกลับ
           </button>
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/3j-logo.png" alt="3J Jewelry" className="h-10 w-auto" />
+        <img src="/3j-logo.png" alt="3J Jewelry" className={view === "start" ? "h-10 w-auto" : "hidden h-10 w-auto min-[420px]:block"} />
         <span className={view === "start" ? "" : "sr-only"}>GEM BALANCE</span>
         {view !== "start" && (
           <button type="button" className={`ml-auto min-h-11 px-2 font-semibold text-[var(--gq-burgundy)] ${FOCUS}`} onClick={() => go("start")}>
