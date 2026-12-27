@@ -7,14 +7,14 @@ import { GemBalanceClient } from "./GemBalanceClient";
 // token เป็น null (secret ไม่ตั้ง) = หน้าใช้ได้ปกติ แค่ไม่ส่งสถิติ
 export const dynamic = "force-dynamic";
 
-const TITLE = "GEM BALANCE — พลอยที่เข้ากับธาตุในดวงของคุณ | 3J Jewelry";
+const TITLE = "GEM BALANCE — ปาจื้อ BaZi กับพลอยประจำธาตุ | 3J Jewelry";
 const DESCRIPTION = "อ่านธาตุประจำตัวจากวัน เวลา และจังหวัดเกิดตามหลักปาจื้อ แล้วดูว่าพลอยไหนเข้ากับคุณ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ";
 
 export const metadata: Metadata = {
   metadataBase: new URL(TOOLS_ORIGIN),
   alternates: { canonical: "/gem-balance" },
   title: "ดูดวงจีนปาจื้อ (ปาจื่อ) ฟรี หาธาตุประจำตัวและพลอยเสริมดวง | 3J Jewelry", // ชื่อใน Google (เจ้าของเคาะ 23 ธ.ค. 69) · การ์ดแชร์ใช้ของเดิม
-  description: "ดูดวงจีนปาจื้อ (ปาจื่อ) ฟรี หาธาตุประจำตัวจากวัน เวลา และจังหวัดเกิด แล้วดูพลอยเสริมดวงที่เข้ากับคุณ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ",
+  description: "ดูดวงจีนปาจื้อ BaZi (ปาจื่อ) ฟรี หาธาตุประจำตัวจากวัน เวลา และจังหวัดเกิด แล้วดูพลอยเสริมดวงที่เข้ากับคุณ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ",
   robots: { index: true, follow: true }, // เจ้าของสั่งเปิดให้ Google เก็บ 23 ธ.ค. 69
   openGraph: { url: "/gem-balance", title: TITLE, description: DESCRIPTION },
 };

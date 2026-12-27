@@ -102,7 +102,7 @@ export function CalendarScreen(props: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={GEM_URI[todayGem.id]} alt="" className="size-10 flex-none" />
           <span className="grid min-w-0">
-            <span className={SOFT}>พลอยวันนี้ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
+            <span className={SOFT}>พลอยวันนี้ จากปฏิทินปาจื้อ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
             <b className="font-quiz-serif text-lg font-semibold leading-tight">{todayGem.th}</b>
           </span>
           <span aria-hidden="true" className="ml-auto flex-none text-sm font-semibold text-[var(--gq-burgundy)]">แตะดู ›</span>
