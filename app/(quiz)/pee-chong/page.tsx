@@ -67,7 +67,7 @@ export default function PeeChongPage() {
         </ToolsHubLink>
       </header>
       <section className="grid gap-3 bg-[var(--gq-burgundy)] px-4 py-7 text-[#FFF6EF]">
-        <h1 className="font-quiz-serif text-[30px] font-semibold leading-snug">ปีชง {YEAR_BE} ปี{YEAR_ANIMAL} มีปีไหนบ้าง</h1>
+        <h1 className="font-quiz-serif text-[30px] font-semibold leading-snug [text-wrap:balance]">ปีชง {YEAR_BE} ปี{YEAR_ANIMAL} มีปีไหนบ้าง</h1>
         <p>ปี {YEAR_BE} เป็นปี{YEAR_ANIMAL} ธาตุไฟ นักษัตรที่นับว่าชงมี 4 ปี</p>
         <p><b>ชง 100%:</b> {namesOf("direct").join(" ")}</p>
         <p><b>ชงร่วม:</b> {namesOf("shared").join(" ")}</p>
