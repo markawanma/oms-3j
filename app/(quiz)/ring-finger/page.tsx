@@ -35,7 +35,7 @@ const H2 = "font-quiz-serif text-[22px] font-semibold leading-snug text-[var(--g
 const CTA = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-center font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]";
 
 // มือขวาหงายหลังมือ: โป้งอยู่ซ้าย ก้อยอยู่ขวา · [x, ยอดนิ้ว, มุมเอียง] เรียงตาม FINGERS
-const SHAPE = [[52, 150, -38], [104, 62, -6], [150, 44, 0], [196, 60, 6], [240, 100, 14]] as const;
+const SHAPE = [[112, 152, -40], [104, 62, -6], [150, 44, 0], [196, 60, 6], [240, 100, 14]] as const;
 
 function Hand() {
   return (
@@ -43,7 +43,7 @@ function Hand() {
       <rect x="84" y="170" width="176" height="150" rx="62" fill="#f1cdb0" />
       {FINGERS.map((f, i) => {
         const [x, top, tilt] = SHAPE[i];
-        const bottom = i === 0 ? 260 : 220;
+        const bottom = i === 0 ? 280 : 220;
         return (
           <a key={f.id} href={`#${f.id}`} aria-label={`${f.name} ${f.word}`}>
             <g transform={`rotate(${tilt} ${x} ${bottom})`}>
