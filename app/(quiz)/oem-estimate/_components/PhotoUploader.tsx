@@ -40,7 +40,7 @@ export function PhotoUploader({
                 // eslint-disable-next-line @next/next/no-img-element -- blob: preview ในเครื่องลูกค้า
                 <img src={p.url} alt={`รูปที่ ${i + 1}`} className="h-[88px] w-[88px] rounded-xl border border-[var(--gq-border)] object-cover" />
               ) : (
-                <span role="status" className="flex h-[88px] w-[88px] items-center justify-center rounded-xl border border-dashed border-[#8A827C] p-1 text-center text-xs">
+                <span role="status" className="flex h-[88px] w-[88px] items-center justify-center rounded-xl border border-dashed border-[#8A827C] p-1 text-center text-[13px]">
                   กำลังเตรียมรูป…
                 </span>
               )}

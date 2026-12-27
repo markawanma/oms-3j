@@ -95,6 +95,7 @@ describe("QA: flow เต็ม", () => {
     expect((screen.getByRole("radio", { name: GOALS[GOALS.length - 1][1] }) as HTMLInputElement).checked).toBe(true);
     expect(f).toHaveBeenCalledTimes(1);
     await u.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await u.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     cleanup();
     render(<GemBalanceClient />);
     expect(screen.queryByText("มีผลเดิมในเครื่องนี้")).toBeNull();
@@ -197,6 +198,7 @@ describe("QA: localStorage", () => {
       throw new Error("blocked");
     });
     await u.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await u.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
   });
 });

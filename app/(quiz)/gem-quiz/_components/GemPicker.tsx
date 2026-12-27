@@ -52,6 +52,39 @@ export function GemPicker({
         <legend className="sr-only">
           พลอยที่ดึงดูดคุณที่สุด — เลือกได้สูงสุด {max} ตัว เรียงตามลำดับที่ชอบ หรือเลือก "ยังไม่แน่ใจ แนะนำให้ฉัน"
         </legend>
+        <button
+          type="button"
+          aria-pressed={isUnsure}
+          onClick={onSelectUnsure}
+          className={`flex min-h-[78px] w-full items-center gap-3.5 rounded-2xl border py-2.5 pl-2.5 pr-4 text-left transition-colors ${
+            isUnsure
+              ? "border-[var(--gq-burgundy)] bg-[var(--gq-burgundy-soft)]"
+              : "border-[var(--gq-burgundy)] hover:bg-[var(--gq-burgundy-soft)]"
+          }`}
+        >
+          <span className="flex h-[58px] w-[58px] flex-none items-center justify-center rounded-xl bg-[var(--gq-ivory)]">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gq-burgundy)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.2 2-2 2.6-.6.5-1 1-1 1.9" />
+              <circle cx="12" cy="17.5" r="0.75" fill="var(--gq-burgundy)" stroke="none" />
+            </svg>
+          </span>
+          <span className="flex flex-1 flex-col gap-0.5">
+            <span className="text-base font-medium text-[var(--gq-text)]">ให้ระบบเลือกให้</span>
+            <span className="text-[13px] text-[var(--gq-text-muted)]">ยังไม่แน่ใจว่าชอบพลอยไหน กดตรงนี้</span>
+          </span>
+          {isUnsure ? (
+            <span
+              aria-hidden="true"
+              className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-[var(--gq-burgundy)] text-white"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          ) : (
+            <span aria-hidden="true" className="h-7 w-7 flex-none rounded-full border border-[var(--gq-border)]" />
+          )}
+        </button>
         {stones.map((stone) => {
           const rank = selected.indexOf(stone.code);
           const isSelected = rank >= 0;
@@ -94,39 +127,6 @@ export function GemPicker({
             </button>
           );
         })}
-        <button
-          type="button"
-          aria-pressed={isUnsure}
-          onClick={onSelectUnsure}
-          className={`flex min-h-[78px] w-full items-center gap-3.5 rounded-2xl border py-2.5 pl-2.5 pr-4 text-left transition-colors ${
-            isUnsure
-              ? "border-[var(--gq-burgundy)] bg-[var(--gq-burgundy-soft)]"
-              : "border-[var(--gq-border)] hover:border-[var(--gq-burgundy-border)]"
-          }`}
-        >
-          <span className="flex h-[58px] w-[58px] flex-none items-center justify-center rounded-xl bg-[var(--gq-ivory)]">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--gq-burgundy)" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.2 2-2 2.6-.6.5-1 1-1 1.9" />
-              <circle cx="12" cy="17.5" r="0.75" fill="var(--gq-burgundy)" stroke="none" />
-            </svg>
-          </span>
-          <span className="flex flex-1 flex-col gap-0.5">
-            <span className="text-base font-medium text-[var(--gq-text)]">ยังไม่แน่ใจ</span>
-            <span className="text-[13px] text-[var(--gq-text-muted)]">แนะนำให้ฉัน</span>
-          </span>
-          {isUnsure ? (
-            <span
-              aria-hidden="true"
-              className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-[var(--gq-burgundy)] text-white"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            </span>
-          ) : (
-            <span aria-hidden="true" className="h-7 w-7 flex-none rounded-full border border-[var(--gq-border)]" />
-          )}
-        </button>
       </fieldset>
     </div>
   );

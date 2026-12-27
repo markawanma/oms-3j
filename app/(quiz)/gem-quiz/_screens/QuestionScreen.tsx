@@ -31,6 +31,7 @@ export function QuestionScreen({
   onSelect,
   onNext,
   onBack,
+  advancing = false,
   hubDirty = false,
   current,
   total,
@@ -42,6 +43,8 @@ export function QuestionScreen({
   onSelect: (code: string) => void;
   onNext: () => void;
   onBack: () => void;
+  /** กำลังพาไปข้อถัดไปเอง — ซ่อนปุ่ม "ถัดไป" */
+  advancing?: boolean;
   /** มีคำตอบ ≥ 2 → กด "เครื่องมือ 3J" แล้วถามก่อนออก */
   hubDirty?: boolean;
   current: number;
@@ -66,7 +69,20 @@ export function QuestionScreen({
           <p className="text-sm text-[var(--gq-text-muted)]">{SUBTITLE_BY_QUESTION[questionCode]}</p>
         </div>
 
-        <div className={`mt-5 ${isListOnly ? "flex flex-col gap-2.5" : "grid grid-cols-2 gap-2.5"}`}>
+        {/* "ยังไม่แน่ใจ" อยู่บนสุด — เจ้าของสั่ง 28 ธ.ค. 69 */}
+        {listExtraOption && (
+          <div className="mt-5">
+            <OptionCard
+              variant="list"
+              selected={selected === listExtraOption.code}
+              onClick={() => onSelect(listExtraOption.code)}
+              icon={<QuestionOptionIcon questionCode={questionCode} optionCode={listExtraOption.code} size={20} />}
+              label={listExtraOption.labelTh}
+            />
+          </div>
+        )}
+
+        <div className={`${listExtraOption ? "mt-2.5" : "mt-5"} ${isListOnly ? "flex flex-col gap-2.5" : "grid grid-cols-2 gap-2.5"}`}>
           {(isListOnly ? options : gridOptions).map((option) => (
             <OptionCard
               key={option.code}
@@ -78,25 +94,16 @@ export function QuestionScreen({
             />
           ))}
         </div>
-
-        {listExtraOption && (
-          <div className="mt-2.5">
-            <OptionCard
-              variant="list"
-              selected={selected === listExtraOption.code}
-              onClick={() => onSelect(listExtraOption.code)}
-              icon={<QuestionOptionIcon questionCode={questionCode} optionCode={listExtraOption.code} size={20} />}
-              label={listExtraOption.labelTh}
-            />
-          </div>
-        )}
       </div>
 
-      <div className="border-t border-[var(--gq-border-soft)] px-5 py-5">
-        <PrimaryButton onClick={onNext} disabled={!selected} trailingArrow>
-          ถัดไป
-        </PrimaryButton>
-      </div>
+      {/* ปุ่ม "ถัดไป" เหลือไว้เฉพาะตอนย้อนกลับมาที่ข้อที่ตอบแล้ว */}
+      {selected && !advancing && (
+        <div className="border-t border-[var(--gq-border-soft)] px-5 py-5">
+          <PrimaryButton onClick={onNext} trailingArrow>
+            ถัดไป
+          </PrimaryButton>
+        </div>
+      )}
     </div>
   );
 }

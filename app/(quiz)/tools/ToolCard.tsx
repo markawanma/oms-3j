@@ -73,7 +73,7 @@ export function ToolCard({ tool, children }: { tool: HubTool; children?: ReactNo
             <p className="mt-1 text-[14px] leading-relaxed text-[var(--gq-text-muted)] [overflow-wrap:anywhere]">
               {tool.description}
             </p>
-            <p className="mt-2 inline-block rounded-full bg-[var(--gq-burgundy-soft)] px-3 py-1 text-[12px] leading-snug text-[var(--gq-burgundy-dark)]">
+            <p className="mt-2 inline-block rounded-full bg-[var(--gq-burgundy-soft)] px-3 py-1 text-[13px] leading-snug text-[var(--gq-burgundy-dark)]">
               {tool.meta}
             </p>
             {children}

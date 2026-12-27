@@ -14,6 +14,7 @@ export function PreferenceScreen({
   max,
   onNext,
   onBack,
+  advancing = false,
   hubDirty = false,
   current,
   total,
@@ -30,6 +31,7 @@ export function PreferenceScreen({
   max: number;
   onNext: () => void;
   onBack: () => void;
+  advancing?: boolean;
   /** มีคำตอบ ≥ 2 → กด "เครื่องมือ 3J" แล้วถามก่อนออก */
   hubDirty?: boolean;
   current: number;
@@ -63,11 +65,15 @@ export function PreferenceScreen({
         </div>
       </div>
 
-      <div className="border-t border-[var(--gq-border-soft)] px-5 py-5">
-        <PrimaryButton onClick={onNext} disabled={selected.length === 0 && !isUnsure} trailingArrow>
-          ถัดไป
-        </PrimaryButton>
-      </div>
+      {/* ปุ่มติดขอบล่าง ไม่ต้องเลื่อนผ่านพลอยทุกตัว · โผล่เมื่อเลือกแล้ว */}
+      {(selected.length > 0 || isUnsure) && !advancing && (
+        <div className="sticky bottom-0 border-t border-[var(--gq-border-soft)] bg-white px-5 py-4">
+          {!isUnsure && <p className="mb-2 text-center text-sm text-[var(--gq-text-muted)]">เลือกแล้ว {selected.length}/{max} พลอย</p>}
+          <PrimaryButton onClick={onNext} trailingArrow>
+            ถัดไป
+          </PrimaryButton>
+        </div>
+      )}
     </div>
   );
 }

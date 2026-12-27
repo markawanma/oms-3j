@@ -49,7 +49,7 @@ const SPOTS = [
 
 function Hand() {
   return (
-    <svg viewBox="0 0 296 392" className="mx-auto w-full max-w-[300px]" role="group" aria-label="แตะนิ้วเพื่ออ่านความหมาย">
+    <svg id="hand" viewBox="0 0 296 392" className="scroll-mt-4 mx-auto w-full max-w-[300px]" role="group" aria-label="แตะนิ้วเพื่ออ่านความหมาย">
       <defs>
         <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fbe0cb" />
@@ -88,7 +88,8 @@ export default function RingFingerPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      <header className="flex justify-center py-3">
+      <header className="relative flex justify-center py-3">
+        <ToolsHubLink variant="nav" className="absolute right-1 top-1/2 -translate-y-1/2" />
         <ToolsHubLink variant="mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/3j-logo.png" alt="3J Jewelry" width={87} height={56} />
@@ -112,6 +113,7 @@ export default function RingFingerPage() {
                 <div>
                   <h3 className="font-quiz-serif text-[19px] font-semibold">{f.name} <span className="text-[16px]" style={{ color: f.hex }}>{f.word}</span></h3>
                   <p className="text-[14px] leading-relaxed">{f.meaning}</p>
+                  <a href="#hand" className="inline-flex min-h-11 items-center text-[14px] font-semibold underline underline-offset-4">เลือกนิ้วอื่น</a>
                 </div>
               </li>
             ))}

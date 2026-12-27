@@ -28,6 +28,13 @@ function optionLabel(questionCode: string, optionCode: string): string {
   return opt.labelTh;
 }
 
+/** แตะคำตอบข้อเลือกเดียว แล้วรอให้พาไปจอถัดไปเอง */
+async function tap(user: ReturnType<typeof userEvent.setup>, name: string | RegExp) {
+  const el = screen.getByRole("button", { name });
+  await user.click(el);
+  await waitFor(() => expect(el).not.toBeInTheDocument());
+}
+
 function renderQuiz(token: string | null = "test-token") {
   return render(<GemQuizClient token={token} />);
 }
@@ -56,22 +63,18 @@ async function completeQuizToResult(
 
   await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
 
-  await user.click(screen.getByRole("button", { name: optionLabel("birth_day", birthDay) }));
-  await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+  await tap(user, optionLabel("birth_day", birthDay));
 
-  await user.click(screen.getByRole("button", { name: optionLabel("intention", intention) }));
-  await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+  await tap(user, optionLabel("intention", intention));
 
-  await user.click(screen.getByRole("button", { name: optionLabel("feeling", feeling) }));
-  await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+  await tap(user, optionLabel("feeling", feeling));
 
   for (const name of likedNames) {
     await user.click(screen.getByRole("button", { name: new RegExp(name) }));
   }
   await user.click(screen.getByRole("button", { name: "ถัดไป" }));
 
-  await user.click(screen.getByRole("button", { name: optionLabel("jewelry_type", jewelryType) }));
-  await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+  await tap(user, optionLabel("jewelry_type", jewelryType));
 
   await screen.findByRole("heading", { name: "ทำไมถึงเหมาะกับคุณวันนี้?" }, { timeout: RESULT_TIMEOUT });
 }
@@ -92,14 +95,28 @@ describe("GemQuizClient", () => {
     expect(screen.getByRole("heading", { name: question("birth_day").labelTh })).toBeInTheDocument();
   });
 
-  it("ปุ่มถัดไปของ Q1 disable จนกว่าจะเลือกคำตอบ", async () => {
+  it("Q1 แตะคำตอบแล้วพาไปข้อถัดไปเอง · ไม่มีปุ่มถัดไปให้กดก่อนตอบ", async () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
 
-    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "ถัดไป" })).not.toBeInTheDocument();
+    await tap(user, optionLabel("birth_day", "sun"));
+    expect(screen.getByRole("heading", { name: question("intention").labelTh })).toBeInTheDocument();
+  });
+
+  it("แตะรัวสองคำตอบติดกัน — นับแค่อันแรก ไม่ตอบข้อถัดไปแทน", async () => {
+    const user = userEvent.setup();
+    renderQuiz();
+    await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
+    const sun = screen.getByRole("button", { name: optionLabel("birth_day", "sun") });
+    const mon = screen.getByRole("button", { name: optionLabel("birth_day", "mon") });
+    await user.click(sun);
+    await user.click(mon);
+    expect(sun).toHaveAttribute("aria-pressed", "true");
+    expect(mon).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() => expect(sun).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: question("intention").labelTh })).toBeInTheDocument();
   });
 
   it("ปุ่มย้อนกลับจาก Q1 กลับไปที่ landing ได้", async () => {
@@ -115,12 +132,9 @@ describe("GemQuizClient", () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("intention", "career") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("feeling", "energy") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
+    await tap(user, optionLabel("intention", "career"));
+    await tap(user, optionLabel("feeling", "energy"));
 
     // เลือก MAX_LIKED_STONES ตัวแรกตาม config order (ไม่สนใจลำดับที่ถูกสุ่ม)
     const toPick = GEM_QUIZ_STONES.slice(0, MAX_LIKED_STONES);
@@ -167,7 +181,7 @@ describe("GemQuizClient", () => {
     const cta = screen.getByRole("link", { name: /ลองพลอยของคุณบนแหวน/ });
     expect(cta).toHaveAttribute("href", expectedCta);
     expect(cta).not.toHaveAttribute("target");
-    const line = screen.getByRole("link", { name: /ดูเครื่องประดับจากพลอยนี้/ });
+    const line = screen.getByRole("link", { name: /ถามแอดมินเรื่องพลอยนี้ทาง LINE/ });
     expect(line.getAttribute("href")).toMatch(/^https:\/\/lin\.ee\//);
 
     // ดูพลอยทางเลือกแล้ว top3 ใน CTA ต้องไม่เปลี่ยนลำดับ (ไม่ขึ้นกับ focus)
@@ -322,10 +336,8 @@ describe("GemQuizClient", () => {
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
 
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "mon") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("intention", "wealth") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "mon"));
+    await tap(user, optionLabel("intention", "wealth"));
     // อยู่ที่ Q3 แล้ว ยังไม่เลือกอะไร
     expect(screen.getByRole("heading", { name: question("feeling").labelTh })).toBeInTheDocument();
 
@@ -354,12 +366,9 @@ describe("GemQuizClient", () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("intention", "career") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("feeling", "energy") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
+    await tap(user, optionLabel("intention", "career"));
+    await tap(user, optionLabel("feeling", "energy"));
 
     const [stoneA, stoneB, stoneC] = GEM_QUIZ_STONES.slice(0, 3);
     await user.click(screen.getByRole("button", { name: new RegExp(stoneA.nameEn) }));
@@ -388,20 +397,16 @@ describe("GemQuizClient", () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("intention", "career") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("feeling", "energy") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
+    await tap(user, optionLabel("intention", "career"));
+    await tap(user, optionLabel("feeling", "energy"));
 
-    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "ถัดไป" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: new RegExp(GEM_QUIZ_STONES[0].nameEn) }));
     expect(screen.getByRole("button", { name: "ถัดไป" })).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("jewelry_type", "ring") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("jewelry_type", "ring"));
 
     await screen.findByRole("heading", { name: "ทำไมถึงเหมาะกับคุณวันนี้?" }, { timeout: RESULT_TIMEOUT });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -418,35 +423,26 @@ describe("GemQuizClient", () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("intention", "career") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("feeling", "energy") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
+    await tap(user, optionLabel("intention", "career"));
+    await tap(user, optionLabel("feeling", "energy"));
 
-    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "ถัดไป" })).not.toBeInTheDocument();
     const unsureBtn = screen.getByRole("button", { name: /ยังไม่แน่ใจ/ });
-    await user.click(unsureBtn);
-    expect(unsureBtn).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeEnabled();
-
-    // เลือกพลอยจริงทีหลังต้องเคลียร์ "ยังไม่แน่ใจ" (exclusive กัน)
     const stoneBtn = screen.getByRole("button", { name: new RegExp(GEM_QUIZ_STONES[0].nameEn) });
-    await user.click(stoneBtn);
-    expect(unsureBtn).toHaveAttribute("aria-pressed", "false");
-    expect(stoneBtn).toHaveAttribute("aria-pressed", "true");
-
-    // กดเลือกพลอยจริงอีกครั้งเพื่อยกเลิก แล้วกลับไปกด "ยังไม่แน่ใจ" เพื่อทดสอบ
-    // เส้นทาง submit liked=[]
+    // เลือกพลอยค้างไว้แล้วกด "ยังไม่แน่ใจ" → ไม่พาไปเอง (กันแตะพลาด) และล้างพลอย (exclusive)
     await user.click(stoneBtn);
     await user.click(unsureBtn);
     expect(unsureBtn).toHaveAttribute("aria-pressed", "true");
     expect(stoneBtn).toHaveAttribute("aria-pressed", "false");
+    // เลือกพลอยจริงอีกครั้งต้องเคลียร์ "ยังไม่แน่ใจ" แล้วกลับไปกดอีกรอบ
+    await user.click(stoneBtn);
+    expect(unsureBtn).toHaveAttribute("aria-pressed", "false");
+    await user.click(unsureBtn);
+    expect(unsureBtn).toHaveAttribute("aria-pressed", "true");
 
     await user.click(screen.getByRole("button", { name: "ถัดไป" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("jewelry_type", "ring") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("jewelry_type", "ring"));
 
     await screen.findByRole("heading", { name: "ทำไมถึงเหมาะกับคุณวันนี้?" }, { timeout: RESULT_TIMEOUT });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -458,8 +454,7 @@ describe("GemQuizClient", () => {
     const user = userEvent.setup();
     const { unmount } = renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
     expect(screen.getByRole("heading", { name: question("intention").labelTh })).toBeInTheDocument();
 
     // จำลอง full page reload: unmount (ไม่มี sessionStorage/pushState เก็บ state อยู่ในโค้ดปัจจุบัน) แล้ว render ใหม่
@@ -482,8 +477,7 @@ describe("GemQuizClient", () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
     expect(() => window.dispatchEvent(new PopStateEvent("popstate"))).not.toThrow();
     expect(await screen.findByRole("heading", { name: /DAILY/ })).toBeInTheDocument();
   });
@@ -509,26 +503,25 @@ describe("GemQuizClient", () => {
 
     await user.keyboard(" ");
     expect(firstOption).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeEnabled();
+    expect(await screen.findByRole("heading", { name: question("intention").labelTh })).toBeInTheDocument();
   });
 
   it("aria-pressed ของตัวเลือก Q2 (grid) สลับถูกต้องตาม state จริง ไม่ใช่แค่สายตา", async () => {
     const user = userEvent.setup();
     renderQuiz();
     await user.click(screen.getByRole("button", { name: "เริ่มทำแบบทดสอบ" }));
-    await user.click(screen.getByRole("button", { name: optionLabel("birth_day", "sun") }));
-    await user.click(screen.getByRole("button", { name: "ถัดไป" }));
+    await tap(user, optionLabel("birth_day", "sun"));
 
+    await tap(user, optionLabel("intention", "love"));
+    // ย้อนกลับมา: คำตอบเดิมยังถูกเลือก และมีปุ่ม "ถัดไป" ให้
+    await user.click(screen.getByRole("button", { name: "ย้อนกลับ" }));
+    await screen.findByRole("heading", { name: question("intention").labelTh });
     const loveBtn = screen.getByRole("button", { name: optionLabel("intention", "love") });
     const wealthBtn = screen.getByRole("button", { name: optionLabel("intention", "wealth") });
-    expect(loveBtn).toHaveAttribute("aria-pressed", "false");
-    expect(wealthBtn).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(loveBtn);
     expect(loveBtn).toHaveAttribute("aria-pressed", "true");
     expect(wealthBtn).toHaveAttribute("aria-pressed", "false");
-
-    // single-select: เลือกตัวอื่นแทน -> ตัวเดิมต้องกลับเป็น false (ไม่ใช่ multi-select ค้าง)
+    expect(screen.getByRole("button", { name: "ถัดไป" })).toBeInTheDocument();
+    // single-select: เลือกตัวอื่นแทน → ตัวเดิมต้องกลับเป็น false
     await user.click(wealthBtn);
     expect(wealthBtn).toHaveAttribute("aria-pressed", "true");
     expect(loveBtn).toHaveAttribute("aria-pressed", "false");

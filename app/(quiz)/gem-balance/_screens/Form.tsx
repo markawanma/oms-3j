@@ -13,13 +13,15 @@ const BOX = `mt-0.5 h-[22px] w-[22px] flex-none accent-[#A2191D] ${FOCUS}`;
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const num = (v: string) => (v === "" ? null : Number(v));
 
-export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: (p: Person, keep: boolean) => void }) {
+export type FormDraft = { f: Record<"d" | "m" | "y" | "hh" | "mm" | "pv", string>; unknown: boolean; goal: Goal; sex: Sex | undefined };
+
+export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | null; draft: FormDraft | null; onDraft: (d: FormDraft) => void; onSubmit: (p: Person, keep: boolean) => void }) {
   const s = seed?.input;
   const str = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
-  const [f, setF] = useState({ d: str(s?.d), m: str(s?.m), y: str(s?.y), hh: str(s?.hh), mm: str(s?.mm), pv: s?.pv ?? "" });
-  const [unknown, setUnknown] = useState(s ? s.hh === null : false);
-  const [goal, setGoal] = useState<Goal>(seed?.goal ?? "balance");
-  const [sex, setSex] = useState<Sex | undefined>(s?.sex);
+  const [f, setF] = useState(draft?.f ?? { d: str(s?.d), m: str(s?.m), y: str(s?.y), hh: str(s?.hh), mm: str(s?.mm), pv: s?.pv ?? "" });
+  const [unknown, setUnknown] = useState(draft?.unknown ?? (s ? s.hh === null : false));
+  const [goal, setGoal] = useState<Goal>(draft?.goal ?? seed?.goal ?? "balance");
+  const [sex, setSex] = useState<Sex | undefined>(draft ? draft.sex : s?.sex);
   const [ok, setOk] = useState(false);
   const [keep, setKeep] = useState(false);
   const [error, setError] = useState("");
@@ -33,6 +35,9 @@ export function FormScreen({ seed, onSubmit }: { seed: Person | null; onSubmit: 
     box.scrollIntoView?.({ block: "center" });
     box.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled)")?.focus({ preventScroll: true });
   }, [tries]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ไม่จำช่องยินยอม ต้องกดยินยอมใหม่ทุกครั้ง
+  useEffect(() => { onDraft({ f, unknown, goal, sex }); }, [f, unknown, goal, sex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const select = (key: keyof typeof f, label: string, placeholder: string, options: [string | number, string | number][], disabled = false) => (
     <select

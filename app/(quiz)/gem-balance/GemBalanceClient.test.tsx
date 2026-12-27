@@ -82,6 +82,7 @@ describe("GemBalanceClient", () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     // ไม่ได้ติ๊กจำก็ลบได้ — กันคนถัดไปบนเครื่องเดียวกันเห็นผล
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
     act(() => window.history.forward());
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
@@ -95,6 +96,7 @@ describe("GemBalanceClient", () => {
     await user.click(screen.getByRole("radio", { name: "การงาน" }));
     expect(parseSaved(window.localStorage.getItem(STORAGE_KEY))?.goal).toBe("career");
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(screen.queryByText("มีผลเดิมในเครื่องนี้")).toBeNull();
   });
@@ -434,6 +436,30 @@ describe("ประวัติเบราว์เซอร์: เคสจ�
     expect((screen.getByLabelText("วันที่") as HTMLSelectElement).value).toBe("");
   });
 
+  it("ค่าที่กรอกค้างของอีกคน ไม่ไปปนกับฟอร์มของคนแรก (ย้อน/เดินหน้า)", async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    const day = () => (screen.getByLabelText("วันที่") as HTMLSelectElement).value;
+    const sex = (name: string) => (screen.getByRole("radio", { name }) as HTMLInputElement).checked;
+    await fill(user);
+    await screen.findByText("สี่เสาของคุณ");
+    await user.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await user.selectOptions(screen.getByLabelText("วันที่"), "3"); // คนที่สองกรอกค้าง ยังไม่เลือกเพศ
+    act(() => window.history.back());
+    await screen.findByText("สี่เสาของคุณ");
+    act(() => window.history.back());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
+    expect(day()).toBe("15");
+    expect(sex("ผู้ชาย")).toBe(true);
+    act(() => window.history.forward());
+    await screen.findByText("สี่เสาของคุณ");
+    act(() => window.history.forward());
+    await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
+    expect(day()).not.toBe("15");
+    expect(sex("ผู้ชาย")).toBe(false);
+  });
+
   it("Ctrl-คลิกแหวนไม่พักผลไว้ · ลบข้อมูลแล้วไม่กลับมา", async () => {
     window.history.replaceState(null, "");
     const user = userEvent.setup();
@@ -446,6 +472,7 @@ describe("ประวัติเบราว์เซอร์: เคสจ�
     fireEvent.click(ring(), { ctrlKey: true });
     fireEvent.click(ring());
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     first.unmount();
     window.history.replaceState({ gb }, "");
     render(<GemBalanceClient />);

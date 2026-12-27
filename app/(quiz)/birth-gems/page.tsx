@@ -38,7 +38,8 @@ export default function BirthGemsPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      <header className="flex justify-center py-3">
+      <header className="relative flex justify-center py-3">
+        <ToolsHubLink variant="nav" className="absolute right-1 top-1/2 -translate-y-1/2" />
         <ToolsHubLink variant="mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/3j-logo.png" alt="3J Jewelry" width={87} height={56} />
@@ -63,7 +64,8 @@ export default function BirthGemsPage() {
         <section className="grid gap-3">
           <h2 className={H2}>สีและพลอย 7 วัน</h2>
           <BirthDayCards anchors />
-          <p className="text-[14px]">บางชนิดเป็นงานสั่งทำพิเศษ <a href="https://lin.ee/PzIJl6j" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4">ทักแอดมินทาง LINE</a></p>
+          <p className="text-[14px]">บางชนิดเป็นงานสั่งทำพิเศษ</p>
+          <a href="https://lin.ee/PzIJl6j" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-[var(--gq-burgundy)] px-5 font-semibold text-[var(--gq-burgundy-dark)]">ทักแอดมินทาง LINE</a>
         </section>
 
         <section className="grid gap-3 text-center">

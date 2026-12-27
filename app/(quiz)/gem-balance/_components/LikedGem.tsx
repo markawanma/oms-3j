@@ -52,7 +52,7 @@ export function LikedGem({ r }: { r: Reading }) {
           <button key={x.id} type="button" aria-pressed={x.id === liked} onClick={() => setLiked(x.id)} className={`relative grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] py-2 leading-tight ${x.id === liked ? PICKED : TAP} ${FOCUS}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={GEM_URI[x.id]} alt="" className="size-10" />
-            {x.id === liked && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-xs not-italic text-white">✓</i>}
+            {x.id === liked && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-[13px] not-italic text-white">✓</i>}
             <span className="text-sm font-semibold">{x.th}</span>
           </button>
         ))}

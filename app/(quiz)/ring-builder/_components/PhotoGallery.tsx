@@ -110,7 +110,7 @@ export function PhotoGallery({ photos, designName, views }: { photos: readonly S
           </div>
         ))}
       </div>
-      <p className="text-xs leading-[1.6] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.photosNote}</p>
+      <p className="text-[13px] leading-[1.6] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.photosNote}</p>
     </div>
   );
 }

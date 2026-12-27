@@ -25,7 +25,7 @@ export const STATUS_TONE: Record<Status, string> = {
 };
 
 export function StatusTag({ status, small }: { status: Status; small?: boolean }) {
-  return <span className={`inline-block rounded-full font-semibold ${small ? "px-1.5 py-0.5 text-xs" : "px-3 py-0.5 text-sm"} ${STATUS_TONE[status]}`}>{STATUS[status]}</span>;
+  return <span className={`inline-block rounded-full font-semibold ${small ? "px-1.5 py-0.5 text-[13px]" : "px-3 py-0.5 text-sm"} ${STATUS_TONE[status]}`}>{STATUS[status]}</span>;
 }
 
 /** loading / โหลดตัวคำนวณไม่สำเร็จ */

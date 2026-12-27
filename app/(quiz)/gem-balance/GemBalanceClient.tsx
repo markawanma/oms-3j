@@ -1,6 +1,8 @@
 "use client";
 // app/(quiz)/gem-balance/GemBalanceClient.tsx — คุมจอ start / form / result / cal
 // ข้อมูลเกิดอยู่ใน state ของหน้าเท่านั้น (localStorage เฉพาะเมื่อติ๊ก "จำข้อมูล") · network: โหลด chunk ตัวคำนวณ + ส่งรหัสหยาบแบบไม่ระบุตัวตน (send-result.ts)
+import { ChongCard } from "./_components/ChongCard";
+import { ToolsHubLink } from "../_components/ToolsHubLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
@@ -11,7 +13,7 @@ import type { ClickTarget } from "@/lib/gem-balance/click";
 import { EngineState, FOCUS, TAP } from "./_components/ui";
 import { CalendarScreen, type CalDate } from "./_screens/Calendar";
 import type { Drill } from "./_screens/LuckYears";
-import { FormScreen } from "./_screens/Form";
+import { FormScreen, type FormDraft } from "./_screens/Form";
 import { ResultScreen } from "./_screens/Result";
 import { StartScreen } from "./_screens/Start";
 
@@ -63,6 +65,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const rewound = useRef(from !== null); // กู้ผลได้แล้ว ไม่ต้องถอยประวัติ
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
+  const [askChong, setAskChong] = useState(false); // เข้ามาจากลิงก์หน้าปีชง
+  useEffect(() => setAskChong(new URLSearchParams(window.location.search).get("q") === "chong"), []);
+  // ค่าที่กรอกค้าง อยู่ในหน่วยความจำเท่านั้น และคืนให้เฉพาะ entry ประวัติเดิม — ฟอร์มของอีกคนต้องไม่ปนกัน
+  const draft = useRef<{ at: number; d: FormDraft } | null>(null);
 
   useEffect(() => {
     kept = null; // ใช้แล้วทิ้ง
@@ -150,6 +156,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
 
   const openForm = (prefill: Person | null, other = false) => {
     otherPerson.current = other;
+    if (prefill || other) draft.current = null;
     setSeed(prefill);
     go("form");
     forms.current[at.current] = { seed: prefill, other };
@@ -162,6 +169,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     go("result");
   };
   const submit = (p: Person, keep: boolean) => {
+    draft.current = null;
     forms.current[at.current] = { seed: p, other: false }; // ย้อนมาหลังส่งแล้ว = แก้ข้อมูลชุดนี้
     if (keep) {
       storePerson(p, ENGINE_VERSION);
@@ -216,6 +224,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     reveal(v);
   };
   const wipe = () => {
+    draft.current = null;
     kept = null; // ลบ = ต้องไม่เหลือสำเนาในหน่วยความจำ
     forms.current = {};
     wipePerson();
@@ -247,28 +256,32 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     <div ref={root} className="flex min-w-0 flex-col text-base leading-relaxed">
       {/* honeypot: คนมองไม่เห็น bot ที่กรอกทุกช่องถูก server ทิ้งเงียบ */}
       <input ref={hp} name="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white border-b border-[var(--gq-divider)] px-4 py-2 text-sm">
+      <header className="sticky top-0 z-10 flex items-center gap-1 whitespace-nowrap bg-white border-b border-[var(--gq-divider)] px-3 py-2 text-sm min-[420px]:gap-3 min-[420px]:px-4">
         {view !== "start" && (
           <button type="button" className={`min-h-11 rounded-xl border-[1.5px] px-3 font-semibold ${TAP} ${FOCUS}`} onClick={back}>
             ‹ ย้อนกลับ
           </button>
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/3j-logo.png" alt="3J Jewelry" className="h-10 w-auto" />
+        <img src="/3j-logo.png" alt="3J Jewelry" className={view === "start" ? "h-10 w-auto" : "hidden h-10 w-auto min-[420px]:block"} />
         <span className={view === "start" ? "" : "sr-only"}>GEM BALANCE</span>
         {view !== "start" && (
           <button type="button" className={`ml-auto min-h-11 px-2 font-semibold text-[var(--gq-burgundy)] ${FOCUS}`} onClick={() => go("start")}>
             หน้าแรก
           </button>
         )}
+        {/* ทางออกไปหน้าเครื่องมือจากทุกจอ ยกเว้นตอนกรอกฟอร์มค้าง */}
+        {view !== "form" && <ToolsHubLink variant="nav" className={view === "start" ? "ml-auto" : ""} />}
       </header>
 
       {view === "start" && (
         <StartScreen saved={saved} onFull={() => openForm(null)} onAgain={() => saved && showResult(saved)} onWipe={wipe} onCalendar={() => openCal(saved)} />
       )}
-      {view === "form" && <FormScreen seed={seed} onSubmit={submit} />}
+      {view === "form" && <FormScreen key={at.current} seed={seed} draft={draft.current?.at === at.current ? draft.current.d : null} onDraft={(d) => (draft.current = { at: at.current, d })} onSubmit={submit} />}
       {view === "result" &&
         (cur && reading ? (
+          <>
+          {askChong && engine && <ChongCard engine={engine} r={reading} onDeep={() => go("deep")} />}
           <ResultScreen
             person={cur}
             r={reading}
@@ -283,6 +296,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onRing={keepForRing}
             onTrack={track}
           />
+          </>
         ) : (
           waiting
         ))}

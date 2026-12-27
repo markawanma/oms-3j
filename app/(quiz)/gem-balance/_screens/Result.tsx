@@ -1,4 +1,5 @@
 "use client";
+import { WipeButton } from "../_components/WipeButton";
 import Link from "next/link";
 import { useRef } from "react";
 import {
@@ -177,7 +178,7 @@ export function ResultScreen(props: {
             <button key={g.id} type="button" aria-pressed={g.id === sel.id} onClick={() => props.onSelect(g.id)} className={`relative grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] px-0.5 py-2.5 leading-tight ${g.id === sel.id ? PICKED : TAP} ${FOCUS}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={GEM_URI[g.id]} alt="" className="w-14" />
-              {g.id === sel.id && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-xs not-italic text-white">✓</i>}
+              {g.id === sel.id && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-[13px] not-italic text-white">✓</i>}
               <b className="text-[15px] font-semibold">{gemOf(g.id).th}</b>
               <StatusTag status={g.status} small />
             </button>
@@ -194,7 +195,7 @@ export function ResultScreen(props: {
           {/* Link: เปลี่ยนหน้าโดยไม่โหลดใหม่ ย้อนกลับมาจึงยังเห็นผลดวง · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}
           <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) props.onRing(); props.onTrack("ring", sel.id); }}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
           <a className={`${BTN_PLAIN} grid place-items-center text-center`} href={lineUrl} target="_blank" rel="noopener noreferrer" onClick={() => props.onTrack("line", sel.id)}>{pair ? `ทัก LINE สอบถาม${gemOf(sel.id).th} + ${gemOf(pair.gem.id).th}` : `ทัก LINE สอบถามพลอย${gemOf(sel.id).th}`}</a>
-          <button type="button" className={BTN_PLAIN} onClick={() => cardBox.current?.scrollIntoView({ block: "start" })}>บันทึกผลเป็นรูป</button>
+          <button type="button" className={BTN_PLAIN} onClick={() => cardBox.current?.scrollIntoView({ block: "start" })}>ไปที่รูปสำหรับบันทึก</button>
         </div>
         <p className={SMALL}>การจับคู่พลอยกับธาตุเป็นสัญลักษณ์ของ GEM BALANCE ไม่ใช่มาตรฐานปาจื้อ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
       </section>
@@ -244,7 +245,7 @@ export function ResultScreen(props: {
         <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>
         <button type="button" className={BTN_PLAIN} onClick={props.onOther}>ทำแบบทดสอบของอีกคน</button>
         <button type="button" className={BTN_PLAIN} onClick={props.onEdit}>แก้ข้อมูลเกิด</button>
-        <button type="button" className={BTN_PLAIN} onClick={props.onWipe}>ลบข้อมูลของฉัน</button>
+        <WipeButton onWipe={props.onWipe} />
       </div>
       <p className={SMALL}>ผลนี้คำนวณตามหลักปาจื้อและการเทียบสีพลอยกับธาตุของ GEM BALANCE เป็นความเชื่อส่วนบุคคล ไม่มีหลักฐานทางวิทยาศาสตร์รองรับ และไม่รับประกันผลด้านการเงิน การงาน ความรัก หรือสุขภาพ โปรดใช้วิจารณญาณ</p>
     </div>

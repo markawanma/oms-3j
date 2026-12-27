@@ -56,7 +56,7 @@ export function LoadingScreen({ heroColors }: { heroColors: GemQuizStoneColors }
         </h1>
       </div>
       <div className="flex flex-col items-start gap-2.5 text-sm text-[var(--gq-text-muted)]">
-        <span className="text-xs tracking-[0.08em]">วิเคราะห์จาก</span>
+        <span className="text-[13px] tracking-[0.08em]">วิเคราะห์จาก</span>
         {CHECKLIST.map((item, i) => (
           <span key={item} className="flex items-center gap-2.5">
             <CheckIcon twinkle={i === CHECKLIST.length - 1} />

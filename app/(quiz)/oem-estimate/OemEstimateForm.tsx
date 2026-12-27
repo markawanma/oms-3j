@@ -334,7 +334,7 @@ export function OemEstimateForm() {
       </h2>
       <p className={HELP}>กรอกเท่าที่ทราบ ใส่ได้สูงสุด 5 แบบ</p>
       <p className={HELP}>{SMALL_ORDER_NOTE}</p>
-      <a href={LINE_OA_URL} className={`${BTN_OUTLINE} mt-3`}>
+      <a href={LINE_OA_URL} target="_blank" rel="noopener noreferrer" className={`${BTN_OUTLINE} mt-3`}>
         {LINE_SEND_CTA}
       </a>
 
@@ -396,14 +396,14 @@ export function OemEstimateForm() {
 
       <p className={`${HELP} mt-6 break-words`}>
         {PRIVACY_TEXT}{" "}
-        <a href={LINE_OA_URL} className="inline-flex min-h-11 items-center font-semibold underline">
+        <a href={LINE_OA_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">
           {PRIVACY_LINE_LABEL}
         </a>
       </p>
       {submitError && (
         <div role="alert" className="mt-3 rounded-xl bg-[#FFF1DA] px-3.5 py-2.5 text-[#6B4300]">
           <p>{submitError}</p>
-          <a href={LINE_OA_URL} className="inline-flex min-h-11 items-center font-semibold underline">
+          <a href={LINE_OA_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">
             ทักทาง LINE
           </a>
         </div>
@@ -411,7 +411,7 @@ export function OemEstimateForm() {
       <button type="submit" className={`${BTN_PRIMARY} mt-3`} onClick={submit} aria-busy={sending || undefined}>
         {sending ? "กำลังส่ง…" : "ส่งให้ทีมเสนอราคา"}
       </button>
-      <a href={LINE_OA_URL} className={`${BTN_OUTLINE} mt-3`}>
+      <a href={LINE_OA_URL} target="_blank" rel="noopener noreferrer" className={`${BTN_OUTLINE} mt-3`}>
         {LINE_SEND_CTA}
       </a>
     </form>

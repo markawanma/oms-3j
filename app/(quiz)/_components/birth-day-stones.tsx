@@ -43,7 +43,7 @@ export function BirthDayCards({ anchors = false }: { anchors?: boolean }) {
               <Fragment key={name}><span className="whitespace-nowrap">{name}</span>{" "}</Fragment>
             ))}
           </p>
-          {d.id === "wed" && <p className="text-[12px] text-[var(--gq-text-muted)]">เกิดพุธกลางคืน บางตำราใช้สีเทาหรือดำ</p>}
+          {d.id === "wed" && <p className="text-[14px] text-[var(--gq-text-muted)]">เกิดพุธกลางคืน บางตำราใช้สีเทาหรือดำ</p>}
         </li>
       ))}
     </ul>

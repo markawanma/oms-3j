@@ -37,13 +37,28 @@ const HUE = {
 function Section({ hue, han, title, children }: { hue: keyof typeof HUE; han: string; title: string; children: ReactNode }) {
   const [ink, tint] = HUE[hue];
   return (
-    <section className="min-w-0 overflow-hidden rounded-[18px] border-2 bg-white" style={{ borderColor: ink }}>
+    <section data-hue={hue} className="min-w-0 scroll-mt-16 overflow-hidden rounded-[18px] border-2 bg-white" style={{ borderColor: ink }}>
       <div className="flex items-center gap-3 px-4 py-3" style={{ background: tint }}>
         <span lang="zh" aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full font-quiz-serif text-xl font-semibold text-white" style={{ background: ink }}>{han}</span>
         <h2 className={H2} style={{ color: ink }}>{title}</h2>
       </div>
       <div className="grid gap-3 p-4">{children}</div>
     </section>
+  );
+}
+
+const CHIPS = [["self", "ตัวตน"], ["work", "อาชีพ"], ["love", "คู่"], ["year", "ปีชง"], ["month", "12 เดือน"], ["money", "เงิน"], ["days", "วันดี"], ["colour", "สีมงคล"], ["body", "ร่างกาย"], ["luck", "10 ปี"]] as const;
+
+/** ปุ่มข้ามไปหมวด (เลื่อนในหน้า ไม่เพิ่มประวัติเบราว์เซอร์) */
+function JumpChips() {
+  return (
+    <nav aria-label="ข้ามไปหมวด" className="flex flex-wrap gap-2">
+      {CHIPS.map(([hue, label]) => (
+        <button key={hue} type="button" className="min-h-11 rounded-full border-2 px-4 text-sm font-semibold" style={{ borderColor: HUE[hue][0], color: HUE[hue][0], background: HUE[hue][1] }} onClick={(e) => e.currentTarget.closest("nav")?.parentElement?.querySelector(`[data-hue="${hue}"]`)?.scrollIntoView({ block: "start" })}>
+          {label}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -89,6 +104,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
         {r.confidence === "low" && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ คำอ่านด้านล่างจึงใช้เป็นแนวคร่าวๆ</p>}
       </section>
 
+      <JumpChips />
       <Section hue="year" han="年" title={`ปี ${year + 543} (ปี${ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])]}) ชงไหม`}>
         <div className="grid justify-items-center gap-1 text-center">
           <p className={SOFT}>ตามปีเกิด · คุณเกิดปี{ANIMALS[BRANCH_CHARS.indexOf(born)]}</p>

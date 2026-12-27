@@ -19,29 +19,31 @@ const label = (q: string, o: string) => {
 const qTitle = (q: string) => GEM_QUIZ_QUESTIONS.find((x) => x.code === q)!.labelTh;
 const btn = (name: string | RegExp) => screen.getByRole("button", { name });
 const next = (u: U) => u.click(btn("ถัดไป"));
+/** แตะคำตอบข้อเลือกเดียว แล้วรอให้พาไปจอถัดไปเอง */
+async function tap(u: U, name: string | RegExp) {
+  const el = btn(name);
+  await u.click(el);
+  await waitFor(() => expect(el).not.toBeInTheDocument());
+}
 
 async function start(u: U) {
   await u.click(btn("เริ่มทำแบบทดสอบ"));
 }
 async function answerQ1(u: U, v = "sun") {
-  await u.click(btn(label("birth_day", v)));
-  await next(u);
+  await tap(u, label("birth_day", v));
 }
 async function answerQ2(u: U, v = "career") {
-  await u.click(btn(label("intention", v)));
-  await next(u);
+  await tap(u, label("intention", v));
 }
 async function answerQ3(u: U, v = "energy") {
-  await u.click(btn(label("feeling", v)));
-  await next(u);
+  await tap(u, label("feeling", v));
 }
 async function answerQ4(u: U) {
   await u.click(btn(/Garnet/));
   await next(u);
 }
 async function answerQ5(u: U, v = "ring") {
-  await u.click(btn(label("jewelry_type", v)));
-  await next(u); // → loading → result (replace)
+  await tap(u, label("jewelry_type", v));
 }
 async function toResult(u: U) {
   await start(u);
@@ -255,8 +257,8 @@ describe("Loading / Result / restart (N7)", () => {
     await answerQ2(u);
     await answerQ3(u);
     await answerQ4(u);
-    await u.click(btn(label("jewelry_type", "ring")));
-    await next(u); // → loading (push)
+    await u.click(btn(label("jewelry_type", "ring"))); // → loading (push) เอง
+    await waitFor(() => expect(gqState()).toMatchObject({ gq: "loading" }));
     expect(gqState()).toMatchObject({ gq: "loading", i: 6 });
     await act(async () => {
       window.history.back();
@@ -282,7 +284,7 @@ describe("Loading / Result / restart (N7)", () => {
     // เริ่มใหม่ต้องเป็นคำตอบว่างจริง
     await start(u);
     expect(btn(label("birth_day", "sun"))).toHaveAttribute("aria-pressed", "false");
-    expect(btn("ถัดไป")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "ถัดไป" })).toBeNull();
   }, 15000);
 
   it("กด 'เริ่ม' เร็วกว่า popstate ของ restart → ไม่ push (ไม่ถูกดึงกลับ Landing) · popstate มาแล้วเริ่มได้ปกติ", async () => {
@@ -362,7 +364,6 @@ describe("N10: สถิติ (submit) — ครั้งเดียวต่
     await u.click(btn("ย้อนกลับ"));
     await screen.findByRole("heading", { name: qTitle("jewelry_type") });
     await u.click(btn(label("jewelry_type", "necklace")));
-    await next(u);
     await screen.findByRole("heading", { name: "ทำไมถึงเหมาะกับคุณวันนี้?" }, { timeout: RESULT_TIMEOUT });
     expect(submitCalls(f)).toHaveLength(1);
   }, 30000);
@@ -467,4 +468,23 @@ describe("ถามก่อนออก (N5 · N6): เฉพาะมีคำ
     await u.click(btn("ย้อนกลับ"));
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
+});
+
+describe("ไปหน้าแหวนแล้วย้อนกลับ", () => {
+  it("กลับมายังเห็นผลเดิม และไม่ส่งสถิติซ้ำ", async () => {
+    const f = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", f);
+    const u = userEvent.setup();
+    const first = render(<GemQuizClient token="t" />);
+    await toResult(u);
+    const cta = document.querySelector<HTMLAnchorElement>('a[href^="/ring-builder"]')!;
+    cta.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(cta);
+    const state = window.history.state;
+    first.unmount();
+    window.history.replaceState(state, "");
+    render(<GemQuizClient token="t" />);
+    expect(screen.getByRole("heading", { name: "ทำไมถึงเหมาะกับคุณวันนี้?" })).toBeInTheDocument();
+    expect(f).toHaveBeenCalledTimes(1);
+  }, 15000);
 });

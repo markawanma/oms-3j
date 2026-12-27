@@ -100,7 +100,7 @@ export function GemSetPicker({
                 {!single && <GemIcon colors={bottomStone.colors} size={32} />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-xs tracking-[0.08em] text-[var(--gq-burgundy)]">
+                <span className="text-[13px] tracking-[0.08em] text-[var(--gq-burgundy)]">
                   {SHOWCASE_COPY.setLabel(set.index)} · {badgeKind === "quiz" ? SHOWCASE_COPY.rankBadge(set.index) : SHOWCASE_COPY.rankBadgeIntention(set.index)}
                 </span>
                 <span className="text-base font-medium text-[var(--gq-text)]">
