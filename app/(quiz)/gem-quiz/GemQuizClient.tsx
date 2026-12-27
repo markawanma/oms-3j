@@ -152,6 +152,8 @@ function markDone(): void {
   }
 }
 
+const AUTO_ADVANCE_MS = 250;
+
 function screenIndex(screen: Screen): number {
   return SCREENS.indexOf(screen);
 }
@@ -357,11 +359,35 @@ export function GemQuizClient({ token }: { token: string | null }) {
     navigate(dest);
   }
 
+  // คำถามเลือกข้อเดียว: แตะแล้วไปจอถัดไปเอง (เจ้าของสั่ง 28 ธ.ค. 69) · หน่วงสั้นๆ ให้เห็นว่าเลือกอะไร
+  // แตะซ้ำระหว่างหน่วงไม่นับ (กันตอบข้อถัดไปโดยไม่ตั้งใจ) · เปลี่ยนจอ/ออกจากหน้า = ยกเลิก
+  const advanceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [advancing, setAdvancing] = useState(false);
+  useEffect(
+    () => () => {
+      if (advanceRef.current) clearTimeout(advanceRef.current);
+      advanceRef.current = null;
+      setAdvancing(false);
+    },
+    [screen]
+  );
+  function advanceSoon() {
+    setAdvancing(true);
+    advanceRef.current = setTimeout(() => {
+      advanceRef.current = null;
+      setAdvancing(false);
+      goNext();
+    }, AUTO_ADVANCE_MS);
+  }
+
   function selectAnswer(questionCode: string, optionCode: string) {
+    if (advanceRef.current) return;
     setAnswers((prev) => ({ ...prev, [questionCode]: optionCode }));
+    advanceSoon();
   }
 
   function toggleLiked(code: string) {
+    if (advanceRef.current) return;
     // กลับมติ 5 ต.ค. 69: เลือกพลอยจริงต้องเคลียร์ "ยังไม่แน่ใจ" เสมอ (exclusive
     // กัน — ดูคอมเมนต์หัวไฟล์ GemPicker.tsx)
     setPreferenceUnsure(false);
@@ -373,8 +399,12 @@ export function GemQuizClient({ token }: { token: string | null }) {
   }
 
   function selectUnsurePreference() {
+    if (advanceRef.current) return;
+    // เลือกพลอยค้างไว้อยู่ = อาจแตะพลาด ไม่พาไปเอง ให้กด "ถัดไป" ยืนยัน
+    const hadPicks = likedCodes.length > 0;
     setLikedCodes([]);
     setPreferenceUnsure(true);
+    if (!hadPicks) advanceSoon();
   }
 
   // code review S4: mockup ต้นฉบับ (Quiz.dc.html:641-642, 704-705) สั่ง
@@ -488,6 +518,7 @@ export function GemQuizClient({ token }: { token: string | null }) {
           max={MAX_LIKED_STONES}
           onNext={goNext}
           onBack={goBack}
+          advancing={advancing}
           hubDirty={hubDirty}
           current={4}
           total={TOTAL_QUESTIONS}
@@ -504,6 +535,7 @@ export function GemQuizClient({ token }: { token: string | null }) {
           onSelect={(code) => selectAnswer(question.code, code)}
           onNext={goNext}
           onBack={goBack}
+          advancing={advancing}
           hubDirty={hubDirty}
           current={currentQuestionNumber}
           total={TOTAL_QUESTIONS}
@@ -519,6 +551,7 @@ export function GemQuizClient({ token }: { token: string | null }) {
           onBackToTop={() => focusStone(null)}
           onRestart={restart}
           onBack={goBack}
+          advancing={advancing}
         />
       )}
     </div>
