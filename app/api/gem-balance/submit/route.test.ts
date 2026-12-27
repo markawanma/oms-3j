@@ -66,6 +66,17 @@ describe("POST /api/gem-balance/submit", () => {
     }
   });
 
+  it("kind=click → ลงตารางนับกด ไม่ปนผลแบบทดสอบ · ค่าผิด = 400 ไม่เขียน · token ผิดไม่เขียน", async () => {
+    const click = () => ({ token: token(), hp: "", kind: "click", target: "line", gem: "garnet", status: "caution", src: "live" });
+    expect((await post(click())).status).toBe(204);
+    expect(rpc.mock.calls).toEqual([["gem_balance_click", { p_shop_id: "shop-1", p_target: "line", p_gem: "garnet", p_status: "caution", p_src: "live" }]]);
+    rpc.mockClear();
+    expect((await post({ ...click(), gem: "ruby" })).status).toBe(400);
+    expect((await post({ ...click(), token: "x.y" })).status).toBe(400);
+    expect((await post(click(), { origin: "https://evil.example" })).status).toBe(403);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["goal", "__proto__"], ["goal", ["wealth"]], ["dm", "air"], ["dm", null], ["level", "mid"],
     ["climate", "ice"], ["climate", undefined], ["src", "ads"], ["repeat", "false"], ["engineVersion", 5],

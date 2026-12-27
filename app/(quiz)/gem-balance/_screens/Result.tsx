@@ -8,6 +8,9 @@ import {
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
+import type { ClickTarget } from "@/lib/gem-balance/click";
+import { companion } from "@/lib/gem-balance/pairing";
+import { lineOaMessageUrl } from "@/lib/shop/line";
 import { PairNote } from "../_components/LikedGem";
 import { ResultCard } from "../_components/ResultCard";
 import { GEM_URI, STEM_URI } from "../_components/art";
@@ -132,6 +135,7 @@ export function ResultScreen(props: {
   onEdit: () => void;
   onWipe: () => void;
   onRing: () => void;
+  onTrack: (target: ClickTarget, gem: GemId) => void;
 }) {
   const { r, person } = props;
   const { goal, input } = person;
@@ -143,6 +147,9 @@ export function ResultScreen(props: {
     : `${tops.length > 1 ? "เข้ากับดวงคุณเท่ากัน" : "เข้ากับดวงคุณที่สุด"}: ${tops.map((id) => gemOf(id).th).join(" ")}`;
   const sel = r.gems.find((g) => g.id === (props.sel ?? tops[0]))!;
   const notes = confidenceNotes(r, unknown);
+  const pair = companion(r, sel);
+  // ข้อความตั้งต้นใน LINE มีแค่ชื่อพลอย ไม่มีวันเกิด ธาตุ หรือราคา
+  const lineUrl = lineOaMessageUrl(`สนใจเครื่องประดับพลอย${gemOf(sel.id).th}${pair ? ` ใส่คู่กับ${gemOf(pair.gem.id).th}` : ""} (จาก GEM BALANCE)`);
 
   return (
     <div className="grid gap-5 p-4 pb-10">
@@ -181,12 +188,12 @@ export function ResultScreen(props: {
             <b className="font-quiz-serif text-xl font-semibold">{gemOf(sel.id).th}</b>{" "}
             <span className={SOFT}>{gemOf(sel.id).name} · ธาตุ{TH[sel.element]}</span> <StatusTag status={sel.status} />
           </p>
-          <p>{why(sel, r, goal)}</p>
-          <PairNote r={r} gem={sel} />
+          {pair ? <PairNote key={sel.id} r={r} gem={sel} reason={why(sel, r, goal)} /> : <p>{why(sel, r, goal)}</p>}
         </div>
         <div className="grid gap-2.5">
           {/* Link: เปลี่ยนหน้าโดยไม่โหลดใหม่ ย้อนกลับมาจึงยังเห็นผลดวง · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}
-          <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) props.onRing(); }}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
+          <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) props.onRing(); props.onTrack("ring", sel.id); }}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
+          <a className={`${BTN_PLAIN} grid place-items-center text-center`} href={lineUrl} target="_blank" rel="noopener noreferrer" onClick={() => props.onTrack("line", sel.id)}>{pair ? `ทัก LINE สอบถาม${gemOf(sel.id).th} + ${gemOf(pair.gem.id).th}` : `ทัก LINE สอบถามพลอย${gemOf(sel.id).th}`}</a>
           <button type="button" className={BTN_PLAIN} onClick={() => cardBox.current?.scrollIntoView({ block: "start" })}>บันทึกผลเป็นรูป</button>
         </div>
         <p className={SMALL}>การจับคู่พลอยกับธาตุเป็นสัญลักษณ์ของ GEM BALANCE ไม่ใช่มาตรฐานปาจื้อ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>

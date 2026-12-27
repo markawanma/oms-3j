@@ -103,7 +103,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
         <p>{yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaces(yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level]}</p>
         <p className={SMALL}>ปาจื้อดูปีเกิดและวันเกิด ชนอย่างละ 50% (กติกาของ GEM BALANCE) จึงอาจไม่ตรงกับการดูจากปีเกิดอย่างเดียว · ไม่ชงไม่ได้แปลว่ารับประกันปีดี · ปีตามปฏิทินจีนเริ่มราววันที่ 4 ก.พ. คนเกิด ม.ค.–ก.พ. บางตำราอาจนับปีนักษัตรต่างกัน</p>
         <div className="grid justify-items-center gap-1 border-t border-[var(--gq-divider)] pt-3 text-center">
-          <h3 className={H3}>พลอยประจำปี {year + 543} ของคุณ</h3>
+          <h3 className={H3}>พลอยเสริมประจำปี {year + 543} ของคุณ</h3>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={GEM_URI[gemId]} alt="" className="w-24" />
           <p className="text-xl font-semibold">{yGem.th} ({yGem.name})</p>
@@ -113,7 +113,7 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
           dataKey={JSON.stringify(yearCard)}
           make={(key, serif, sans) => makeYearCard(JSON.parse(key) as YearCardData, serif, sans)}
           fileName={`gem-balance-${yearCard.year}.png`}
-          alt={`ปี ${yearCard.year} ${yearCard.verdict} พลอยประจำปี ${yGem.th}`}
+          alt={`ปี ${yearCard.year} ${yearCard.verdict} พลอยเสริมประจำปี ${yGem.th}`}
           frame="aspect-[9/16] max-w-[240px]"
           label="บันทึก / แชร์รูป 9:16"
         />

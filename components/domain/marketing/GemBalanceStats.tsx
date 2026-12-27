@@ -10,6 +10,8 @@ import type { GemBalanceStats as Stats } from "@/lib/actions/gem-balance-stats";
 const ELEMENT: Record<string, string> = { wood: "ไม้", fire: "ไฟ", earth: "ดิน", metal: "ทอง", water: "น้ำ" };
 const LEVEL: Record<string, string> = { strong: "แข็ง", balanced: "สมดุล", weak: "อ่อน" };
 const SRC: Record<string, string> = { card: "การ์ด", share: "แชร์", live: "ไลฟ์", direct: "เข้าตรง" };
+const TARGET: Record<string, string> = { line: "ทัก LINE", ring: "เลือกแบบแหวน" };
+const STATUS_TH: Record<string, string> = { recommended: "แนะนำ", suitable: "เหมาะ", caution: "ใส่คู่ได้", not_recommended: "ใส่คู่ได้" };
 const gemName = (code: string) => GEMS.find((g) => g.id === code)?.th ?? code;
 const goalName = (code: string) => (GOAL_NAME as Record<string, string>)[code] ?? code;
 
@@ -84,6 +86,12 @@ export function GemBalanceStats({ stats }: { stats: Stats }) {
           <Table title="รายวัน" head={["วันที่", "จำนวน"]} body={stats.daily.map((r) => [r.code, r.count])} />
         </>
       )}
+      <Table
+        title="กดปุ่มบนหน้าผลดวง"
+        note="จำนวนครั้งที่กด ไม่ใช่จำนวนคน · สถานะคือพลอยเม็ดนั้นเทียบกับดวงของคนที่กด"
+        head={["ปุ่ม", "พลอย", "สถานะ", "ครั้ง"]}
+        body={(stats.clicks ?? []).map((r) => [TARGET[r.target] ?? r.target, gemName(r.gem), STATUS_TH[r.status] ?? r.status, r.count])}
+      />
     </section>
   );
 }

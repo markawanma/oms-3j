@@ -25,6 +25,7 @@ export interface GemBalanceStats {
   dmLevels: { dm: string; level: string; count: number }[];
   bySrc: CodeCount[];
   daily: CodeCount[];
+  clicks: { target: string; gem: string; status: string; count: number }[];
 }
 
 /** คืน null เมื่อ shape ไม่ตรงสัญญา */
@@ -35,7 +36,7 @@ function rows<K extends string>(v: unknown, keys: readonly K[]): (Record<K, stri
   return ok ? (v as (Record<K, string> & { count: number })[]) : null;
 }
 
-function parse(raw: unknown): GemBalanceStats | null {
+function parse(raw: unknown): Omit<GemBalanceStats, "clicks"> | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
   const gems = rows(r.gems, ["code"]);
@@ -72,7 +73,11 @@ export async function getGemBalanceStats(input: { from: string; to: string; incl
     if (error) throw error;
     const parsed = parse(data);
     if (!parsed) console.error("getGemBalanceStats: RPC คืน shape ที่ไม่ตรงสัญญา");
-    return parsed ? { ok: true, data: parsed } : { ok: false, error: FAILED };
+    if (!parsed) return { ok: false, error: FAILED };
+    // ยอดกดปุ่มเป็นของเสริม: โหลดไม่ได้ = ว่าง ไม่ทำให้สถิติหลักหายไปด้วย
+    const clicks = await getServiceClient().schema("analytics").rpc("gem_balance_click_stats", { p_shop_id: getDevShopId(), p_from: from, p_to: to });
+    if (clicks.error) console.error("gem_balance_click_stats failed", { code: readErrorCode(clicks.error) ?? "(none)" });
+    return { ok: true, data: { ...parsed, clicks: (clicks.error ? null : rows(clicks.data, ["target", "gem", "status"])) ?? [] } };
   } catch (err) {
     console.error("getGemBalanceStats failed", { code: readErrorCode(err) ?? "(none)" });
     return { ok: false, error: FAILED };

@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import { loadPerson, storePerson, toBirth, wipePerson, type Person } from "@/lib/gem-balance/saved";
 import { loadEngine, type Engine } from "./_components/load-engine";
-import { sendResult, wasSent } from "./_components/send-result";
+import { sendClick, sendResult, wasSent } from "./_components/send-result";
+import type { ClickTarget } from "@/lib/gem-balance/click";
 import { EngineState, FOCUS, TAP } from "./_components/ui";
 import { CalendarScreen, type CalDate } from "./_screens/Calendar";
 import type { Drill } from "./_screens/LuckYears";
@@ -48,6 +49,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const otherPerson = useRef(false); // ฟอร์มเปิดจาก "ทำของอีกคน" = ไม่ใช่การทำซ้ำ
   const sentNow = useRef(false); // สำรองเมื่อ localStorage ถูกปิด
   const hp = useRef<HTMLInputElement>(null);
+  const clicked = useRef(new Set<string>()); // กดซ้ำปุ่มเดิม พลอยเดิม นับครั้งเดียว
   // วัยจร → ปี → เดือน → ปฏิทิน: จำช่วง/ปีที่เปิดและตำแหน่งเลื่อนไว้ กลับมาแล้วอยู่ที่เดิม
   const [drill, setDrill] = useState<Drill>(from?.drill ?? { from: null, year: null });
   const [fromDeep, setFromDeep] = useState(from?.fromDeep ?? false);
@@ -138,6 +140,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
       },
     );
   }, [reading, cur, view, token]);
+
+  const track = (target: ClickTarget, gem: GemId) => {
+    const g = reading?.gems.find((x) => x.id === gem);
+    if (!g || !token || clicked.current.has(`${target}:${gem}`)) return;
+    clicked.current.add(`${target}:${gem}`);
+    sendClick(token, hp.current?.value ?? "", { target, gem, status: g.status });
+  };
 
   const openForm = (prefill: Person | null, other = false) => {
     otherPerson.current = other;
@@ -272,6 +281,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onEdit={() => openForm(cur)}
             onWipe={wipe}
             onRing={keepForRing}
+            onTrack={track}
           />
         ) : (
           waiting

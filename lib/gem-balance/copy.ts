@@ -17,7 +17,7 @@ export const GOAL_NAME = Object.fromEntries(GOALS) as Record<Goal, string>;
 export const STEM_CHARS = "甲乙丙丁戊己庚辛壬癸";
 export const BRANCH_CHARS = "子丑寅卯辰巳午未申酉戌亥";
 export const ANIMALS = "ชวด ฉลู ขาล เถาะ มะโรง มะเส็ง มะเมีย มะแม วอก ระกา จอ กุน".split(" ");
-export const STATUS: Record<Status, string> = { recommended: "แนะนำ", suitable: "เหมาะ", caution: "ใช้อย่างระวัง", not_recommended: "ไม่แนะนำ" };
+export const STATUS: Record<Status, string> = { recommended: "แนะนำ", suitable: "เหมาะ", caution: "ใส่คู่ได้", not_recommended: "ใส่คู่ได้" };
 export const LEVEL: Record<Level, string> = { strong: "แข็ง", balanced: "สมดุล", weak: "อ่อน" };
 export const CONFIDENCE = { high: "สูง", medium: "ปานกลาง", low: "ต่ำ" } as const;
 // Traditional image of each Day Master stem
@@ -53,7 +53,7 @@ export function goalNote(r: Reading, goal: Goal): string {
   const e = r.goalElement;
   if (!e) return `เรื่อง${GOAL_NAME[goal]}ช่วยเลือกระหว่างโกเมนกับอเมทิสต์เท่านั้น สถานะของพลอยไม่เปลี่ยน`;
   const g = r.gems.find((x) => x.element === e)!, head = `สำหรับดวงของคุณ เรื่อง${GOAL_NAME[goal]}ตรงกับธาตุ${TH[e]}`;
-  if (g.status === "caution") return `${head} แต่ธาตุนี้ไม่ใช่ธาตุที่หนุนดวงคุณ จึงขึ้นว่าใช้อย่างระวัง`;
+  if (g.status === "caution") return `${head} แต่ธาตุนี้ไม่ใช่ธาตุที่หนุนดวงคุณ จึงแนะนำให้ใส่คู่กับพลอยอีกเม็ด`;
   return r.useful.includes(e) ? `${head} ซึ่งเป็นธาตุที่หนุนดวงคุณอยู่แล้ว` : `${head} ดวงคุณสมดุลอยู่แล้ว จึงเลือกตามเรื่องนี้ได้`;
 }
 

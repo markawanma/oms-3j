@@ -66,6 +66,8 @@ export function CalendarScreen(props: {
   };
   const stoneOf = (x: Day): GemId => (r && balanceDay(r, x)?.gem) || dayGem(x);
   const balance = r ? balanceDay(r, q) : null;
+  // พลอยประจำตัว (จากหน้าผลดวง) คนละกติกากับพลอยรายวัน จึงต้องบอกให้เห็นทั้งคู่ · เข้ากันครบทั้ง 6 = ไม่มีเม็ดเฉพาะ
+  const own = r && r.top.length < 6 ? r.top.map(gemTh).join(" ") : null;
   const gem = GEMS.find((g) => g.id === stoneOf(q))!;
   // การ์ด "พลอยวันนี้" = วันนี้ของเครื่องเสมอ ไม่ขึ้นกับเดือนที่กำลังเปิดดู
   const today = engine.daily(r, now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -91,6 +93,12 @@ export function CalendarScreen(props: {
       <section className="grid min-w-0 gap-3">
         <h1 tabIndex={-1} className={H1}>{r ? "ปฏิทินของคุณ" : "ปฏิทินปาจื้อ"}</h1>
         <p className={SOFT}>{r && person ? `เกิด ${when(person.input)} · อยากเสริม${GOAL_NAME[person.goal]}` : "ปฏิทินทั่วไป ทำแบบเต็มก่อน แล้วจะเห็นวันที่หนุนและวันที่ชงกับดวงคุณ"}</p>
+        {own && (
+          <p className="rounded-2xl border border-[var(--gq-border)] bg-[var(--gq-ivory)] px-3 py-2">
+            <b className="font-semibold">พลอยประจำตัวของคุณ: {own}</b> ใส่ได้ทุกวัน
+            <span className={`${SMALL} block`}>พลอยในปฏิทินคือพลอยเสริมของแต่ละวัน ใส่คู่กันได้</span>
+          </p>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -102,7 +110,7 @@ export function CalendarScreen(props: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={GEM_URI[todayGem.id]} alt="" className="size-10 flex-none" />
           <span className="grid min-w-0">
-            <span className={SOFT}>พลอยวันนี้ จากปฏิทินปาจื้อ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
+            <span className={SOFT}>{r ? "พลอยเสริมวันนี้" : "พลอยวันนี้"} จากปฏิทินปาจื้อ · {now.getDate()} {MONTHS[now.getMonth()]}</span>
             <b className="font-quiz-serif text-lg font-semibold leading-tight">{todayGem.th}</b>
           </span>
           <span aria-hidden="true" className="ml-auto flex-none text-sm font-semibold text-[var(--gq-burgundy)]">แตะดู ›</span>
@@ -195,9 +203,10 @@ export function CalendarScreen(props: {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={GEM_URI[gem.id]} alt="" className="w-24 flex-none" />
               <div>
-                <span className={SOFT}>พลอยหลักของวัน</span>
+                <span className={SOFT}>พลอยเสริมของวัน</span>
                 <b className="block font-quiz-serif text-2xl font-semibold">{gem.th}</b>
                 <span className={SOFT}>{gem.name} · ธาตุ{TH[gem.element]}</span> <StatusTag status={natalGem.status} />
+                {own && <span className={`${SMALL} block`}>{r!.top.includes(gem.id) ? "ตรงกับพลอยประจำตัวของคุณ" : `ใส่คู่กับพลอยประจำตัว: ${own}`}</span>}
               </div>
             </div>
             <p className={SOFT}><Colored text={balance ? balance.text : q.gemWhy === "natal" ? "ธาตุของวันนี้ไม่ตรงกับพลอยที่เข้ากับดวงคุณ จึงใช้พลอยอันดับแรกของคุณตามเดิม" : `ธาตุ${TH[gem.element]}ตรงกับ${q.gemWhy === "stem" ? "ราศีบน" : "ราศีล่าง"}ของวัน และเป็นพลอยที่เข้ากับดวงคุณอยู่แล้ว`} /></p>
