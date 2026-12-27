@@ -147,9 +147,14 @@ describe("redirects ชั้น (1) บน tools. — ผ่านฟังก�
     // T6
     "/ring-size/../dashboard", "/ring-size/..%2fdashboard", "/%2e%2e/dashboard", "//dashboard", "/ring-size//", "/ring-size/%2e%2e/dashboard",
     // อื่นๆ
-    "/index", "/robots.txt", "/sitemap.xml", "/x/y.png", "/gem-quiz/a/b.png", "/ring-size/a/b.png",
+    "/index", "/robots.txtx", "/sitemap.xml/x", "/x/robots.txt", "/x/y.png", "/gem-quiz/a/b.png", "/ring-size/a/b.png",
   ])("%s → '/'", async (p) => {
     expect(await redirectFor(T, p)).toBe("/");
+  });
+
+  // SEO (27 ธ.ค. 69): ไฟล์สำหรับ search engine เปิดบน tools. เท่านั้น — exact ชื่อ
+  it.each(["/robots.txt", "/sitemap.xml"])("%s ไม่ถูก redirect บน tools.", async (p) => {
+    expect(await redirectFor(T, p)).toBeNull();
   });
 
   // Next กัน redirects() ไม่ให้แตะทุก path ที่ขึ้นต้น `/_next` (modifyRouteRegex) — look-alike เหล่านี้จึงตกชั้น (2): matcher ต้องรัน middleware แล้วได้ 307
