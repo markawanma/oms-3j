@@ -162,7 +162,7 @@ describe("GemBalanceClient — ส่งผลแบบไม่ระบุต�
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
     await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
-    const link = screen.getByRole("link", { name: /^ทัก LINE สอบถามพลอย/ });
+    const link = screen.getByRole("link", { name: /^ทัก LINE สอบถาม/ });
     const href = decodeURIComponent(link.getAttribute("href")!);
     expect(href).toMatch(/^https:\/\/line\.me\/R\/oaMessage\/@3jjewelry\/\?สนใจเครื่องประดับพลอย/);
     expect(href).not.toMatch(/1990|เชียงใหม่|ธาตุ/);
@@ -290,7 +290,7 @@ describe("ปฏิทิน + วัยจรรายปี", () => {
     expect(main.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const liked = screen.getByRole("group", { name: "พลอยสีที่ชอบ" });
     await user.click(within(liked).getAllByRole("button")[0]);
-    expect(screen.getByRole("status").textContent).toMatch(/ใส่สีนี้ได้เลย|ใส่คู่กับ/);
+    expect(screen.getByRole("status").textContent).toMatch(/ใส่เดี่ยวได้|จับคู่กับ/);
 
     await user.click(screen.getByRole("button", { name: "ดูดวงเชิงลึก" }));
     const open = (await screen.findAllByRole("button", { name: /ดูรายปี/ }))[2];

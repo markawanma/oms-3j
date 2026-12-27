@@ -11,13 +11,32 @@ import { CARD, FOCUS, H2, PICKED, SMALL, SOFT, StatusTag, TAP } from "./ui";
 
 const thOf = (id: GemId) => GEMS.find((g) => g.id === id)!.th;
 
-export function PairNote({ r, gem }: { r: Reading; gem: RankedGem }) {
+export function PairNote({ r, gem, reason }: { r: Reading; gem: RankedGem; reason?: string }) {
   const pair = companion(r, gem);
   if (!pair) return null;
+  const pairRows = [[gem.id, "สีที่คุณชอบ"], [pair.gem.id, "เม็ดเสริมแรง"]] as const;
   return (
-    <p className="font-medium">
-      ชอบ{thOf(gem.id)}ใส่ได้เลย: ใส่คู่กับ{thOf(pair.gem.id)} (สี{COLOURS[pair.gem.element]}) ตามความเชื่อ ธาตุ{TH[pair.gem.element]}{pair.how}
-    </p>
+    <div className="grid gap-2">
+      <p className="font-quiz-serif text-xl font-semibold leading-snug">ชอบ{thOf(gem.id)} ใส่ได้เลย</p>
+      <p className="font-medium">จับคู่กับ{thOf(pair.gem.id)} ให้ลงตัวกับดวงคุณ</p>
+      <ul className="grid grid-cols-2 gap-2">
+        {pairRows.map(([id, note]) => (
+          <li key={id} className="grid justify-items-center gap-0.5 rounded-xl border border-[var(--gq-border)] bg-white p-2 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={GEM_URI[id]} alt="" className="size-11" />
+            <b className="text-[15px] font-semibold">{thOf(id)}</b>
+            <span className={SMALL}>{note}</span>
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary className={`min-h-11 cursor-pointer content-center font-semibold text-[var(--gq-burgundy)] ${FOCUS}`}>ดูเหตุผล</summary>
+        <p className={SOFT}>
+          ตามความเชื่อ ธาตุ{TH[pair.gem.element]} (สี{COLOURS[pair.gem.element]}) {pair.how}
+          {reason && <span className="block">{reason}</span>}
+        </p>
+      </details>
+    </div>
   );
 }
 
@@ -41,7 +60,7 @@ export function LikedGem({ r }: { r: Reading }) {
       {gem && (
         <div role="status" className="grid gap-2 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
           <p><b>{thOf(gem.id)}</b> <StatusTag status={gem.status} /></p>
-          {companion(r, gem) ? <PairNote r={r} gem={gem} /> : <p>ดวงคุณใส่สีนี้ได้เลย ไม่ต้องมีพลอยคู่</p>}
+          {companion(r, gem) ? <PairNote r={r} gem={gem} /> : <p><b>ชอบ{thOf(gem.id)} ใส่ได้เลย</b> เม็ดนี้เป็นสีที่เข้ากับดวงคุณอยู่แล้ว ใส่เดี่ยวได้</p>}
         </div>
       )}
       <p className={SMALL}>การจับคู่สีเป็นกติกาของ GEM BALANCE อยู่ระหว่างให้ซินแสตรวจ เป็นความเชื่อส่วนบุคคล</p>
