@@ -95,7 +95,7 @@ describe("LastSizeChip — empty/error/success", () => {
     const { container } = render(<ToolsHubPage />);
     await waitFor(() => expect(lastSizeMock.read).toHaveBeenCalled());
     expect(container.textContent).not.toContain("ผลวัดล่าสุด");
-    expect(screen.getAllByRole("link")).toHaveLength(7);
+    expect(screen.getAllByRole("link")).toHaveLength(8);
   });
   it("นอกช่วงร้าน → ไม่แสดง chip", async () => {
     lastSizeMock.read.mockReturnValue(measured(40, false));

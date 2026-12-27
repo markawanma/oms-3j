@@ -26,8 +26,9 @@ export function ToolsHub() {
         ))}
       </ul>
 
-      <p className="mt-5 text-center">
+      <p className="mt-5 flex flex-wrap justify-center gap-x-5 text-center">
         <a href="/pee-chong" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4">ปีชง 2570 มีปีไหนบ้าง</a>
+        <a href="/birth-gems" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4">พลอยประจำวันเกิด 7 วัน</a>
       </p>
 
       <HubContact />
