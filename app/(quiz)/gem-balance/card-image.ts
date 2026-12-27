@@ -148,7 +148,7 @@ export async function makeYearCard(d: YearCardData, SERIF: string, SANS: string)
   x.drawImage(await load(GEM_URI[d.gem]), GX - 185, 1080, 370, 370);
   x.shadowColor = "rgba(10,8,30,0.85)";
   x.shadowBlur = 14;
-  T("พลอยประจำปีของฉัน", 1050, `400 40px ${SANS}`, "#EBC77E", GX);
+  T("พลอยเสริมประจำปีของฉัน", 1050, `400 40px ${SANS}`, "#EBC77E", GX);
   T(gem.th, 1540, `600 80px ${SERIF}`, "#FFF6EF", GX);
   T(`${gem.name} · ธาตุ${TH[gem.element]}`, 1595, `400 36px ${SANS}`, "#D9D4E8", GX);
   T("เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ", 1828, `400 28px ${SANS}`, "#D9D4E8");

@@ -266,7 +266,7 @@ describe("ปฏิทิน + วัยจรรายปี", () => {
     await user.selectOptions(goal, "wealth");
     expect(screen.getByText(/อยากเสริมการเงิน/)).toBeTruthy();
     // พลอยหลักของวันต้องอยู่เหนือพลอยรายเรื่อง (เคยถูกดันลงล่างจนเหมือนหาย)
-    const main = screen.getByText("พลอยหลักของวัน"), extra = screen.getByRole("heading", { name: "พลอยเสริมแยกรายเรื่อง" });
+    const main = screen.getByText("พลอยเสริมของวัน"), extra = screen.getByRole("heading", { name: "พลอยเสริมแยกรายเรื่อง" });
     expect(main.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const liked = screen.getByRole("group", { name: "พลอยสีที่ชอบ" });
     await user.click(within(liked).getAllByRole("button")[0]);
