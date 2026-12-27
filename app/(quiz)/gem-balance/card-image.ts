@@ -88,7 +88,7 @@ export interface YearCardData {
   gem: GemId;
 }
 
-/** รูป 9:16 สำหรับ Story/Reels/TikTok · ข้อความอยู่ในช่วง y 285-1635 (ครอป 4:5 ยังครบ) · 🔴 ไม่มีลิงก์/LINE/QR (TikTok ห้ามพาออกนอกแพลตฟอร์ม) */
+/** รูป 9:16 สำหรับ Story/Reels/TikTok · โลโก้อยู่บนสุด ส่วนข้อความผลอยู่กลางภาพ · 🔴 ไม่มีลิงก์/LINE/QR (TikTok ห้ามพาออกนอกแพลตฟอร์ม) */
 export async function makeYearCard(d: YearCardData, SERIF: string, SANS: string): Promise<Blob> {
   const c = document.createElement("canvas");
   c.width = 1080;
@@ -99,59 +99,58 @@ export async function makeYearCard(d: YearCardData, SERIF: string, SANS: string)
     await Promise.all([`600 60px ${SERIF}`, `400 30px ${SANS}`, `600 30px ${SANS}`].map((f) => document.fonts.load(f, "พลอย Gem")));
   } catch {}
   const gem = GEMS.find((g) => g.id === d.gem)!, glow = GEM_COLOR[d.gem];
-  const T = (t: string, y: number, font: string, col: string) => {
+  const T = (t: string, y: number, font: string, col: string, px = 540) => {
     x.font = font;
     x.fillStyle = col;
     x.textAlign = "center";
-    x.fillText(t, 540, y, 920);
+    x.fillText(t, px, y, 920);
   };
-  const bg = x.createLinearGradient(0, 0, 0, 1920);
-  bg.addColorStop(0, "#141833");
-  bg.addColorStop(1, "#2A1B3D");
-  x.fillStyle = bg;
-  x.fillRect(0, 0, 1080, 1920);
-  // ดาวพื้นหลัง (ตำแหน่งคงที่ ไม่สุ่ม)
-  x.fillStyle = "#F3D9A4";
-  for (let i = 0; i < 90; i++) {
-    x.globalAlpha = 0.15 + (i % 5) * 0.1;
-    x.beginPath();
-    x.arc((i * 467) % 1080, (i * 863) % 1920, 1 + (i % 3), 0, 7);
-    x.fill();
+  // ภาพพื้นหลังเป็นของปีนั้นๆ (ตอนนี้มีปีมะแมปีเดียว) · ปีอื่นหรือโหลดไม่ได้ = พื้นไล่สี
+  const art = d.yearAnimal === "มะแม" ? await load("/gem-year-goat.jpg").catch(() => null) : null;
+  if (art) x.drawImage(art, 0, 0, 1080, 1920);
+  else {
+    const bg = x.createLinearGradient(0, 0, 0, 1920);
+    bg.addColorStop(0, "#141833");
+    bg.addColorStop(1, "#2A1B3D");
+    x.fillStyle = bg;
+    x.fillRect(0, 0, 1080, 1920);
+    x.strokeStyle = "#C9A45C";
+    x.lineWidth = 3;
+    x.strokeRect(44, 44, 992, 1832);
   }
-  const halo = x.createRadialGradient(540, 1175, 40, 540, 1175, 430);
-  halo.addColorStop(0, glow);
-  halo.addColorStop(1, "rgba(20,24,51,0)");
-  x.globalAlpha = 0.55;
-  x.fillStyle = halo;
-  x.fillRect(0, 745, 1080, 860);
-  x.globalAlpha = 1;
-  x.strokeStyle = "#C9A45C";
-  x.lineWidth = 3;
-  x.strokeRect(44, 44, 992, 1832);
-  x.lineWidth = 1;
-  x.strokeRect(60, 60, 960, 1800);
-
-  T("GEM BALANCE · ดูดวงปาจื้อ BaZi", 325, `600 36px ${SANS}`, "#C9A45C");
-  T(`ปี ${d.year} ปี${d.yearAnimal}`, 430, `600 82px ${SERIF}`, "#FFF6EF");
-  T(`ฉันเกิดปี${d.bornAnimal}`, 500, `400 40px ${SANS}`, "#D9D4E8");
-  T(d.verdict, 670, `600 ${d.clash ? 160 : 150}px ${SERIF}`, d.clash ? "#F5C86A" : "#9FE0B8");
-  T(`ตามปาจื้อ: ${d.bazi}`, 760, `600 46px ${SANS}`, "#FFF6EF");
-  T("พลอยประจำปีของฉัน", 885, `400 40px ${SANS}`, "#C9A45C");
-  x.drawImage(await load(GEM_URI[d.gem]), 320, 955, 440, 440);
-  T(gem.th, 1480, `600 86px ${SERIF}`, "#FFF6EF");
-  T(`${gem.name} · ธาตุ${TH[gem.element]}`, 1535, `400 36px ${SANS}`, "#D9D4E8");
+  // โลโก้ด้านบน ย้อมสีทอง (โลโก้จริงสีแดงเข้ม จมบนพื้นกรมท่า)
   try {
     const logo = await load("/3j-logo.png");
-    const w = (80 * logo.width) / logo.height;
-    x.fillStyle = "#FBF7F2";
-    x.beginPath();
-    if (x.roundRect) x.roundRect(540 - w / 2 - 28, 1565, w + 56, 104, 52);
-    else x.rect(540 - w / 2 - 28, 1565, w + 56, 104);
-    x.fill();
-    x.drawImage(logo, 540 - w / 2, 1577, w, 80);
+    const h = 150, w = (h * logo.width) / logo.height;
+    const tint = document.createElement("canvas");
+    tint.width = Math.round(w);
+    tint.height = h;
+    const t = tint.getContext("2d")!;
+    t.drawImage(logo, 0, 0, tint.width, h);
+    t.globalCompositeOperation = "source-in";
+    t.fillStyle = "#EBC77E";
+    t.fillRect(0, 0, tint.width, h);
+    x.drawImage(tint, 540 - tint.width / 2, 95);
   } catch {
-    T("3J Jewelry", 1630, `600 44px ${SERIF}`, "#FFF6EF");
+    T("3J Jewelry", 200, `600 56px ${SERIF}`, "#EBC77E");
   }
-  T("เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ", 1725, `400 28px ${SANS}`, "#A9A3C2");
+  x.shadowColor = "rgba(10,8,30,0.85)";
+  x.shadowBlur = 14;
+  T("GEM BALANCE · ดูดวงปาจื้อ BaZi", 490, `600 36px ${SANS}`, "#EBC77E");
+  T(`ปี ${d.year} ปี${d.yearAnimal}`, 595, `600 82px ${SERIF}`, "#FFF6EF");
+  T(`ฉันเกิดปี${d.bornAnimal}`, 665, `400 40px ${SANS}`, "#D9D4E8");
+  T(d.verdict, 850, `600 ${d.clash ? 160 : 150}px ${SERIF}`, d.clash ? "#F5C86A" : "#9FE0B8");
+  T(`ตามปาจื้อ: ${d.bazi}`, 940, `600 46px ${SANS}`, "#FFF6EF");
+  // พลอยอยู่ฝั่งซ้ายล่าง หลบแพะในภาพ
+  const GX = 345;
+  x.shadowColor = glow;
+  x.shadowBlur = 90;
+  x.drawImage(await load(GEM_URI[d.gem]), GX - 185, 1080, 370, 370);
+  x.shadowColor = "rgba(10,8,30,0.85)";
+  x.shadowBlur = 14;
+  T("พลอยประจำปีของฉัน", 1050, `400 40px ${SANS}`, "#EBC77E", GX);
+  T(gem.th, 1540, `600 80px ${SERIF}`, "#FFF6EF", GX);
+  T(`${gem.name} · ธาตุ${TH[gem.element]}`, 1595, `400 36px ${SANS}`, "#D9D4E8", GX);
+  T("เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ", 1828, `400 28px ${SANS}`, "#D9D4E8");
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("toBlob failed"))), "image/png"));
 }
