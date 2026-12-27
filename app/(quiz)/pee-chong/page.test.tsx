@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { pillars } from "@/lib/gem-balance/engine";
 import PeeChongPage from "./page";
 
 describe("หน้าปีชง 2570", () => {
@@ -11,5 +12,12 @@ describe("หน้าปีชง 2570", () => {
     expect(tag("ชง 100%")).toEqual(["ปีฉลู"]);
     expect(tag("ชงร่วม")).toEqual(["ปีมะโรง", "ปีมะแม", "ปีจอ"]);
     expect(rows[1].textContent).toContain("2540");
+  });
+});
+
+describe("เส้นแบ่งปีนักษัตรของตัวคำนวณ (ลี่ชุน) ตรงกับที่หน้าเขียน", () => {
+  it("3 ก.พ. 2540 = ชวด · 5 ก.พ. 2540 = ฉลู", () => {
+    expect(pillars({ y: 1997, m: 2, d: 3, hh: 12, mm: 0, lon: 100.5 }).year[1]).toBe("子");
+    expect(pillars({ y: 1997, m: 2, d: 5, hh: 12, mm: 0, lon: 100.5 }).year[1]).toBe("丑");
   });
 });

@@ -17,9 +17,9 @@ const ANIMALS = [
   ["申", "วอก", "ลิง"], ["酉", "ระกา", "ไก่"], ["戌", "จอ", "หมา"], ["亥", "กุน", "หมู"],
 ] as const;
 
-/** ปี พ.ศ. ที่เกิดของนักษัตรลำดับ i (ชวด = 0) ช่วง 2479–2569 */
+/** ปี พ.ศ. ที่เกิดของนักษัตรลำดับ i (ชวด = 0) ช่วง 2483–2569 (ก่อน 2483 ปีใหม่ไทยคือ 1 เม.ย. การแปลง พ.ศ.→ค.ศ. แบบลบ 543 จะผิด) */
 const birthYears = (i: number) =>
-  Array.from({ length: 2569 - 2479 + 1 }, (_, k) => 2479 + k).filter((be) => (be - 543 - 4) % 12 === i);
+  Array.from({ length: 2569 - 2483 + 1 }, (_, k) => 2483 + k).filter((be) => (be - 543 - 4) % 12 === i);
 
 const ROWS = ANIMALS.map(([branch, name, animal], i) => ({
   name, animal, years: birthYears(i), clash: zodiacClash(branch, YEAR_BRANCH),
