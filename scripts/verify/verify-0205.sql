@@ -58,7 +58,7 @@ begin
   execute format(c_click, v_shop, 'line', 'garnet', 'not_recommended', 'live');
   execute format(c_click, v_shop, 'line', 'garnet', 'not_recommended', 'direct');
   execute format(c_click, v_shop, 'ring', 'blue_topaz', 'recommended', 'direct');
-  update analytics.gem_balance_click set created_at = timestamptz '2000-01-01 12:00+07' where shop_id = v_shop;
+  update analytics.gem_balance_click set created_at = timestamptz '2000-01-01 12:00+07' where shop_id = v_shop and created_at = now(); -- เฉพาะแถวของเทสต์นี้
   v_stats := analytics.gem_balance_click_stats(v_shop, date '2000-01-01', date '2000-01-01');
   if v_stats <> '[{"gem":"garnet","count":2,"status":"not_recommended","target":"line"},{"gem":"blue_topaz","count":1,"status":"recommended","target":"ring"}]'::jsonb then
     v_fail := v_fail + 1;

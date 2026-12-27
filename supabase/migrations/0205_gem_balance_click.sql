@@ -102,3 +102,5 @@ $$;
 
 revoke execute on function analytics.gem_balance_click_stats(uuid, date, date) from public, anon, authenticated;
 grant execute on function analytics.gem_balance_click_stats(uuid, date, date) to service_role;
+
+notify pgrst, 'reload schema';

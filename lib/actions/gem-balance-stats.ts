@@ -76,6 +76,7 @@ export async function getGemBalanceStats(input: { from: string; to: string; incl
     if (!parsed) return { ok: false, error: FAILED };
     // ยอดกดปุ่มเป็นของเสริม: โหลดไม่ได้ = ว่าง ไม่ทำให้สถิติหลักหายไปด้วย
     const clicks = await getServiceClient().schema("analytics").rpc("gem_balance_click_stats", { p_shop_id: getDevShopId(), p_from: from, p_to: to });
+    if (clicks.error) console.error("gem_balance_click_stats failed", { code: readErrorCode(clicks.error) ?? "(none)" });
     return { ok: true, data: { ...parsed, clicks: (clicks.error ? null : rows(clicks.data, ["target", "gem", "status"])) ?? [] } };
   } catch (err) {
     console.error("getGemBalanceStats failed", { code: readErrorCode(err) ?? "(none)" });

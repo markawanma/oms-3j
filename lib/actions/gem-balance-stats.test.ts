@@ -42,3 +42,11 @@ describe("getGemBalanceStats", () => {
     expect((await getGemBalanceStats(input)).ok).toBe(false);
   });
 });
+
+describe("ยอดกดปุ่ม", () => {
+  it("RPC ยอดกดล้ม → สถิติหลักยังอยู่ ยอดกดเป็นว่าง", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    m.rpc.mockResolvedValueOnce({ data: raw, error: null }).mockResolvedValueOnce({ data: null, error: { code: "PGRST202" } });
+    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { clicks: [] } });
+  });
+});
