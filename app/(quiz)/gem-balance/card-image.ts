@@ -1,7 +1,7 @@
 // การ์ดผลเป็นรูป 1080 x 1350 · 🔴 ไม่มีวันเกิด เวลา หรือจังหวัดบนรูป (รับเฉพาะ Reading ส่วนที่วาด)
-import { ECOL, HAN, STEM_CHARS, STEM_IMAGE, TH } from "@/lib/gem-balance/copy";
+import { ECOL, GEM_COLOR, HAN, STEM_CHARS, STEM_IMAGE, TH } from "@/lib/gem-balance/copy";
 import type { Reading } from "@/lib/gem-balance/engine";
-import { EL, GEMS } from "@/lib/gem-balance/rank";
+import { EL, GEMS, type GemId } from "@/lib/gem-balance/rank";
 import { GEM_URI, STEM_URI } from "./_components/art";
 
 export type CardData = Pick<Reading, "dayMaster" | "top" | "shares"> & { recommended: boolean };
@@ -75,5 +75,83 @@ export async function makeCard(r: CardData, SERIF: string, SANS: string): Promis
   }
   T("เป็นความเชื่อส่วนบุคคล", 1008, 1256, `400 28px ${SANS}`, "#5C4D49", "right");
   T("โปรดใช้วิจารณญาณ", 1008, 1296, `400 28px ${SANS}`, "#5C4D49", "right");
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("toBlob failed"))), "image/png"));
+}
+
+export interface YearCardData {
+  year: number; // พ.ศ.
+  yearAnimal: string;
+  bornAnimal: string;
+  verdict: string; // ผลตามปีเกิด
+  bazi: string; // ผลตามปาจื้อ
+  clash: boolean;
+  gem: GemId;
+}
+
+/** รูป 9:16 สำหรับ Story/Reels/TikTok · ข้อความอยู่ในช่วง y 285-1635 (ครอป 4:5 ยังครบ) · 🔴 ไม่มีลิงก์/LINE/QR (TikTok ห้ามพาออกนอกแพลตฟอร์ม) */
+export async function makeYearCard(d: YearCardData, SERIF: string, SANS: string): Promise<Blob> {
+  const c = document.createElement("canvas");
+  c.width = 1080;
+  c.height = 1920;
+  const x = c.getContext("2d");
+  if (!x) throw new Error("canvas not supported");
+  try {
+    await Promise.all([`600 60px ${SERIF}`, `400 30px ${SANS}`, `600 30px ${SANS}`].map((f) => document.fonts.load(f, "พลอย Gem")));
+  } catch {}
+  const gem = GEMS.find((g) => g.id === d.gem)!, glow = GEM_COLOR[d.gem];
+  const T = (t: string, y: number, font: string, col: string) => {
+    x.font = font;
+    x.fillStyle = col;
+    x.textAlign = "center";
+    x.fillText(t, 540, y, 920);
+  };
+  const bg = x.createLinearGradient(0, 0, 0, 1920);
+  bg.addColorStop(0, "#141833");
+  bg.addColorStop(1, "#2A1B3D");
+  x.fillStyle = bg;
+  x.fillRect(0, 0, 1080, 1920);
+  // ดาวพื้นหลัง (ตำแหน่งคงที่ ไม่สุ่ม)
+  x.fillStyle = "#F3D9A4";
+  for (let i = 0; i < 90; i++) {
+    x.globalAlpha = 0.15 + (i % 5) * 0.1;
+    x.beginPath();
+    x.arc((i * 467) % 1080, (i * 863) % 1920, 1 + (i % 3), 0, 7);
+    x.fill();
+  }
+  const halo = x.createRadialGradient(540, 1175, 40, 540, 1175, 430);
+  halo.addColorStop(0, glow);
+  halo.addColorStop(1, "rgba(20,24,51,0)");
+  x.globalAlpha = 0.55;
+  x.fillStyle = halo;
+  x.fillRect(0, 745, 1080, 860);
+  x.globalAlpha = 1;
+  x.strokeStyle = "#C9A45C";
+  x.lineWidth = 3;
+  x.strokeRect(44, 44, 992, 1832);
+  x.lineWidth = 1;
+  x.strokeRect(60, 60, 960, 1800);
+
+  T("GEM BALANCE · ดูดวงปาจื้อ BaZi", 325, `600 36px ${SANS}`, "#C9A45C");
+  T(`ปี ${d.year} ปี${d.yearAnimal}`, 430, `600 82px ${SERIF}`, "#FFF6EF");
+  T(`ฉันเกิดปี${d.bornAnimal}`, 500, `400 40px ${SANS}`, "#D9D4E8");
+  T(d.verdict, 670, `600 ${d.clash ? 160 : 150}px ${SERIF}`, d.clash ? "#F5C86A" : "#9FE0B8");
+  T(`ตามปาจื้อ: ${d.bazi}`, 760, `600 46px ${SANS}`, "#FFF6EF");
+  T("พลอยประจำปีของฉัน", 885, `400 40px ${SANS}`, "#C9A45C");
+  x.drawImage(await load(GEM_URI[d.gem]), 320, 955, 440, 440);
+  T(gem.th, 1480, `600 86px ${SERIF}`, "#FFF6EF");
+  T(`${gem.name} · ธาตุ${TH[gem.element]}`, 1535, `400 36px ${SANS}`, "#D9D4E8");
+  try {
+    const logo = await load("/3j-logo.png");
+    const w = (80 * logo.width) / logo.height;
+    x.fillStyle = "#FBF7F2";
+    x.beginPath();
+    if (x.roundRect) x.roundRect(540 - w / 2 - 28, 1565, w + 56, 104, 52);
+    else x.rect(540 - w / 2 - 28, 1565, w + 56, 104);
+    x.fill();
+    x.drawImage(logo, 540 - w / 2, 1577, w, 80);
+  } catch {
+    T("3J Jewelry", 1630, `600 44px ${SERIF}`, "#FFF6EF");
+  }
+  T("เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ", 1725, `400 28px ${SANS}`, "#A9A3C2");
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("toBlob failed"))), "image/png"));
 }

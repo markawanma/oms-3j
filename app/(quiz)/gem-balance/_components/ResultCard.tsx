@@ -11,13 +11,32 @@ const HOLD = "บันทึกจากปุ่มไม่ได้ กด�
 type Card = { state: "loading" | "error" } | { state: "ready"; url: string; file: File };
 
 export function ResultCard({ r }: { r: Reading }) {
+  const data: CardData = { dayMaster: r.dayMaster, top: r.top, shares: r.shares, recommended: r.gems[0].status === "recommended" };
+  return (
+    <SaveImage
+      dataKey={JSON.stringify(data)}
+      make={(key, serif, sans) => makeCard(JSON.parse(key) as CardData, serif, sans)}
+      fileName="gem-balance.png"
+      alt={`การ์ดผล ${r.top.map((id) => GEMS.find((g) => g.id === id)!.th).join(" ")} ธาตุประจำตัว${TH[r.dayMaster.element]}`}
+      frame="aspect-[4/5] max-w-[380px]"
+      label="บันทึก / แชร์รูป"
+    />
+  );
+}
+
+/** ทำรูปจาก canvas → แสดงบนหน้า → บันทึก/แชร์ · dataKey เปลี่ยน = ทำรูปใหม่ */
+export function SaveImage({ dataKey: key, make, fileName, alt, frame, label }: {
+  dataKey: string;
+  make: (key: string, serif: string, sans: string) => Promise<Blob>;
+  fileName: string;
+  alt: string;
+  frame: string;
+  label: string;
+}) {
   const [card, setCard] = useState<Card>({ state: "loading" });
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
-  const data: CardData = { dayMaster: r.dayMaster, top: r.top, shares: r.shares, recommended: r.gems[0].status === "recommended" };
-  const key = JSON.stringify(data);
-
   useEffect(() => {
     let alive = true, url = "";
     setCard({ state: "loading" });
@@ -27,11 +46,11 @@ export function ResultCard({ r }: { r: Reading }) {
       const el = box.current!.querySelector(`[data-font="${name}"]`)!;
       return getComputedStyle(el).fontFamily || "sans-serif";
     };
-    makeCard(JSON.parse(key) as CardData, family("serif"), family("sans")).then(
+    make(key, family("serif"), family("sans")).then(
       (blob) => {
         if (!alive) return;
         url = URL.createObjectURL(blob);
-        setCard({ state: "ready", url, file: new File([blob], "gem-balance.png", { type: "image/png" }) });
+        setCard({ state: "ready", url, file: new File([blob], fileName, { type: "image/png" }) });
       },
       () => alive && setCard({ state: "error" }),
     );
@@ -39,6 +58,7 @@ export function ResultCard({ r }: { r: Reading }) {
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- make เปลี่ยนทุก render แต่ผลขึ้นกับ key เท่านั้น
   }, [key, attempt]);
 
   // มือถือ: เมนูแชร์ · คอม: ดาวน์โหลด
@@ -60,7 +80,7 @@ export function ResultCard({ r }: { r: Reading }) {
       <span hidden data-font="sans" className="font-quiz-sans" />
       {card.state === "ready" && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={card.url} alt={`การ์ดผล ${r.top.map((id) => GEMS.find((g) => g.id === id)!.th).join(" ")} ธาตุประจำตัว${TH[r.dayMaster.element]}`} className="aspect-[4/5] w-full max-w-[380px] justify-self-center rounded-2xl border border-[var(--gq-border)]" />
+        <img src={card.url} alt={alt} className={`w-full ${frame} justify-self-center rounded-2xl border border-[var(--gq-border)]`} />
       )}
       {card.state === "error" ? (
         <>
@@ -69,7 +89,7 @@ export function ResultCard({ r }: { r: Reading }) {
         </>
       ) : (
         <>
-          <button type="button" className={BTN_GO} disabled={card.state !== "ready"} onClick={() => card.state === "ready" && save(card)}>บันทึก / แชร์รูป</button>
+          <button type="button" className={BTN_GO} disabled={card.state !== "ready"} onClick={() => card.state === "ready" && save(card)}>{label}</button>
           <p role="status" className={SMALL}>{card.state === "loading" ? "กำลังทำรูป…" : message || "บนมือถือ เลือก “บันทึกภาพ” ในเมนูที่ขึ้นมา หรือกดค้างที่รูป (คลิกขวาบนคอม) แล้วเลือกบันทึก"}</p>
         </>
       )}

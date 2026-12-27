@@ -1,6 +1,6 @@
 // ดูดวงเชิงลึก — ส่วนคำนวณ (กติกา GEM BALANCE รอซินแสตรวจ) · รับ engine เป็นพารามิเตอร์ จึงไม่ดึง lunar เอง
 import { dailyTopics, type TopicId } from "./topics";
-import { EL, type Element, type Sex } from "./rank";
+import { EL, RANK, type Element, type Sex } from "./rank";
 import type { DayLevel, Reading } from "./engine";
 
 type Engine = typeof import("./engine");
@@ -64,3 +64,10 @@ export function zodiacClash(bornBranch: string, yearBranch: string): "direct" | 
 export const ZODIAC_LABEL = { direct: "ชง 100%", shared: "ชงร่วม", none: "ไม่ชง" } as const;
 /** กติกา GEM BALANCE (รอซินแสตรวจ): ปีชนเสาปีเกิดและเสาวันเกิด เสาละ 50% */
 export const baziClashPct = (hits: number) => hits * 50;
+
+/** พลอยประจำปี (กติกา GEM BALANCE รอซินแสตรวจ): เฉพาะพลอยที่เหมาะกับดวง · ธาตุก้านปีก่อน แล้วธาตุกิ่งปี (กติกาเดียวกับรายวัน) */
+export function yearGem(engine: Engine, r: Reading, gz: string) {
+  const ok = r.gems.filter((g) => RANK[g.status] <= 1);
+  const stem = EL[engine.STEM[gz[0]]], branch = EL[engine.STEM[engine.HIDDEN[gz[1]][0]]];
+  return (ok.find((g) => g.element === stem) ?? ok.find((g) => g.element === branch) ?? ok[0]).id;
+}

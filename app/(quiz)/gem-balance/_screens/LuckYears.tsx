@@ -71,13 +71,13 @@ export function LuckYears(props: {
                 {Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i).map((y) => {
                   const gz = engine.daily(null, y, 6, 15).year, yr = engine.rate(r, gz), shown = drill.year === y;
                   const zc = zodiacClash(r.pillars.year[1], gz[1]);
-                  const tags = [zc && `ปีเกิด ${ZODIAC_LABEL[zc]}`, yr.clash.length > 0 && `ปาจื้อ ชง ${baziClashPct(yr.clash.length)}%`].filter(Boolean).join(" · ");
+                  const tags = [zc && `ปีเกิด ${ZODIAC_LABEL[zc]}`, yr.clash.length > 0 && `ปาจื้อ ชง ${baziClashPct(yr.clash.length)}%`].filter((t): t is string => !!t);
                   return (
                     <li key={y} className="grid gap-1.5">
                       <button type="button" disabled={!inCalendar(y)} aria-expanded={shown} onClick={() => props.onDrill({ from: p.from, year: shown ? null : y })} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border ${TAP} px-3 text-left font-semibold disabled:opacity-40 ${TONE[yr.level]} ${FOCUS}`}>
                         <span className="grid">
                           <span>ปี {y + 543} <span lang="zh">{gz}</span>{y === now.getFullYear() ? " · ปีนี้" : ""}</span>
-                          {tags && <span className="text-sm text-[var(--gq-burgundy)]">{tags}</span>}
+                          {tags.length > 0 && <span className="flex flex-wrap gap-x-2 text-sm text-[var(--gq-burgundy)]">{tags.map((t) => <span key={t} className="whitespace-nowrap">{t}</span>)}</span>}
                         </span>
                         <span className="flex flex-none items-center gap-1.5">{yr.score} · {PACE[yr.level]} <Chevron open={shown} /></span>
                       </button>

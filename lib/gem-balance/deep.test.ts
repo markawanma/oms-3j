@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as engine from "./engine";
-import { baziClashPct, bestDays, months, zodiacClash } from "./deep";
+import { baziClashPct, bestDays, months, yearGem, zodiacClash } from "./deep";
 import { dailyTopics } from "./topics";
 
 const from = new Date(2026, 11, 25);
@@ -63,5 +63,20 @@ describe("ปีชง", () => {
     const x = engine.read({ ...birth, y: 1985 }, "balance");
     expect([0, 1, 2].map(baziClashPct)).toEqual([0, 50, 100]);
     expect(engine.rate(x, "丁未").clash).toContain("year");
+  });
+});
+
+describe("พลอยประจำปี", () => {
+  it("เป็นพลอยที่เหมาะกับดวงเสมอ ทั้งดวงแข็ง อ่อน และสมดุล", () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 120; i++) {
+      const x = engine.read({ ...birth, y: 1950 + (i % 60), m: 1 + (i % 12), d: 1 + (i % 28) }, "balance");
+      seen.add(x.strength.level);
+      for (const gz of ["丁未", "丙午", "戊申"]) {
+        const g = x.gems.find((q) => q.id === yearGem(engine, x, gz))!;
+        expect(["recommended", "suitable"]).toContain(g.status);
+      }
+    }
+    expect([...seen].sort()).toEqual(["balanced", "strong", "weak"]);
   });
 });

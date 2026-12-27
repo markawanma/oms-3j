@@ -2,13 +2,15 @@
 // ดูดวงเชิงลึก · เปิดฟรีทุกหมวด (เจ้าของสั่ง 25 ธ.ค. 69 ให้ซินแสและหลายคนลอง)
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH, when } from "@/lib/gem-balance/copy";
-import { baziClashPct, bestDays, elementExtremes, favourElements, moneyPace, months, ZODIAC_LABEL, zodiacClash } from "@/lib/gem-balance/deep";
+import { baziClashPct, bestDays, elementExtremes, favourElements, moneyPace, months, ZODIAC_LABEL, yearGem, zodiacClash } from "@/lib/gem-balance/deep";
 import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS } from "@/lib/gem-balance/rank";
 import { toBirth, type Person } from "@/lib/gem-balance/saved";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
+import { makeYearCard, type YearCardData } from "../card-image";
+import { SaveImage } from "../_components/ResultCard";
 import { LuckYears, MonthGrid, SHORT_MONTH, type Drill } from "./LuckYears";
 import { BTN_GO, BTN_PLAIN, H1, H2, H3, SMALL, SOFT, WARN } from "../_components/ui";
 
@@ -58,6 +60,16 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
   const yr = engine.rate(r, yearGz);
   const born = r.pillars.year[1];
   const zodiac = zodiacClash(born, yearGz[1]);
+  const gemId = yearGem(engine, r, yearGz), yGem = GEMS.find((g) => g.id === gemId)!;
+  const yearCard: YearCardData = {
+    year: year + 543,
+    yearAnimal: ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])],
+    bornAnimal: ANIMALS[BRANCH_CHARS.indexOf(born)],
+    verdict: ZODIAC_LABEL[zodiac ?? "none"],
+    bazi: yr.clash.length ? `ชง ${baziClashPct(yr.clash.length)}%` : "ไม่ชง",
+    clash: !!zodiac,
+    gem: gemId,
+  };
   const persona = PERSONA[STEM_CHARS.indexOf(r.dayMaster.stem)];
   const favour = favourElements(r);
   const dm = EL.indexOf(r.dayMaster.element);
@@ -90,6 +102,21 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
         </div>
         <p>{yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaces(yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level]}</p>
         <p className={SMALL}>ปาจื้อดูปีเกิดและวันเกิด ชนอย่างละ 50% (กติกาของ GEM BALANCE) จึงอาจไม่ตรงกับการดูจากปีเกิดอย่างเดียว · ไม่ชงไม่ได้แปลว่ารับประกันปีดี · ปีตามปฏิทินจีนเริ่มราววันที่ 4 ก.พ. คนเกิด ม.ค.–ก.พ. บางตำราอาจนับปีนักษัตรต่างกัน</p>
+        <div className="grid justify-items-center gap-1 border-t border-[var(--gq-divider)] pt-3 text-center">
+          <h3 className={H3}>พลอยประจำปี {year + 543} ของคุณ</h3>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={GEM_URI[gemId]} alt="" className="w-24" />
+          <p className="text-xl font-semibold">{yGem.th} ({yGem.name})</p>
+          <p className={SMALL}>พลอยที่เข้ากับดวงคุณในปีนี้ ใส่เสริมกำลังใจตามความเชื่อ</p>
+        </div>
+        <SaveImage
+          dataKey={JSON.stringify(yearCard)}
+          make={(key, serif, sans) => makeYearCard(JSON.parse(key) as YearCardData, serif, sans)}
+          fileName={`gem-balance-${yearCard.year}.png`}
+          alt={`ปี ${yearCard.year} ${yearCard.verdict} พลอยประจำปี ${yGem.th}`}
+          frame="aspect-[9/16] max-w-[240px]"
+          label="บันทึก / แชร์รูป 9:16"
+        />
       </Section>
 
       <Section hue="self" han="人" title="คุณเป็นคนแบบไหน">
