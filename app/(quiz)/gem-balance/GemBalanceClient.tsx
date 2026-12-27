@@ -1,6 +1,7 @@
 "use client";
 // app/(quiz)/gem-balance/GemBalanceClient.tsx — คุมจอ start / form / result / cal
 // ข้อมูลเกิดอยู่ใน state ของหน้าเท่านั้น (localStorage เฉพาะเมื่อติ๊ก "จำข้อมูล") · network: โหลด chunk ตัวคำนวณ + ส่งรหัสหยาบแบบไม่ระบุตัวตน (send-result.ts)
+import { ToolsHubLink } from "../_components/ToolsHubLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
@@ -261,6 +262,8 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             หน้าแรก
           </button>
         )}
+        {/* ทางออกไปหน้าเครื่องมือจากทุกจอ ยกเว้นตอนกรอกฟอร์มค้าง */}
+        {view !== "form" && <ToolsHubLink variant="nav" className={view === "start" ? "ml-auto" : ""} />}
       </header>
 
       {view === "start" && (

@@ -551,7 +551,6 @@ export function GemQuizClient({ token }: { token: string | null }) {
           onBackToTop={() => focusStone(null)}
           onRestart={restart}
           onBack={goBack}
-          advancing={advancing}
         />
       )}
     </div>

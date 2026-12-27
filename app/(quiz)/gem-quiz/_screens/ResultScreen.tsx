@@ -343,7 +343,7 @@ export function ResultScreen({
           rel="noopener noreferrer"
           className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full border border-[var(--gq-border)] bg-white text-base font-medium text-[var(--gq-text)] transition-colors hover:bg-[var(--gq-burgundy-soft)]"
         >
-          ดูเครื่องประดับจากพลอยนี้
+          ถามแอดมินเรื่องพลอยนี้ทาง LINE
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>

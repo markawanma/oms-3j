@@ -82,6 +82,7 @@ describe("GemBalanceClient", () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     // ไม่ได้ติ๊กจำก็ลบได้ — กันคนถัดไปบนเครื่องเดียวกันเห็นผล
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
     act(() => window.history.forward());
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
@@ -95,6 +96,7 @@ describe("GemBalanceClient", () => {
     await user.click(screen.getByRole("radio", { name: "การงาน" }));
     expect(parseSaved(window.localStorage.getItem(STORAGE_KEY))?.goal).toBe("career");
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(screen.queryByText("มีผลเดิมในเครื่องนี้")).toBeNull();
   });
@@ -446,6 +448,7 @@ describe("ประวัติเบราว์เซอร์: เคสจ�
     fireEvent.click(ring(), { ctrlKey: true });
     fireEvent.click(ring());
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     first.unmount();
     window.history.replaceState({ gb }, "");
     render(<GemBalanceClient />);

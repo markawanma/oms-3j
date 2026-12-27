@@ -1,4 +1,5 @@
 import { GOAL_NAME, when } from "@/lib/gem-balance/copy";
+import { WipeButton } from "../_components/WipeButton";
 import type { Person } from "@/lib/gem-balance/saved";
 import { ToolsHubLink } from "../../_components/ToolsHubLink";
 import { GEM_URI } from "../_components/art";
@@ -36,7 +37,7 @@ export function StartScreen(props: { saved: Person | null; onFull: () => void; o
             <p className={SOFT}>เกิด {when(saved.input)} · อยากเสริม{GOAL_NAME[saved.goal]}</p>
             <div className="flex flex-wrap gap-2.5">
               <button type="button" className={`${BTN_GO} flex-1`} onClick={props.onAgain}>ดูผลเดิม</button>
-              <button type="button" className={`${BTN_PLAIN} flex-1`} onClick={props.onWipe}>ลบข้อมูลของฉัน</button>
+              <WipeButton onWipe={props.onWipe} className="flex-1" />
             </div>
           </div>
         )}

@@ -181,7 +181,7 @@ describe("GemQuizClient", () => {
     const cta = screen.getByRole("link", { name: /ลองพลอยของคุณบนแหวน/ });
     expect(cta).toHaveAttribute("href", expectedCta);
     expect(cta).not.toHaveAttribute("target");
-    const line = screen.getByRole("link", { name: /ดูเครื่องประดับจากพลอยนี้/ });
+    const line = screen.getByRole("link", { name: /ถามแอดมินเรื่องพลอยนี้ทาง LINE/ });
     expect(line.getAttribute("href")).toMatch(/^https:\/\/lin\.ee\//);
 
     // ดูพลอยทางเลือกแล้ว top3 ใน CTA ต้องไม่เปลี่ยนลำดับ (ไม่ขึ้นกับ focus)

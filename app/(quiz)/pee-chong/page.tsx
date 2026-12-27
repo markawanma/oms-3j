@@ -90,7 +90,8 @@ export default function PeeChongPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
       <OpenOnHash />
-      <header className="flex justify-center py-3">
+      <header className="relative flex justify-center py-3">
+        <ToolsHubLink variant="nav" className="absolute right-1 top-1/2 -translate-y-1/2" />
         <ToolsHubLink variant="mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/3j-logo.png" alt="3J Jewelry" width={87} height={56} />
@@ -106,7 +107,7 @@ export default function PeeChongPage() {
             <a key={r.name} href={`#z${r.i}`} className={`grid content-start justify-items-center gap-1 rounded-xl border-2 px-1 py-2 text-[var(--gq-text)] ${LEVEL[r.clash!].card}`}>
               <AnimalArt index={r.i} size={56} />
               <b className="text-[14px]">ปี{r.name}</b>
-              <b className={`text-[11px] ${r.clash === "direct" ? "text-[#c62828]" : "text-[#9a5b00]"}`}>{ZODIAC_LABEL[r.clash!]}</b>
+              <b className={`text-[13px] ${r.clash === "direct" ? "text-[#c62828]" : "text-[#9a5b00]"}`}>{ZODIAC_LABEL[r.clash!]}</b>
             </a>
           ))}
         </div>
@@ -158,7 +159,7 @@ export default function PeeChongPage() {
             {PILLARS.map(([name, about], i) => (
               <div key={name} className={`grid gap-1 rounded-t-xl border-2 border-b-8 px-1 py-3 ${i === 0 ? "border-[var(--gq-burgundy)] bg-[var(--gq-burgundy-soft)]" : "border-[#d9b36c] bg-[#fdf8ee]"}`}>
                 <b className="font-quiz-serif text-[18px]">{name}</b>
-                <span className="text-[11px] leading-tight text-[var(--gq-text-muted)]">{about}</span>
+                <span className="text-[13px] leading-tight text-[var(--gq-text-muted)]">{about}</span>
               </div>
             ))}
           </div>

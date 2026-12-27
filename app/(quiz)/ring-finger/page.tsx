@@ -88,7 +88,8 @@ export default function RingFingerPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
-      <header className="flex justify-center py-3">
+      <header className="relative flex justify-center py-3">
+        <ToolsHubLink variant="nav" className="absolute right-1 top-1/2 -translate-y-1/2" />
         <ToolsHubLink variant="mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/3j-logo.png" alt="3J Jewelry" width={87} height={56} />
