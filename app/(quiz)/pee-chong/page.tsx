@@ -7,7 +7,7 @@ import { AnimalArt, Icon } from "./art";
 // app/(quiz)/pee-chong/page.tsx — หน้าความรู้ "ปีชง" (server component static · ไม่มี DB/env/"use server")
 // URL ไม่ใส่ปี: ปีหน้าเปลี่ยนค่าคงที่ 3 ตัวด้านล่าง + ข้อความวันเริ่มปี
 // ตารางชงมาจาก zodiacClash() ตัวเดียวกับหน้าดูดวง — ห้ามพิมพ์มือ
-// TODO_OWNER: ตารางชงและข้อความรอซินแสตรวจก่อนขึ้นจริง
+// เจ้าของสั่งขึ้นจริง 28 ธ.ค. 69
 const YEAR_BE = 2570;
 const YEAR_ANIMAL = "มะแม";
 const YEAR_BRANCH = "未";
