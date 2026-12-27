@@ -12,6 +12,9 @@ describe("หน้าปีชง 2570", () => {
     expect(tag("ชง 100%")).toEqual(["ปีฉลู"]);
     expect(tag("ชงร่วม")).toEqual(["ปีมะโรง", "ปีมะแม", "ปีจอ"]);
     expect(rows[1].textContent).toContain("2540");
+    expect(rows.every((r) => r.querySelector("details summary h3") && r.id.startsWith("z"))).toBe(true);
+    expect(rows[1].textContent).toContain("ชงตรง");
+    expect(rows[7].textContent).toContain("นักษัตรเดียวกับปีนี้");
   });
 });
 

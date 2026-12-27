@@ -3,6 +3,7 @@ import { zodiacClash, ZODIAC_LABEL } from "@/lib/gem-balance/deep";
 import { TOOLS_ORIGIN } from "@/lib/site/hosts";
 import { ToolsHubLink } from "../_components/ToolsHubLink";
 import { AnimalArt, Icon } from "./art";
+import { OpenOnHash } from "./OpenOnHash";
 
 // app/(quiz)/pee-chong/page.tsx — หน้าความรู้ "ปีชง" (server component static · ไม่มี DB/env/"use server")
 // URL ไม่ใส่ปี: ปีหน้าเปลี่ยนค่าคงที่ 3 ตัวด้านล่าง + ข้อความวันเริ่มปี
@@ -64,6 +65,14 @@ const LEVEL = {
 } as const;
 const HIT = [...ROWS.filter((r) => r.clash === "direct"), ...ROWS.filter((r) => r.clash === "shared")];
 
+// คำอธิบายมาจากกติกาเดียวกับ zodiacClash() (ตำแหน่งนักษัตรเทียบปีมะแม) — ห้ามเติมคำทำนายรายนักษัตรโดยไม่ผ่านซินแส
+function why(name: string, level: keyof typeof LEVEL) {
+  if (level === "direct") return `ปี${name}อยู่ตรงข้ามกับปี${YEAR_ANIMAL}ในรอบ 12 นักษัตร ตามความเชื่อเรียกว่าชงตรง หรือชง 100%`;
+  if (level === "none") return `ปี${name}ไม่อยู่ในกลุ่มชงของปี${YEAR_ANIMAL}`;
+  if (name === YEAR_ANIMAL) return `ปี${name}เป็นนักษัตรเดียวกับปีนี้ หน้านี้นับเป็นชงร่วม`;
+  return `ปี${name}ห่างจากปี${YEAR_ANIMAL} 3 ตำแหน่งในรอบ 12 นักษัตร หน้านี้นับเป็นชงร่วม`;
+}
+
 function Tag({ level }: { level: keyof typeof LEVEL }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${LEVEL[level].tag}`}>
@@ -80,6 +89,7 @@ export default function PeeChongPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
+      <OpenOnHash />
       <header className="flex justify-center py-3">
         <ToolsHubLink variant="mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -93,11 +103,11 @@ export default function PeeChongPage() {
         </h1>
         <div className="grid grid-cols-4 gap-2">
           {HIT.map((r) => (
-            <div key={r.name} className={`grid content-start justify-items-center gap-1 rounded-xl border-2 px-1 py-2 text-[var(--gq-text)] ${LEVEL[r.clash!].card}`}>
+            <a key={r.name} href={`#z${r.i}`} className={`grid content-start justify-items-center gap-1 rounded-xl border-2 px-1 py-2 text-[var(--gq-text)] ${LEVEL[r.clash!].card}`}>
               <AnimalArt index={r.i} size={56} />
               <b className="text-[14px]">ปี{r.name}</b>
               <b className={`text-[11px] ${r.clash === "direct" ? "text-[#c62828]" : "text-[#9a5b00]"}`}>{ZODIAC_LABEL[r.clash!]}</b>
-            </div>
+            </a>
           ))}
         </div>
         <a href="/gem-balance" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#f6cd7f] px-5 font-semibold text-[#2a1406]">เช็กจากวันเกิดของคุณ ฟรี</a>
@@ -115,11 +125,23 @@ export default function PeeChongPage() {
             {ROWS.map((r) => {
               const level = r.clash ?? "none";
               return (
-                <li key={r.name} className={`grid content-start justify-items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center ${LEVEL[level].card}`}>
-                  <AnimalArt index={r.i} />
-                  <h3 className="font-semibold leading-tight">ปี{r.name} <span className="block text-[13px] font-normal text-[var(--gq-text-muted)]">({r.animal})</span></h3>
-                  <Tag level={level} />
-                  <p className="text-[13px] leading-relaxed text-[var(--gq-text-muted)]">พ.ศ. {r.years.join(" · ")}</p>
+                <li key={r.name} id={`z${r.i}`} className={`scroll-mt-3 rounded-2xl border-2 has-[details[open]]:col-span-2 ${LEVEL[level].card}`}>
+                  <details className="group h-full">
+                    <summary className="grid h-full cursor-pointer list-none content-start justify-items-center gap-1 px-2 py-3 text-center [&::-webkit-details-marker]:hidden">
+                      <AnimalArt index={r.i} />
+                      <h3 className="font-semibold leading-tight">ปี{r.name} <span className="block text-[13px] font-normal text-[var(--gq-text-muted)]">({r.animal})</span></h3>
+                      <Tag level={level} />
+                      <p className="text-[13px] leading-relaxed text-[var(--gq-text-muted)]">พ.ศ. {r.years.join(" · ")}</p>
+                      <span className="text-[13px] font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4 group-open:hidden">อ่านต่อ</span>
+                      <span className="hidden text-[13px] font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4 group-open:inline">ย่อ</span>
+                    </summary>
+                    <div className="grid gap-2 border-t border-black/10 px-4 py-3 text-[14px] leading-relaxed">
+                      <p>{why(r.name, level)}</p>
+                      <p>เกิดช่วง 1 ม.ค. ถึงก่อนราว 4 ก.พ. นับเป็นนักษัตรของปีก่อนหน้า</p>
+                      <p className="text-[13px] text-[var(--gq-text-muted)]">เป็นความเชื่อ แต่ละสำนักอาจจัดกลุ่มชงต่างกัน</p>
+                      <a href="/gem-balance" className={CTA}>เช็กจากวันเกิดของคุณ</a>
+                    </div>
+                  </details>
                 </li>
               );
             })}
