@@ -16,6 +16,7 @@ export const TOOLS_PASSTHROUGH_ALTERNATIVES = [
   String.raw`ring-builder/?$`,
   String.raw`gem-balance/?$`,
   String.raw`oem-estimate/?$`,
+  String.raw`pee-chong/?$`,
   String.raw`api/gem-quiz/submit/?$`,
   String.raw`api/gem-balance/submit/?$`,
   String.raw`api/ring-size/event/?$`,
