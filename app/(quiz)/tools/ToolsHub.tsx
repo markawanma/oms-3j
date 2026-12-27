@@ -26,6 +26,10 @@ export function ToolsHub() {
         ))}
       </ul>
 
+      <p className="mt-5 text-center">
+        <a href="/pee-chong" className="inline-flex min-h-11 items-center text-[14px] font-semibold text-[var(--gq-burgundy-dark)] underline underline-offset-4">ปีชง 2570 มีปีไหนบ้าง</a>
+      </p>
+
       <HubContact />
       <p className="mt-6 text-center text-[12px] leading-relaxed text-[var(--gq-text-faint)]">{TOOLS_HUB_COPY.footnote}</p>
     </div>
