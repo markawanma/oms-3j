@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 // พลอยประจำวันเกิด 7 วัน — ชุดเดียวที่ใช้ทั้งหน้า /birth-gems และหน้าแบบทดสอบ /gem-quiz
 // รายชื่อเจ้าของเคาะ 23 ธ.ค. 69 · สีประจำวันตามความเชื่อไทย (คนละชุดกับคะแนนแบบทดสอบใน lib/gem-quiz/config.ts)
 export const DAYS = [
@@ -36,7 +38,11 @@ export function BirthDayCards({ anchors = false }: { anchors?: boolean }) {
               <span className="block text-[22px] font-semibold">{d.color}</span>
             </h3>
           </div>
-          <p className="border-t border-black/10 pt-2 text-[15px] leading-relaxed">{d.stones}</p>
+          <p className="border-t border-black/10 pt-2 text-[15px] leading-relaxed">
+            {d.stones.split(" ").map((name) => (
+              <Fragment key={name}><span className="whitespace-nowrap">{name}</span>{" "}</Fragment>
+            ))}
+          </p>
           {d.id === "wed" && <p className="text-[12px] text-[var(--gq-text-muted)]">เกิดพุธกลางคืน บางตำราใช้สีเทาหรือดำ</p>}
         </li>
       ))}
