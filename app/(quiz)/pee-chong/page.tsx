@@ -52,7 +52,7 @@ const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "FAQPage",
   mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
-});
+}).replace(/</g, "\\u003c");
 
 const H2 = "font-quiz-serif text-[22px] font-semibold leading-snug text-[var(--gq-burgundy-dark)]";
 const CTA = "inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--gq-burgundy)] px-5 text-center font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]";
@@ -111,7 +111,7 @@ export default function PeeChongPage() {
             </a>
           ))}
         </div>
-        <a href="/gem-balance" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#f6cd7f] px-5 font-semibold text-[#2a1406]">เช็กจากวันเกิดของคุณ ฟรี</a>
+        <a href="/gem-balance?q=chong" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#f6cd7f] px-5 font-semibold text-[#2a1406]">เช็กจากวันเกิดของคุณ ฟรี</a>
       </section>
 
       <div className="grid gap-8 p-4 pb-10">
@@ -140,7 +140,7 @@ export default function PeeChongPage() {
                       <p>{why(r.name, level)}</p>
                       <p>เกิดช่วง 1 ม.ค. ถึงก่อนราว 4 ก.พ. นับเป็นนักษัตรของปีก่อนหน้า</p>
                       <p className="text-[13px] text-[var(--gq-text-muted)]">เป็นความเชื่อ แต่ละสำนักอาจจัดกลุ่มชงต่างกัน</p>
-                      <a href="/gem-balance" className={CTA}>เช็กจากวันเกิดของคุณ</a>
+                      <a href="/gem-balance?q=chong" className={CTA}>เช็กจากวันเกิดของคุณ</a>
                     </div>
                   </details>
                 </li>
@@ -177,7 +177,7 @@ export default function PeeChongPage() {
                 <Card key={head} href={go ? "/gem-balance" : undefined} className={`grid content-start justify-items-center gap-1.5 rounded-2xl bg-[var(--gq-burgundy-soft)] px-2 py-3 text-[var(--gq-burgundy-dark)] ${go ? "border-2 border-[var(--gq-burgundy)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gq-burgundy)]" : ""}`}>
                   <Icon name={icon} size={34} />
                   <b className="text-[14px] leading-tight">{head}</b>
-                  <span className="text-[12px] leading-snug text-[var(--gq-text-muted)]">{sub}</span>
+                  <span className="text-[13px] leading-snug text-[var(--gq-text-muted)]">{sub}</span>
                   {go && <span className="text-[13px] font-semibold underline underline-offset-4">เลือกพลอย</span>}
                 </Card>
               );

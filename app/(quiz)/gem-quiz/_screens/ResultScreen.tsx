@@ -8,6 +8,7 @@
 // CTA ปลายทาง (O4 ของ design doc §9) — เจ้าของเคาะแล้ว 5 ต.ค. 69 (หลังทดสอบจริง
 // บน production): LINE OA ID @3jjewelry ใช้ lin.ee shortlink ที่เจ้าของให้มาตรงๆ
 // (ของเดิมเป็น placeholder ผิดร้าน ไม่ใช่ความตั้งใจ) · ค่าอยู่ที่เดียว lib/shop/line.ts.
+import Link from "next/link";
 import { GemIcon } from "../_components/GemIcon";
 import { PrimaryButton } from "../_components/PrimaryButton";
 import { ToolsHubLink } from "../../_components/ToolsHubLink";
@@ -27,7 +28,7 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
     <div className="flex items-center gap-3.5 border-b border-[var(--gq-divider)] py-3 last:border-b-0">
       <span className="text-[var(--gq-burgundy)]">{icon}</span>
       <span className="flex flex-col gap-px">
-        <span className="text-xs text-[var(--gq-text-muted)]">{label}</span>
+        <span className="text-[13px] text-[var(--gq-text-muted)]">{label}</span>
         <span className="text-[15px]">{value}</span>
       </span>
     </div>
@@ -40,6 +41,7 @@ export function ResultScreen({
   onBackToTop,
   onRestart,
   onBack,
+  onRing,
 }: {
   view: GemQuizResultView;
   onFocusAlternative: (code: string) => void;
@@ -47,6 +49,7 @@ export function ResultScreen({
   onRestart: () => void;
   /** ซ้ายบน = ถอยไป Q5 แก้คำตอบได้ (แทนไอคอน "เริ่มใหม่" เดิม — มติเจ้าของ 24 พ.ย. 69 Q3) */
   onBack: () => void;
+  onRing: () => void;
 }) {
   const heroStone = getStone(view.hero.stoneCode);
   const pairA = getStone(view.pairing.heroStoneCode);
@@ -99,7 +102,7 @@ export function ResultScreen({
           {heroStone.nameEn.toUpperCase()}
         </h1>
         <p className="mt-1.5 font-quiz-serif text-lg text-[var(--gq-text)]">{heroStone.labelTh}</p>
-        <span className="mt-3.5 rounded-full border border-[var(--gq-burgundy-border)] bg-white px-4 py-1.5 text-xs font-semibold tracking-[0.24em] text-[var(--gq-burgundy)]">
+        <span className="mt-3.5 rounded-full border border-[var(--gq-burgundy-border)] bg-white px-4 py-1.5 text-[13px] font-semibold tracking-[0.24em] text-[var(--gq-burgundy)]">
           {heroStone.core}
         </span>
         <p className="mt-3 text-[15px] font-medium text-[var(--gq-burgundy)]">{heroStone.keywords}</p>
@@ -190,18 +193,18 @@ export function ResultScreen({
       {/* Pairing */}
       <div className="px-5 pt-6 pb-2">
         <div className="flex flex-col items-center gap-3.5 rounded-[18px] px-[1.125rem] py-6 text-center" style={{ background: "var(--gq-burgundy-soft)" }}>
-          <span className="text-xs font-semibold tracking-[0.2em] text-[var(--gq-burgundy)]">TRY THIS COMBINATION</span>
+          <span className="text-[13px] font-semibold tracking-[0.2em] text-[var(--gq-burgundy)]">TRY THIS COMBINATION</span>
           <div className="flex items-center justify-center gap-[1.125rem]">
             <div className="flex w-[104px] flex-col items-center gap-1.5">
               <GemIcon colors={pairA.colors} size={64} />
               <span className="text-[15px] font-medium">{pairA.nameEn}</span>
-              <span className="text-xs text-[var(--gq-text-muted)]">{pairA.labelTh}</span>
+              <span className="text-[13px] text-[var(--gq-text-muted)]">{pairA.labelTh}</span>
             </div>
             <span className="font-quiz-display text-3xl text-[var(--gq-burgundy)]">+</span>
             <div className="flex w-[104px] flex-col items-center gap-1.5">
               <GemIcon colors={pairB.colors} size={64} />
               <span className="text-[15px] font-medium">{pairB.nameEn}</span>
-              <span className="text-xs text-[var(--gq-text-muted)]">{pairB.labelTh}</span>
+              <span className="text-[13px] text-[var(--gq-text-muted)]">{pairB.labelTh}</span>
             </div>
           </div>
           <p className="font-quiz-display text-2xl font-semibold text-[var(--gq-burgundy-dark)]">{view.pairing.title}</p>
@@ -230,7 +233,7 @@ export function ResultScreen({
                   <GemIcon colors={altStone.colors} size={44} />
                 </span>
                 <span className="flex flex-1 flex-col gap-0.5">
-                  <span className="text-[11px] tracking-[0.08em] text-[var(--gq-burgundy)]">{alt.label}</span>
+                  <span className="text-[13px] tracking-[0.08em] text-[var(--gq-burgundy)]">{alt.label}</span>
                   <span className="text-base font-medium">
                     {altStone.nameEn} <span className="font-normal text-[var(--gq-text-muted)]">· {altStone.labelTh}</span>
                   </span>
@@ -257,7 +260,7 @@ export function ResultScreen({
               </svg>
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-xs text-[var(--gq-text-muted)]">เครื่องประดับ · {view.howToWear.note}</span>
+              <span className="text-[13px] text-[var(--gq-text-muted)]">เครื่องประดับ · {view.howToWear.note}</span>
               <span className="text-base font-medium">{view.howToWear.title}</span>
               <span className="text-[13px] text-[var(--gq-text-muted)]">{view.howToWear.titleTh}</span>
             </span>
@@ -269,7 +272,7 @@ export function ResultScreen({
               </svg>
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-xs text-[var(--gq-text-muted)]">ตำแหน่งที่แนะนำ</span>
+              <span className="text-[13px] text-[var(--gq-text-muted)]">ตำแหน่งที่แนะนำ</span>
               <span className="text-base font-medium">{view.howToWear.place}</span>
               <span className="text-[13px] leading-[1.6] text-[var(--gq-text-muted)]">{view.howToWear.hand}</span>
             </span>
@@ -281,7 +284,7 @@ export function ResultScreen({
               </svg>
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-xs text-[var(--gq-text-muted)]">ความหมาย</span>
+              <span className="text-[13px] text-[var(--gq-text-muted)]">ความหมาย</span>
               <span className="text-sm leading-[1.65]">{view.howToWear.why}</span>
             </span>
           </div>
@@ -292,19 +295,19 @@ export function ResultScreen({
               </svg>
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-xs text-[var(--gq-text-muted)]">สไตล์การใส่</span>
+              <span className="text-[13px] text-[var(--gq-text-muted)]">สไตล์การใส่</span>
               <span className="text-sm leading-[1.65]">ใส่คู่กับเงิน 925 ให้ภาพรวมดูเรียบหรู และให้ {heroStone.nameEn} เป็นจุดเด่น</span>
             </span>
           </div>
         </div>
-        <p className="text-center text-xs leading-[1.6] text-[var(--gq-text-faint)]">คำแนะนำเหล่านี้เป็นแนวทางตามความเชื่อและสไตล์การสวมใส่</p>
+        <p className="text-center text-[13px] leading-[1.6] text-[var(--gq-text-faint)]">คำแนะนำเหล่านี้เป็นแนวทางตามความเชื่อและสไตล์การสวมใส่</p>
       </div>
 
       {/* Products */}
       <div className="flex flex-col gap-3.5 px-5 pt-7 pb-2">
         <div className="flex flex-col gap-1 text-center">
           <span className="font-quiz-display text-[22px] font-semibold tracking-[0.06em] text-[var(--gq-burgundy-dark)]">JEWELRY FOR YOUR TODAY</span>
-          <span className="text-[13px] text-[var(--gq-text-muted)]">เครื่องประดับ 3J ที่เข้ากับพลอยของคุณ</span>
+          <span className="text-[13px] text-[var(--gq-text-muted)]">ภาพตัวอย่างสไตล์ สนใจชิ้นไหนถามแอดมินได้ด้านล่าง</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           {view.products.map((product) => {
@@ -327,7 +330,10 @@ export function ResultScreen({
       {/* CTA + disclaimer */}
       <div className="flex flex-col gap-2.5 px-5 pt-6 pb-8">
         {/* ปุ่มหลัก = ไปหน้าแหวน /ring-builder?t=<อันดับ 6 เรื่อง>&i=<เรื่องที่ตอบ> (มติ TL 12 พ.ย. 69 §7a · D1.1 §9.1) · ลิงก์ธรรมดา ไม่ auto-redirect */}
-        <a
+        {/* Link: ไม่โหลดหน้าใหม่ ย้อนกลับมาจึงยังเห็นผล · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}
+        <Link
+          prefetch={false}
+          onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) onRing(); }}
           href={buildShowcaseHref({ intention: view.intention, table: view.intentionTop3 })}
           className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-[var(--gq-burgundy)] text-base font-medium text-white transition-colors hover:bg-[var(--gq-burgundy-dark)]"
         >
@@ -335,7 +341,7 @@ export function ResultScreen({
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
-        </a>
+        </Link>
         {/* ปุ่ม LINE เดิม — คงไว้เป็นปุ่มรอง */}
         <a
           href={LINE_OA_URL}
@@ -356,7 +362,7 @@ export function ResultScreen({
           <ToolsHubLink variant="back" />
         </div>
         <div className="mt-2 border-t border-[var(--gq-divider)] pt-4">
-          <p className="text-xs leading-[1.65] text-[var(--gq-text-faint)]">
+          <p className="text-[13px] leading-[1.65] text-[var(--gq-text-faint)]">
             <strong className="font-semibold">ข้อควรทราบ:</strong> {view.disclaimer}
           </p>
         </div>

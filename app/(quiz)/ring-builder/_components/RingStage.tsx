@@ -158,15 +158,15 @@ export function RingStage({
           // ไม่มีรูปถ่ายจริง: ภาพประกอบตำแหน่งเม็ด (schematic · ไม่มีสีพลอย) บนพื้นเดียวกับเวที — ปิดทับ canvas เดิม (กันภาพของแบบก่อนหน้าค้าง)
           <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-white to-[var(--gq-border-soft)]">
             <DesignPictogram design={design} className={`h-auto w-3/5 max-w-[260px] text-[var(--gq-burgundy)] ${loading ? "opacity-20" : "opacity-60"}`} />
-            {!loading && <span className="rounded-full border border-[var(--gq-border)] bg-white/90 px-3 py-1 text-xs text-[var(--gq-text-muted)]">{SHOWCASE_COPY.pictogramBadge}</span>}
+            {!loading && <span className="rounded-full border border-[var(--gq-border)] bg-white/90 px-3 py-1 text-[13px] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.pictogramBadge}</span>}
           </div>
         ))}
 
-      <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full border border-[var(--gq-border)] bg-white/90 px-3 py-1 text-xs text-[var(--gq-text-muted)]">
+      <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full border border-[var(--gq-border)] bg-white/90 px-3 py-1 text-[13px] text-[var(--gq-text-muted)]">
         {SHOWCASE_COPY.badge}
       </span>
       {mode === "ready" && !designFailed && (
-        <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 rounded-full bg-white/90 px-3 py-1 text-xs text-[var(--gq-text-muted)]">
+        <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 rounded-full bg-white/90 px-3 py-1 text-[13px] text-[var(--gq-text-muted)]">
           {SHOWCASE_COPY.dragHint}
         </span>
       )}

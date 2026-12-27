@@ -71,7 +71,7 @@ export function GemRow({
               }`}
             >
               <GemIcon colors={stone.colors} size={withCz ? 26 : 28} />
-              <span aria-hidden="true" className={`max-w-full whitespace-nowrap leading-none text-[var(--gq-text)] ${withCz ? "text-[11px]" : "text-xs"}`}>
+              <span aria-hidden="true" className={`max-w-full whitespace-nowrap leading-none text-[var(--gq-text)] ${withCz ? "text-[13px]" : "text-[13px]"}`}>
                 {stone.name}
               </span>
               {checked && (
@@ -196,7 +196,7 @@ function PerGemPicker({ design, codes, count, selected, onSelect, onPick, onFill
                 <span className="font-medium text-[var(--gq-burgundy-dark)]">{it.label}</span> · {it.keywords}
               </p>
             ))}
-            <p className="mt-1 text-xs leading-[1.6] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.ownNoPairNote}</p>
+            <p className="mt-1 text-[13px] leading-[1.6] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.ownNoPairNote}</p>
           </>
         )}
       </div>
@@ -261,7 +261,7 @@ export function OwnGemPicker({
             <p className="text-sm">
               <span className="font-medium text-[var(--gq-burgundy-dark)]">{desc.bottom.label}</span> · {desc.bottom.keywords}
             </p>
-            <p className="mt-1 text-xs leading-[1.6] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.ownNoPairNote}</p>
+            <p className="mt-1 text-[13px] leading-[1.6] text-[var(--gq-text-muted)]">{SHOWCASE_COPY.ownNoPairNote}</p>
           </>
         )}
       </div>

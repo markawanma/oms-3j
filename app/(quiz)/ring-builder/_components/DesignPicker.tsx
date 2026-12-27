@@ -34,7 +34,7 @@ export function DesignPicker({ catalog, value, onChange }: { catalog: ShowcaseCa
         <h2 id={headingId} data-jump="design" tabIndex={-1} className="font-quiz-serif text-xl font-semibold text-[var(--gq-burgundy-dark)] focus:outline-none">
           {SHOWCASE_COPY.designHeading}
         </h2>
-        <span className="text-xs text-[var(--gq-text-muted)] lg:hidden">{SHOWCASE_COPY.designHint(designs.length)}</span>
+        <span className="text-[13px] text-[var(--gq-text-muted)] lg:hidden">{SHOWCASE_COPY.designHint(designs.length)}</span>
       </div>
       <div
         role="radiogroup"
@@ -73,7 +73,7 @@ export function DesignPicker({ catalog, value, onChange }: { catalog: ShowcaseCa
                 {design.shortName}
               </span>
               {price !== null && (
-                <span aria-hidden="true" className="whitespace-nowrap text-xs leading-none text-[var(--gq-text-muted)]">
+                <span aria-hidden="true" className="whitespace-nowrap text-[13px] leading-none text-[var(--gq-text-muted)]">
                   {price}
                 </span>
               )}

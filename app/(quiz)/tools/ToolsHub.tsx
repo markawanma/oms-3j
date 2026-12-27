@@ -33,7 +33,7 @@ export function ToolsHub() {
       </p>
 
       <HubContact />
-      <p className="mt-6 text-center text-[12px] leading-relaxed text-[var(--gq-text-faint)]">{TOOLS_HUB_COPY.footnote}</p>
+      <p className="mt-6 text-center text-[13px] leading-relaxed text-[var(--gq-text-faint)]">{TOOLS_HUB_COPY.footnote}</p>
     </div>
   );
 }

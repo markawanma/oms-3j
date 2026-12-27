@@ -369,10 +369,10 @@ export function RingShowcaseClient({ params, catalog }: { params: ShowcaseParams
             saveImage={stageStatus === "unsupported" ? undefined : { ready: stageStatus === "ready" && captureHandle !== null, capture: captureHandle?.fn ?? null, designFailed: stageStatus === "designFailed" }}
           />
           <div className="border-t border-[var(--gq-divider)] pt-4">
-            <p className="text-xs leading-[1.65] text-[var(--gq-text-faint)]">
+            <p className="text-[13px] leading-[1.65] text-[var(--gq-text-faint)]">
               <strong className="font-semibold">ข้อควรทราบ:</strong> {GEM_QUIZ_DISCLAIMER}
             </p>
-            {design.extraCz > 0 && <p className="mt-1.5 text-xs leading-[1.65] text-[var(--gq-text-faint)]">{SHOWCASE_COPY.czNote}</p>}
+            {design.extraCz > 0 && <p className="mt-1.5 text-[13px] leading-[1.65] text-[var(--gq-text-faint)]">{SHOWCASE_COPY.czNote}</p>}
           </div>
           {/* ท้ายหน้า หลังสรุปสั่งซื้อ — ไม่แทรกใน flow เดิม */}
           <a

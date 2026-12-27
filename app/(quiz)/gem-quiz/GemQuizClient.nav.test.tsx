@@ -469,3 +469,22 @@ describe("ถามก่อนออก (N5 · N6): เฉพาะมีคำ
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });
+
+describe("ไปหน้าแหวนแล้วย้อนกลับ", () => {
+  it("กลับมายังเห็นผลเดิม และไม่ส่งสถิติซ้ำ", async () => {
+    const f = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", f);
+    const u = userEvent.setup();
+    const first = render(<GemQuizClient token="t" />);
+    await toResult(u);
+    const cta = document.querySelector<HTMLAnchorElement>('a[href^="/ring-builder"]')!;
+    cta.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(cta);
+    const state = window.history.state;
+    first.unmount();
+    window.history.replaceState(state, "");
+    render(<GemQuizClient token="t" />);
+    expect(screen.getByRole("heading", { name: "ทำไมถึงเหมาะกับคุณวันนี้?" })).toBeInTheDocument();
+    expect(f).toHaveBeenCalledTimes(1);
+  }, 15000);
+});

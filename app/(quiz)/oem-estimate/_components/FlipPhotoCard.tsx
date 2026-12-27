@@ -42,7 +42,7 @@ export function FlipPhotoCard({
             <Image src={photo} alt="" sizes="(max-width: 560px) 45vw, 240px" loading="eager" />
           </span>
         ) : showPlaceholder ? (
-          <span className={`${styles.photo} flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#8A827C] bg-white p-2 text-center text-xs text-[var(--gq-text-muted)] shadow-lg`} aria-hidden="true">
+          <span className={`${styles.photo} flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#8A827C] bg-white p-2 text-center text-[13px] text-[var(--gq-text-muted)] shadow-lg`} aria-hidden="true">
             <span>รอรูป 4:5</span>
             <span>1200×1500</span>
           </span>

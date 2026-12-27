@@ -1,6 +1,7 @@
 "use client";
 // app/(quiz)/gem-balance/GemBalanceClient.tsx — คุมจอ start / form / result / cal
 // ข้อมูลเกิดอยู่ใน state ของหน้าเท่านั้น (localStorage เฉพาะเมื่อติ๊ก "จำข้อมูล") · network: โหลด chunk ตัวคำนวณ + ส่งรหัสหยาบแบบไม่ระบุตัวตน (send-result.ts)
+import { ChongCard } from "./_components/ChongCard";
 import { ToolsHubLink } from "../_components/ToolsHubLink";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import type { ClickTarget } from "@/lib/gem-balance/click";
 import { EngineState, FOCUS, TAP } from "./_components/ui";
 import { CalendarScreen, type CalDate } from "./_screens/Calendar";
 import type { Drill } from "./_screens/LuckYears";
-import { FormScreen } from "./_screens/Form";
+import { FormScreen, type FormDraft } from "./_screens/Form";
 import { ResultScreen } from "./_screens/Result";
 import { StartScreen } from "./_screens/Start";
 
@@ -64,6 +65,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const rewound = useRef(from !== null); // กู้ผลได้แล้ว ไม่ต้องถอยประวัติ
 
   useEffect(() => setSaved(loadPerson()), []); // หลัง mount เท่านั้น (hydration)
+  const [askChong, setAskChong] = useState(false); // เข้ามาจากลิงก์หน้าปีชง
+  useEffect(() => setAskChong(new URLSearchParams(window.location.search).get("q") === "chong"), []);
+  // ค่าที่กรอกค้าง อยู่ในหน่วยความจำเท่านั้น ออกจากฟอร์มแล้วกลับมาไม่ต้องกรอกใหม่
+  const draft = useRef<FormDraft | null>(null);
 
   useEffect(() => {
     kept = null; // ใช้แล้วทิ้ง
@@ -151,6 +156,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
 
   const openForm = (prefill: Person | null, other = false) => {
     otherPerson.current = other;
+    if (prefill || other) draft.current = null;
     setSeed(prefill);
     go("form");
     forms.current[at.current] = { seed: prefill, other };
@@ -163,6 +169,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     go("result");
   };
   const submit = (p: Person, keep: boolean) => {
+    draft.current = null;
     forms.current[at.current] = { seed: p, other: false }; // ย้อนมาหลังส่งแล้ว = แก้ข้อมูลชุดนี้
     if (keep) {
       storePerson(p, ENGINE_VERSION);
@@ -217,6 +224,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     reveal(v);
   };
   const wipe = () => {
+    draft.current = null;
     kept = null; // ลบ = ต้องไม่เหลือสำเนาในหน่วยความจำ
     forms.current = {};
     wipePerson();
@@ -269,9 +277,11 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
       {view === "start" && (
         <StartScreen saved={saved} onFull={() => openForm(null)} onAgain={() => saved && showResult(saved)} onWipe={wipe} onCalendar={() => openCal(saved)} />
       )}
-      {view === "form" && <FormScreen seed={seed} onSubmit={submit} />}
+      {view === "form" && <FormScreen seed={seed} draft={draft.current} onDraft={(d) => (draft.current = d)} onSubmit={submit} />}
       {view === "result" &&
         (cur && reading ? (
+          <>
+          {askChong && engine && <ChongCard engine={engine} r={reading} onDeep={() => go("deep")} />}
           <ResultScreen
             person={cur}
             r={reading}
@@ -286,6 +296,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
             onRing={keepForRing}
             onTrack={track}
           />
+          </>
         ) : (
           waiting
         ))}

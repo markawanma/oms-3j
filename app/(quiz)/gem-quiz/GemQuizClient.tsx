@@ -158,22 +158,34 @@ function screenIndex(screen: Screen): number {
   return SCREENS.indexOf(screen);
 }
 
+// ผลที่พักไว้ตอนกดไปหน้าแหวน — อยู่ในหน่วยความจำเท่านั้น (ไม่เขียนลงเครื่อง) รีโหลด/ปิดแท็บแล้วหาย
+type Kept = QuizData & { stack: Screen[]; idx: number; stoneOrder: GemQuizStoneConfig[]; focus: string | null };
+let kept: Kept | null = null;
+
+/** กู้เฉพาะเมื่อย้อนกลับมาที่ entry ผลเดิมของประวัติ — เปิดเข้ามาใหม่เริ่มหน้าแรกตามปกติ */
+function takeKept(): Kept | null {
+  if (!kept || typeof window === "undefined") return null;
+  const here = readHistState(HISTORY_KEY, isScreenId, window.history.state);
+  return here && here.id === "result" && here.i === kept.idx ? kept : null;
+}
+
 export function GemQuizClient({ token }: { token: string | null }) {
-  const [screen, setScreen] = useState<Screen>("landing");
-  const [answers, setAnswers] = useState<GemQuizAnswers>({});
-  const [likedCodes, setLikedCodes] = useState<string[]>([]);
+  const [from] = useState(takeKept);
+  const [screen, setScreen] = useState<Screen>(from ? "result" : "landing");
+  const [answers, setAnswers] = useState<GemQuizAnswers>(from?.answers ?? {});
+  const [likedCodes, setLikedCodes] = useState<string[]>(from?.likedCodes ?? []);
   // กลับมติ 5 ต.ค. 69: true = แตะ "ยังไม่แน่ใจ แนะนำให้ฉัน" ที่ Q4 ไว้
   // (exclusive กับ likedCodes — toggleLiked()/selectUnsurePreference() คุมให้
   // ไม่ซ้อนกัน) ใช้คุมปุ่ม "ถัดไป" แทน MIN_LIKED_STONES ที่กลับเป็น 0 แล้ว
-  const [preferenceUnsure, setPreferenceUnsure] = useState(false);
-  const [focusStoneCode, setFocusStoneCode] = useState<string | null>(null);
+  const [preferenceUnsure, setPreferenceUnsure] = useState(from?.preferenceUnsure ?? false);
+  const [focusStoneCode, setFocusStoneCode] = useState<string | null>(from?.focus ?? null);
   const [honeypot, setHoneypot] = useState("");
 
   // ลำดับที่แสดงของ Q4 — เริ่ม deterministic (ลำดับ config เป๊ะ, ไม่สุ่ม)
   // แล้วค่อยสุ่มจริงใน useEffect หลัง mount เท่านั้น (ดูคำเตือนหัวไฟล์)
-  const [stoneOrder, setStoneOrder] = useState<GemQuizStoneConfig[]>(() => [...GEM_QUIZ_STONES]);
+  const [stoneOrder, setStoneOrder] = useState<GemQuizStoneConfig[]>(() => from?.stoneOrder ?? [...GEM_QUIZ_STONES]);
   useEffect(() => {
-    setStoneOrder(shuffleStones(GEM_QUIZ_STONES));
+    if (!from) setStoneOrder(shuffleStones(GEM_QUIZ_STONES));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- สุ่มครั้งเดียวตอน mount ตั้งใจ
   }, []);
 
@@ -182,20 +194,20 @@ export function GemQuizClient({ token }: { token: string | null }) {
     setSrc(readSrcFromLocation());
   }, []);
 
-  const submittedRef = useRef(false);
+  const submittedRef = useRef(from !== null); // กู้ผลเดิม = ส่งสถิติไปแล้ว ไม่ส่งซ้ำ
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // security audit M2 (5 ต.ค. 69): ต้องไม่ถูก reset ใน restart() ต่างจาก
   // submittedRef — design §5 สั่ง "ref = localStorage OR ส่งแล้วในรอบนี้" แต่
   // ของเดิมอ่านแค่ localStorage ซึ่งพังถ้า in-app browser (LINE/TikTok) บล็อก
   // localStorage (คอมเมนต์ N-2) — กดรีสตาร์ตกี่รอบใน session เดียวกันก็ควร
   // เป็น retake=true ตั้งแต่รอบที่ 2 แม้ localStorage จะอ่านไม่ได้เลย
-  const sentThisSessionRef = useRef(false);
+  const sentThisSessionRef = useRef(from !== null);
 
   // ───── history: ทุกจอ = 1 entry ─────
   const rootRef = useRef<HTMLDivElement>(null);
   const firstScreenRender = useRef(true);
-  const stackRef = useRef<Screen[]>(["landing"]);
-  const idxRef = useRef(0);
+  const stackRef = useRef<Screen[]>(from?.stack ?? ["landing"]);
+  const idxRef = useRef(from?.idx ?? 0);
   const backPendingRef = useRef(false);
   const backTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // popstate handler ผูกครั้งเดียวตอน mount — อ่านคำตอบล่าสุดผ่าน ref (ไม่ใช่ closure เก่า)
@@ -223,7 +235,9 @@ export function GemQuizClient({ token }: { token: string | null }) {
 
   // mount: ผูก popstate · entry แรก = Landing (รีโหลดแล้ว history.state ค้างจอเก่าแต่คำตอบหาย → เริ่ม Landing เสมอ)
   useEffect(() => {
+    kept = null; // ใช้แล้วทิ้ง
     try {
+      if (from) throw 0; // กู้ผลแล้ว ไม่รีเซ็ตประวัติ
       const prev = readHistState(HISTORY_KEY, isScreenId, window.history.state);
       const i = prev ? prev.i : 0;
       stackRef.current = [];
@@ -325,6 +339,10 @@ export function GemQuizClient({ token }: { token: string | null }) {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- submittedRef กันยิงซ้ำ ไม่ต้องตาม deps ที่เปลี่ยนหลัง submit แล้ว
   }, [screen]);
+
+  function keepForRing() {
+    kept = { ...dataRef.current, stack: [...stackRef.current], idx: idxRef.current, stoneOrder, focus: focusStoneCode };
+  }
 
   function goNext() {
     const cur = stackRef.current[idxRef.current] ?? screen;
@@ -546,6 +564,7 @@ export function GemQuizClient({ token }: { token: string | null }) {
 
       {screen === "result" && resultView && (
         <ResultScreen
+          onRing={keepForRing}
           view={resultView}
           onFocusAlternative={focusStone}
           onBackToTop={() => focusStone(null)}

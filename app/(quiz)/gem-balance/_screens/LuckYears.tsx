@@ -32,8 +32,8 @@ export function MonthGrid({ list, pick, onPick }: { list: Period[]; pick?: numbe
         <button key={`${p.y}-${p.m}`} type="button" aria-pressed={pick === undefined ? undefined : i === pick} onClick={() => onPick(i)} className={`grid justify-items-center rounded-xl border ${TAP} py-1.5 leading-tight ${TONE[p.level]} ${i === pick ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS}`}>
           <b className="text-sm font-semibold">{SHORT_MONTH[p.m - 1]} {String(p.y + 543).slice(2)}</b>
           <span className="text-lg font-semibold">{p.score}</span>
-          <span className="text-xs">{PACE[p.level]}</span>
-          <span aria-hidden="true" className="text-xs font-semibold text-[var(--gq-burgundy)]">{pick === undefined ? "เปิด ›" : i === pick ? "✓ เลือก" : "ดู"}</span>
+          <span className="text-[13px]">{PACE[p.level]}</span>
+          <span aria-hidden="true" className="text-[13px] font-semibold text-[var(--gq-burgundy)]">{pick === undefined ? "เปิด ›" : i === pick ? "✓ เลือก" : "ดู"}</span>
         </button>
       ))}
     </div>
