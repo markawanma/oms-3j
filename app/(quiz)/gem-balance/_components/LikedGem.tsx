@@ -63,7 +63,7 @@ export function LikedGem({ r }: { r: Reading }) {
           {companion(r, gem) ? <PairNote r={r} gem={gem} /> : <p><b>ชอบ{thOf(gem.id)} ใส่ได้เลย</b> เม็ดนี้เป็นสีที่เข้ากับดวงคุณอยู่แล้ว ใส่เดี่ยวได้</p>}
         </div>
       )}
-      <p className={SMALL}>การจับคู่สีเป็นกติกาของ GEM BALANCE อยู่ระหว่างให้ซินแสตรวจ เป็นความเชื่อส่วนบุคคล</p>
+      <p className={SMALL}>การจับคู่สีเป็นกติกาของ GEM BALANCE เป็นความเชื่อส่วนบุคคล</p>
     </section>
   );
 }
