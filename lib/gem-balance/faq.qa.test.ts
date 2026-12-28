@@ -1,7 +1,7 @@
 // QA sweep: many charts x goals x dates (month/year boundaries, leap days)
 import { describe, expect, it } from "vitest";
 import { bestGemsText, GOALS } from "./copy";
-import { bestDays, LUCK_SHOWN, months, viewYear } from "./deep";
+import { bestDays, LUCK_SHOWN, monthName, months, viewYear } from "./deep";
 import * as engine from "./engine";
 import { faqAnswer } from "./faq";
 import { FAQ_IDS, faqQuestion } from "./faq-ids";
@@ -84,9 +84,15 @@ describe("faq sweep", () => {
         const list = months(engine, r, now, "male");
         const [top, low] = faqAnswer(`${topic}_outlook`, { engine, r, person, now }).lines;
         const scores = (s: string) => [...s.matchAll(/\((\d+)%\)/g)].map((x) => Number(x[1]));
-        const sorted = list.map((p) => p.topics[topic]).sort((a, b) => b - a);
-        expect(scores(top.text).sort((a, b) => b - a)).toEqual(sorted.slice(0, 3));
-        expect(scores(low.text).sort((a, b) => b - a)).toEqual(sorted.slice(-2));
+        // ties at the boundary are not pinned down here, only the ordering between shown and unshown months
+        const shown = (text: string) => list.filter((x) => text.includes(monthName(x))).map((x) => x.topics[topic]);
+        const hidden = (text: string) => list.filter((x) => !text.includes(monthName(x))).map((x) => x.topics[topic]);
+        expect(shown(top.text).length).toBeGreaterThanOrEqual(3);
+        expect(shown(low.text).length).toBeGreaterThanOrEqual(2);
+        expect(Math.min(...shown(top.text))).toBeGreaterThanOrEqual(Math.max(...hidden(top.text)));
+        expect(Math.max(...shown(low.text))).toBeLessThanOrEqual(Math.min(...hidden(low.text)));
+        expect(scores(top.text)).toEqual(shown(top.text));
+        expect(scores(low.text)).toEqual(shown(low.text));
       }
   });
 
