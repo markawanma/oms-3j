@@ -15,7 +15,7 @@ const num = (v: string) => (v === "" ? null : Number(v));
 
 export type FormDraft = { f: Record<"d" | "m" | "y" | "hh" | "mm" | "pv", string>; unknown: boolean; goal: Goal; sex: Sex | undefined };
 
-export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | null; draft: FormDraft | null; onDraft: (d: FormDraft) => void; onSubmit: (p: Person, keep: boolean) => void }) {
+export function FormScreen({ seed, draft, onDraft, onClear, onSubmit }: { seed: Person | null; draft: FormDraft | null; onDraft: (d: FormDraft) => void; onClear: () => void; onSubmit: (p: Person, keep: boolean) => void }) {
   const s = seed?.input;
   const str = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
   const [f, setF] = useState(draft?.f ?? { d: str(s?.d), m: str(s?.m), y: str(s?.y), hh: str(s?.hh), mm: str(s?.mm), pv: s?.pv ?? "" });
@@ -67,6 +67,7 @@ export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | 
     setOk(false);
     setKeep(false);
     setError("");
+    onClear();
   };
 
   const submit = (e: FormEvent) => {

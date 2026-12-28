@@ -233,6 +233,15 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setSeed(null);
     go("start");
   };
+  // ล้างที่กรอก: ต้องไม่เหลือข้อมูลเกิดให้ย้อน/เดินหน้ากลับมาเห็น (ไม่แตะข้อมูลที่จำไว้ในเครื่อง)
+  const clearForm = () => {
+    draft.current = null;
+    kept = null;
+    pending.current = null;
+    forms.current = { [at.current]: { seed: null, other: otherPerson.current } };
+    setCur(null);
+    setSeed(null);
+  };
   const openCal = (p: Person | null) => {
     setCur(p);
     setCal(today());
@@ -277,7 +286,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
       {view === "start" && (
         <StartScreen saved={saved} onFull={() => openForm(null)} onAgain={() => saved && showResult(saved)} onWipe={wipe} onCalendar={() => openCal(saved)} />
       )}
-      {view === "form" && <FormScreen key={at.current} seed={seed} draft={draft.current?.at === at.current ? draft.current.d : null} onDraft={(d) => (draft.current = { at: at.current, d })} onSubmit={submit} />}
+      {view === "form" && <FormScreen key={at.current} seed={seed} draft={draft.current?.at === at.current ? draft.current.d : null} onDraft={(d) => (draft.current = { at: at.current, d })} onClear={clearForm} onSubmit={submit} />}
       {view === "result" &&
         (cur && reading ? (
           <>
