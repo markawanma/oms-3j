@@ -26,7 +26,7 @@ export function ElementRadar({ values, me, labels }: { values: Record<Element, n
             <g key={e}>
               <circle cx={x} cy={y} r="5.5" fill={ECOL[e]} stroke="#fff" strokeWidth="2" />
               <text x={lx} y={ly - 3} textAnchor="middle" fontSize="15" fontWeight="600" fill="currentColor">{labels[i]}</text>
-              <text x={lx} y={ly + 15} textAnchor="middle" fontSize="14" fill="var(--gq-text-muted)">{TH[e]} {values[e]}%</text>
+              <text x={lx} y={ly + 15} textAnchor="middle" fontSize="14" fill="var(--gq-text-muted)">{labels[i].endsWith(TH[e]) ? "" : `${TH[e]} `}{values[e]}%</text>
             </g>
           );
         })}
