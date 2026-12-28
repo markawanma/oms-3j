@@ -46,6 +46,19 @@ async function fill(user: ReturnType<typeof userEvent.setup>, opts: { unknown?: 
   await user.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
 }
 
+type U = ReturnType<typeof userEvent.setup>;
+const nav = () => within(screen.getByRole("navigation", { name: "เมนูหลัก" }));
+const tab = (user: U, name: "ดูดวง" | "ดูปฏิทิน" | "ดูพลอย") => user.click(nav().getByRole("button", { name }));
+/** ปุ่มที่มีเฉพาะหน้าแรก ("เริ่มแบบเต็ม" มีทั้งหน้าชวนกรอกและปฏิทินทั่วไป) */
+const atHome = () => screen.findByRole("button", { name: "เปิดปฏิทิน" });
+/** history.back/forward ของ jsdom เป็น async — รอ popstate ก่อนค่อย assert */
+const travel = (dir: "back" | "forward") =>
+  act(async () => {
+    const done = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+    window.history[dir]();
+    await done;
+  });
+
 describe("GemBalanceClient", () => {
   it("ฟอร์ม: ข้อความ privacy ตรงตัว · กรอกไม่ครบ/ไม่ยินยอม = error", async () => {
     const user = userEvent.setup();
@@ -72,19 +85,23 @@ describe("GemBalanceClient", () => {
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
     expect(container.textContent).not.toMatch(/ผู้ตรวจดวง|ตัวทดลอง|ในระบบจริง/);
+    await tab(user, "ดูพลอย");
     const gems = screen.getByRole("group", { name: /พลอยทั้ง 6/ });
     expect(within(gems).getAllByRole("button")).toHaveLength(6);
     await user.click(within(gems).getByRole("button", { name: /โทแพซขาว/ }));
     expect(screen.getByRole("link", { name: "เลือกแบบแหวนโทแพซขาว" }).getAttribute("href")).toBe("/ring-builder?c=w&d=own&r=solitaire");
     await user.click(screen.getByRole("radio", { name: "การเงิน" }));
     expect((screen.getByRole("radio", { name: "การเงิน" }) as HTMLInputElement).checked).toBe(true);
-    expect(await screen.findByText("ทำรูปไม่สำเร็จ")).toBeTruthy();
+    const card = screen.getByRole("heading", { name: "การ์ดผลของคุณ" }).closest("section")!;
+    expect(await within(card).findByText("ทำรูปไม่สำเร็จ")).toBeTruthy();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     // ไม่ได้ติ๊กจำก็ลบได้ — กันคนถัดไปบนเครื่องเดียวกันเห็นผล
+    await tab(user, "ดูดวง");
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
     await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
-    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
-    act(() => window.history.forward());
+    await atHome();
+    await waitFor(() => expect(window.history.state.gb).toBe(0));
+    await travel("forward");
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
   });
 
@@ -93,8 +110,10 @@ describe("GemBalanceClient", () => {
     render(<GemBalanceClient />);
     await fill(user, { keep: true, unknown: true });
     await screen.findByText(/ไม่ทราบเวลาเกิด จึงลองคำนวณครบ 12 ยาม/);
+    await tab(user, "ดูพลอย");
     await user.click(screen.getByRole("radio", { name: "การงาน" }));
     expect(parseSaved(window.localStorage.getItem(STORAGE_KEY))?.goal).toBe("career");
+    await tab(user, "ดูดวง");
     await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
     await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -128,7 +147,8 @@ describe("GemBalanceClient", () => {
     cleanup();
     render(<GemBalanceClient />);
     await fill(user);
-    await user.click(await screen.findByRole("button", { name: "ดูปฏิทินของฉัน" }));
+    await screen.findByText("สี่เสาของคุณ");
+    await tab(user, "ดูปฏิทิน");
     await waitFor(() => expect(screen.getByText("คะแนนพลังงานของวัน")).toBeTruthy());
     expect(screen.getByText("วันชงในเดือนนี้")).toBeTruthy();
   });
@@ -164,6 +184,7 @@ describe("GemBalanceClient — ส่งผลแบบไม่ระบุต�
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
     await waitFor(() => expect(f).toHaveBeenCalledTimes(1));
+    await tab(user, "ดูพลอย");
     const link = screen.getByRole("link", { name: /^ทัก LINE สอบถาม/ });
     const href = decodeURIComponent(link.getAttribute("href")!);
     expect(href).toMatch(/^https:\/\/line\.me\/R\/oaMessage\/@3jjewelry\/\?สนใจเครื่องประดับพลอย/);
@@ -190,7 +211,12 @@ describe("GemBalanceClient — ส่งผลแบบไม่ระบุต�
     expect(bodies(f)[0]).toMatchObject({ goal: "balance", src: "direct", repeat: false });
     expect(window.localStorage.getItem("gb:sent")).toBe("1");
 
+    await tab(user, "ดูพลอย");
     await user.click(screen.getByRole("radio", { name: "การเงิน" }));
+    expect(f).toHaveBeenCalledTimes(1);
+    await tab(user, "ดูปฏิทิน");
+    await screen.findByText("คะแนนพลังงานของวัน");
+    await tab(user, "ดูดวง");
     expect(f).toHaveBeenCalledTimes(1);
 
     const resubmit = async () => {
@@ -283,20 +309,23 @@ describe("ปฏิทิน + วัยจรรายปี", () => {
     render(<GemBalanceClient />);
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
-    await user.click(screen.getByRole("button", { name: "ดูปฏิทินของฉัน" }));
+    await tab(user, "ดูปฏิทิน");
     const goal = await screen.findByLabelText("เรื่องที่อยากเสริม");
     await user.selectOptions(goal, "wealth");
     expect(screen.getByText(/อยากเสริมการเงิน/)).toBeTruthy();
     // พลอยหลักของวันต้องอยู่เหนือพลอยรายเรื่อง (เคยถูกดันลงล่างจนเหมือนหาย)
     const main = screen.getByText("พลอยเสริมของวัน"), extra = screen.getByRole("heading", { name: "พลอยเสริมแยกรายเรื่อง" });
     expect(main.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await tab(user, "ดูพลอย");
     const liked = screen.getByRole("group", { name: "พลอยสีที่ชอบ" });
     await user.click(within(liked).getAllByRole("button")[0]);
-    expect(screen.getByRole("status").textContent).toMatch(/ใส่เดี่ยวได้|จับคู่กับ/);
+    expect(screen.getAllByRole("status").map((x) => x.textContent).join(" ")).toMatch(/ใส่เดี่ยวได้|จับคู่กับ/);
 
-    await user.click(screen.getByRole("button", { name: "ดูดวงเชิงลึก" }));
-    const open = (await screen.findAllByRole("button", { name: /ดูรายปี/ }))[2];
-    await user.click(open);
+    await tab(user, "ดูดวง");
+    await user.click(screen.getByRole("tab", { name: "วัยจร" }));
+    await user.click(await screen.findByRole("button", { name: /^ดูช่วง 10 ปีอื่น/ }));
+    await user.click(screen.getAllByRole("button", { name: /ดูรายปี/ })[2]);
     const years = screen.getAllByRole("button", { name: /^ปี \d{4}/ });
     expect(years).toHaveLength(10);
     await user.click(years[0]);
@@ -304,8 +333,10 @@ describe("ปฏิทิน + วัยจรรายปี", () => {
     const march = screen.getByRole("button", { name: new RegExp(`^มี\\.ค\\. ${String(year).slice(2)}`) });
     await user.click(march);
     expect(await screen.findByRole("heading", { name: `มีนาคม ${year}` })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "กลับไปดูดวงเชิงลึก" }));
-    expect(screen.getAllByRole("button", { name: /^ปี \d{4}/ })).toHaveLength(10);
+    await user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+    expect(await screen.findAllByRole("button", { name: /^ปี \d{4}/ })).toHaveLength(10);
+    expect(screen.getByRole("tab", { name: "วัยจร" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "ซ่อนช่วงอื่น" })).toBeTruthy();
   });
 });
 
@@ -316,9 +347,10 @@ describe("ปุ่มย้อนกลับ", () => {
     expect(screen.queryByRole("button", { name: /ย้อนกลับ/ })).toBeNull();
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
-    await user.click(screen.getByRole("button", { name: "ไปปฏิทิน" }));
-    await user.click(await screen.findByRole("button", { name: "ดูดวงเชิงลึก" }));
-    await screen.findByRole("heading", { name: "วัยจร 10 ปี" });
+    await tab(user, "ดูปฏิทิน");
+    await screen.findByRole("heading", { name: "ปฏิทินของคุณ" });
+    await tab(user, "ดูพลอย");
+    await screen.findByRole("heading", { name: "อยากเสริมเรื่องอะไร" });
     const back = () => user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
     await back();
     expect(screen.getByRole("heading", { name: "ปฏิทินของคุณ" })).toBeTruthy();
@@ -327,20 +359,22 @@ describe("ปุ่มย้อนกลับ", () => {
     await back();
     expect(screen.getByRole("heading", { name: "ข้อมูลเกิดของคุณ" })).toBeTruthy();
     await back();
-    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+    expect(await atHome()).toBeTruthy();
   });
 });
 
 describe("ย้อนกลับ: เคสจาก QA/review", () => {
   const back = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
 
-  it('ปุ่ม "กลับไปผลดวง" แล้วกดย้อนกลับ ไม่เด้งกลับไปจอเดิม', async () => {
+  it("ปฏิทิน → ย้อนกลับมาผลดวง แล้วย้อนอีกที ไม่เด้งกลับไปปฏิทิน", async () => {
     const user = userEvent.setup();
     render(<GemBalanceClient />);
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
-    await user.click(screen.getByRole("button", { name: "ไปดวงเชิงลึก" }));
-    await user.click(await screen.findByRole("button", { name: "กลับไปผลดวง" }));
+    await tab(user, "ดูปฏิทิน");
+    await screen.findByRole("heading", { name: "ปฏิทินของคุณ" });
+    await back(user);
+    expect(screen.getByText("สี่เสาของคุณ")).toBeTruthy();
     await back(user);
     expect(screen.getByRole("heading", { name: "ข้อมูลเกิดของคุณ" })).toBeTruthy();
   });
@@ -386,36 +420,47 @@ describe("ปุ่มย้อนกลับของเบราว์เซ�
     render(<GemBalanceClient />);
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
-    await user.click(screen.getByRole("button", { name: "ไปปฏิทิน" }));
+    await tab(user, "ดูปฏิทิน");
     await screen.findByRole("heading", { name: "ปฏิทินของคุณ" });
     act(() => window.history.back());
     await screen.findByText("สี่เสาของคุณ");
     act(() => window.history.back());
     await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
     act(() => window.history.back());
-    await screen.findByRole("button", { name: "เริ่มแบบเต็ม" });
+    await atHome();
     act(() => window.history.forward());
     await screen.findByRole("heading", { name: "ข้อมูลเกิดของคุณ" });
   });
 });
 
 describe("ไปหน้าแหวนแล้วย้อนกลับ", () => {
-  it("กลับมาเห็นผลดวงเดิม · เปิดเข้ามาใหม่เริ่มหน้าแรก", async () => {
+  it("กลับมาอยู่แท็บดูพลอยเม็ดเดิม · ผลดวงเดิมยังอยู่ · เปิดเข้ามาใหม่เริ่มหน้าแรก", async () => {
     window.history.replaceState(null, "");
     const user = userEvent.setup();
     const first = render(<GemBalanceClient />);
     await fill(user);
     await screen.findByText("สี่เสาของคุณ");
+    await tab(user, "ดูพลอย");
+    const gems = () => within(screen.getByRole("group", { name: /พลอยทั้ง 6/ })).getAllByRole("button");
+    const other = gems().findIndex((b) => b.getAttribute("aria-pressed") === "false");
+    await user.click(gems()[other]);
     const link = screen.getByRole("link", { name: /^เลือกแบบแหวน/ });
+    const href = link.getAttribute("href");
     link.addEventListener("click", (e) => e.preventDefault()); // jsdom ไม่เปลี่ยนหน้า
     await user.click(link);
     first.unmount();
     const second = render(<GemBalanceClient />);
+    await screen.findByRole("heading", { name: "อยากเสริมเรื่องอะไร" });
+    expect(nav().getByRole("button", { name: "ดูพลอย" }).getAttribute("aria-current")).toBe("page");
+    expect(gems()[other].getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: /^เลือกแบบแหวน/ }).getAttribute("href")).toBe(href);
+    await tab(user, "ดูดวง");
     expect(await screen.findByText("สี่เสาของคุณ")).toBeTruthy();
     second.unmount();
     window.history.replaceState(null, "");
     render(<GemBalanceClient />);
-    expect(screen.getByRole("button", { name: "เริ่มแบบเต็ม" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "เปิดปฏิทิน" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: /พลอยทั้ง 6/ })).toBeNull();
   });
 });
 
@@ -501,29 +546,46 @@ describe("ประวัติเบราว์เซอร์: เคสจ�
     await user.click(screen.getByRole("button", { name: "ล้างที่กรอก" }));
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(stored);
     act(() => window.history.back()); // entry ผลดวงเดิม → ไม่มีข้อมูลแล้ว ถอยไปหน้าแรก
-    await screen.findByRole("button", { name: "เริ่มแบบเต็ม" });
+    await atHome();
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
     await step("forward", "ข้อมูลเกิดของคุณ");
     expect(day()).toBe("");
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
   });
 
-  it("Ctrl-คลิกแหวนไม่พักผลไว้ · ลบข้อมูลแล้วไม่กลับมา", async () => {
+  // แยกสองเคส: คลิกปกติจะทับผลของ Ctrl-คลิก และ kept.at คือ entry ของแท็บดูพลอย
+  const toRing = async (user: U) => {
     window.history.replaceState(null, "");
-    const user = userEvent.setup();
-    const first = render(<GemBalanceClient />);
+    const view = render(<GemBalanceClient />);
     await fill(user, { keep: true });
     await screen.findByText("สี่เสาของคุณ");
-    const gb = window.history.state.gb;
-    const stop = (e: Event) => e.preventDefault();
-    ring().addEventListener("click", stop);
-    fireEvent.click(ring(), { ctrlKey: true });
-    fireEvent.click(ring());
-    await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
-    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
-    first.unmount();
+    await tab(user, "ดูพลอย");
+    ring().addEventListener("click", (e) => e.preventDefault());
+    return { view, gb: window.history.state.gb as number };
+  };
+  const reopen = (view: ReturnType<typeof render>, gb: number) => {
+    view.unmount();
     window.history.replaceState({ gb }, "");
     render(<GemBalanceClient />);
     expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
+    expect(screen.queryByRole("group", { name: /พลอยทั้ง 6/ })).toBeNull();
+  };
+
+  it("Ctrl-คลิกแหวนไม่พักผลไว้", async () => {
+    const user = userEvent.setup();
+    const { view, gb } = await toRing(user);
+    fireEvent.click(ring(), { ctrlKey: true });
+    reopen(view, gb);
+  });
+
+  it("คลิกแหวนแล้วลบข้อมูล ผลที่พักไว้ไม่กลับมา", async () => {
+    const user = userEvent.setup();
+    const { view, gb } = await toRing(user);
+    fireEvent.click(ring());
+    await tab(user, "ดูดวง");
+    await user.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await user.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
+    await waitFor(() => expect(window.history.state.gb).toBe(0));
+    reopen(view, gb);
   });
 });

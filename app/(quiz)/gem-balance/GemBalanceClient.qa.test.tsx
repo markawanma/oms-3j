@@ -62,6 +62,7 @@ async function toResult(u: U, keep = false) {
   await screen.findByText("สี่เสาของคุณ");
 }
 const gemButtons = () => within(screen.getByRole("group", { name: /พลอยทั้ง 6/ })).getAllByRole("button");
+const tab = (u: U, name: "ดูดวง" | "ดูปฏิทิน" | "ดูพลอย") => u.click(within(screen.getByRole("navigation", { name: "เมนูหลัก" })).getByRole("button", { name }));
 const okFetch = () => vi.fn().mockResolvedValue({ status: 204 });
 
 describe("QA: flow เต็ม", () => {
@@ -71,6 +72,7 @@ describe("QA: flow เต็ม", () => {
     const u = userEvent.setup();
     render(<StrictMode><GemBalanceClient token="t" /></StrictMode>);
     await toResult(u, true);
+    await tab(u, "ดูพลอย");
     for (const [, t] of GOALS) {
       await u.click(screen.getByRole("radio", { name: t }));
       expect((screen.getByRole("radio", { name: t }) as HTMLInputElement).checked).toBe(true);
@@ -81,10 +83,10 @@ describe("QA: flow เต็ม", () => {
         expect(screen.getByRole("link", { name: `เลือกแบบแหวน${th}` })).toBeTruthy();
       }
     }
-    await u.click(screen.getByRole("button", { name: "ดูปฏิทินของฉัน" }));
+    await tab(u, "ดูปฏิทิน");
     await screen.findByText("คะแนนพลังงานของวัน");
     await u.click(screen.getByRole("button", { name: "เดือนถัดไป" }));
-    await u.click(screen.getByRole("button", { name: "กลับไปผลดวง" }));
+    await tab(u, "ดูดวง");
     await screen.findByText("สี่เสาของคุณ");
     expect(f).toHaveBeenCalledTimes(1);
 
@@ -92,8 +94,10 @@ describe("QA: flow เต็ม", () => {
     render(<StrictMode><GemBalanceClient token="t" /></StrictMode>);
     await u.click(await screen.findByRole("button", { name: "ดูผลเดิม" }));
     await screen.findByText("สี่เสาของคุณ");
+    await tab(u, "ดูพลอย");
     expect((screen.getByRole("radio", { name: GOALS[GOALS.length - 1][1] }) as HTMLInputElement).checked).toBe(true);
     expect(f).toHaveBeenCalledTimes(1);
+    await tab(u, "ดูดวง");
     await u.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
     await u.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
     cleanup();
@@ -223,6 +227,7 @@ describe("QA: ปุ่มแหวนของพลอยทั้ง 6 → ri
     const u = userEvent.setup();
     render(<GemBalanceClient />);
     await toResult(u);
+    await tab(u, "ดูพลอย");
     const links: [string, string, string][] = [];
     for (const g of GEMS) {
       await u.click(gemButtons().find((b) => b.querySelector("b")!.textContent === g.th)!);
