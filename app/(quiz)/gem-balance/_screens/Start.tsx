@@ -6,29 +6,42 @@ import { GEM_URI } from "../_components/art";
 import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, H2, H3, SMALL, SOFT } from "../_components/ui";
 
 const WHEEL = ["peridot", "garnet", "citrine", "white_topaz", "blue_topaz"] as const;
+const NAMES = ["ไม้", "ไฟ", "ดิน", "ทอง", "น้ำ"] as const;
+// ตำแหน่งพลอยเม็ดที่ i บนวง
+const spot = (i: number) => { const a = (i * 2 * Math.PI) / 5 - Math.PI / 2; return [160 + 112 * Math.cos(a), 160 + 112 * Math.sin(a)] as const; };
 
 export function StartScreen(props: { saved: Person | null; onFull: () => void; onAgain: () => void; onWipe: () => void; onCalendar: () => void }) {
   const { saved } = props;
   return (
     <>
-      <section className="grid gap-4 bg-[var(--gq-burgundy)] px-4 py-7 text-[#FFF6EF]">
+      <section className="grid gap-4 bg-[var(--gq-burgundy)] px-4 pt-7 text-[#FFF6EF]">
         <h1 tabIndex={-1} className="font-quiz-serif text-[30px] font-semibold leading-snug outline-none">ดูดวงปาจื้อ หาพลอยที่เข้ากับธาตุของคุณ</h1>
         <p>เลือกได้ว่าจะเล่นแบบเร็ว หรืออ่านจากวัน เวลา และจังหวัดที่เกิดตามหลักปาจื้อ (BaZi)</p>
-        <svg viewBox="0 0 320 320" role="img" aria-label="พลอยห้าธาตุเรียงตามวงจร ไม้ ไฟ ดิน ทอง น้ำ" className="w-full max-w-[250px] justify-self-center">
-          {/* ลูกศรวงจรธาตุ: โค้ง 24° ระหว่างพลอยแต่ละคู่ (ตามตัวทดลอง) */}
-          <marker id="gb-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#E9BE86" /></marker>
-          {WHEEL.map((id, i) => {
-            const [a, b] = [24, 48].map((d) => ((i * 72 - 90 + d) * Math.PI) / 180);
-            const p = (r: number) => `${(160 + 112 * Math.cos(r)).toFixed(1)} ${(160 + 112 * Math.sin(r)).toFixed(1)}`;
-            return <path key={id} d={`M${p(a)}A112 112 0 0 1 ${p(b)}`} fill="none" stroke="#E9BE86" strokeWidth="3" markerEnd="url(#gb-arrow)" />;
-          })}
-          {WHEEL.map((id, i) => {
-            const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
-            return <image key={id} href={GEM_URI[id]} x={160 + 112 * Math.cos(a) - 38} y={160 + 112 * Math.sin(a) - 38} width="76" height="76" />;
-          })}
-          <text x="160" y="153" textAnchor="middle" fill="#FFF6EF" fontWeight="600" fontSize="25">ห้าธาตุ</text>
-          <text x="160" y="184" textAnchor="middle" fill="#F3D3B0" fontSize="22">五行</text>
-        </svg>
+        {/* ภาพพื้นหลังจัตุรัส เว้นกลางไว้ให้วงธาตุ (เจ้าของส่งมา 29 ธ.ค. 69) */}
+        <div className="-mx-4 grid aspect-square place-items-center bg-[#F7F1EA] bg-[url(/gem-balance-hero.jpg)] bg-cover pt-[5%]">
+          <svg viewBox="0 0 320 320" role="img" aria-label="พลอยห้าธาตุเรียงตามวงจร ไม้ ไฟ ดิน ทอง น้ำ" className="w-[66%]">
+            {/* ลูกศรวงจรธาตุ: โค้ง 24° ระหว่างพลอยแต่ละคู่ (ตามตัวทดลอง) */}
+            <marker id="gb-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#A9772F" /></marker>
+            {WHEEL.map((id, i) => {
+              const [a, b] = [24, 48].map((d) => ((i * 72 - 90 + d) * Math.PI) / 180);
+              const p = (r: number) => `${(160 + 112 * Math.cos(r)).toFixed(1)} ${(160 + 112 * Math.sin(r)).toFixed(1)}`;
+              return <path key={id} d={`M${p(a)}A112 112 0 0 1 ${p(b)}`} fill="none" stroke="#A9772F" strokeWidth="3" markerEnd="url(#gb-arrow)" />;
+            })}
+            {WHEEL.map((id, i) => {
+              const [x, y] = spot(i);
+              return (
+                <g key={id}>
+                  <circle cx={x} cy={y} r="36" fill="#fff" stroke="#A9772F" strokeOpacity="0.5" />
+                  <image href={GEM_URI[id]} x={x - 33} y={y - 33} width="66" height="66" />
+                  <rect x={x - 27} y={y + 22} width="54" height="26" rx="13" fill="#7A1620" />
+                  <text x={x} y={y + 41} textAnchor="middle" fill="#FFF6EF" fontWeight="600" fontSize="19">{NAMES[i]}</text>
+                </g>
+              );
+            })}
+            <text x="160" y="160" textAnchor="middle" fill="#7A1620" fontWeight="600" fontSize="27">ห้าธาตุ</text>
+            <text x="160" y="190" textAnchor="middle" fill="#8A5A1E" fontSize="22">五行</text>
+          </svg>
+        </div>
       </section>
       <div className="grid gap-4 p-4 pb-10">
         {saved && (
