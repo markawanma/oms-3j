@@ -38,7 +38,7 @@ export function EngineState({ failed, onRetry }: { failed: boolean; onRetry: () 
           <button type="button" className={BTN_GO} onClick={onRetry}>ลองใหม่</button>
         </>
       ) : (
-        <p role="status" className={`${SOFT} py-10 text-center motion-safe:animate-pulse`}>กำลังคำนวณ…</p>
+        <p role="status" data-loading className={`${SOFT} py-10 text-center motion-safe:animate-pulse`}>กำลังคำนวณ…</p>
       )}
     </div>
   );

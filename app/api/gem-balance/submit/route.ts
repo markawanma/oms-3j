@@ -6,7 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyFormToken } from "@/lib/gem-quiz/form-token";
 import { EL, ENGINE_VERSION, rankBalanceGems } from "@/lib/gem-balance/rank";
 import { validateSubmission } from "@/lib/gem-balance/validate";
-import { validateClick, type Click } from "@/lib/gem-balance/click";
+import { validateClick } from "@/lib/gem-balance/click";
+import { validateFaq } from "@/lib/gem-balance/faq-ids";
 import { getDevShopId } from "@/lib/dev/context";
 import { getServiceClient } from "@/lib/supabase/server";
 import { readErrorCode } from "@/lib/supabase/postgrest-error";
@@ -30,21 +31,16 @@ function isSameOrigin(request: NextRequest): boolean {
   return request.headers.get("sec-fetch-site") === "same-origin";
 }
 
-async function saveClick(c: Click): Promise<NextResponse> {
+/** เหตุการณ์นับ (กดปุ่ม / เปิดคำถาม) */
+async function saveEvent(fn: "gem_balance_click" | "gem_balance_faq_open", args: Record<string, string>): Promise<NextResponse> {
   try {
-    const { error } = await getServiceClient().schema("analytics").rpc("gem_balance_click", {
-      p_shop_id: getDevShopId(),
-      p_target: c.target,
-      p_gem: c.gem,
-      p_status: c.status,
-      p_src: c.src,
-    });
+    const { error } = await getServiceClient().schema("analytics").rpc(fn, { p_shop_id: getDevShopId(), ...args });
     if (error) throw error;
   } catch (err) {
     const code = readErrorCode(err);
     if (code === "P0001") return empty(429);
     if (code === "22023") return fail("ข้อมูลไม่ถูกต้อง", 400);
-    console.error("gem-balance click failed", { code: code ?? "(none)" });
+    console.error(`${fn} failed`, { code: code ?? "(none)" });
     return fail("บันทึกไม่สำเร็จ", 500);
   }
   return empty(204);
@@ -77,7 +73,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // นับการกดปุ่ม: ด่านเดียวกันทั้งหมด แต่ลงคนละตาราง ไม่ปนยอดผู้ทำ
   if (b.kind === "click") {
     const click = validateClick(b);
-    return click ? saveClick(click) : fail("ข้อมูลไม่ถูกต้อง", 400);
+    return click
+      ? saveEvent("gem_balance_click", { p_target: click.target, p_gem: click.gem, p_status: click.status, p_src: click.src })
+      : fail("ข้อมูลไม่ถูกต้อง", 400);
+  }
+  if (b.kind === "faq") {
+    const faq = validateFaq(b);
+    return faq ? saveEvent("gem_balance_faq_open", { p_question: faq.question, p_src: faq.src }) : fail("ข้อมูลไม่ถูกต้อง", 400);
   }
 
   const parsed = validateSubmission(b);

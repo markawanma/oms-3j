@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useRef } from "react";
-import { DAY_LABEL, dayAdvice, dayLines, gemEffect, INK, GOAL_NAME, goalNote, GOALS, MONTHS, TH, when } from "@/lib/gem-balance/copy";
+import { DAY_BADGE, DAY_LABEL, dayAdvice, dayLines, gemEffect, INK, GOAL_NAME, goalNote, GOALS, MONTHS, TH, when } from "@/lib/gem-balance/copy";
 import type { Day, Reading } from "@/lib/gem-balance/engine";
 import { GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
@@ -22,7 +22,7 @@ const GOAL_TOPIC: Partial<Record<Goal, TopicId>> = { wealth: "money", career: "w
 const gemTh = (id: GemId) => GEMS.find((g) => g.id === id)!.th;
 const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", careful: "bg-[#FFF1DA] text-[#6B4300]", normal: "bg-white" };
 const BAR = { support: "bg-[#1F5132]", careful: "bg-[#6B4300]", normal: "bg-[#5C4D49]" };
-const BADGE = { support: [STATUS_TONE.suitable, "วันหนุน"], careful: [STATUS_TONE.caution, "วันชง"], normal: [STATUS_TONE.not_recommended, "วันปกติ"] } as const;
+const BADGE = { support: [STATUS_TONE.suitable, DAY_BADGE.support], careful: [STATUS_TONE.caution, DAY_BADGE.careful], normal: [STATUS_TONE.not_recommended, DAY_BADGE.normal] } as const;
 
 // ปฏิทินทั่วไป (ยังไม่มีดวง): พลอยตามธาตุของราศีบนของวัน · ธาตุไฟมีสองเม็ด แยก 丙 (หยาง) / 丁 (หยิน)
 export const dayGem = (q: Day): GemId =>

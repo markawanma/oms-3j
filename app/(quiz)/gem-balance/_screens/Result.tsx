@@ -118,6 +118,8 @@ export function ResultScreen(props: {
   r: Reading;
   onSub: (s: Sub) => void;
   onGems: () => void;
+  /** การ์ด "ถามบ่อย" อยู่ต่อจากสรุปผล */
+  faq: React.ReactNode;
 }) {
   const { r, person, engine } = props;
   const { goal, input } = person;
@@ -163,6 +165,8 @@ export function ResultScreen(props: {
         </button>
         <button type="button" className={BTN_GO} onClick={props.onGems}>ดูพลอยของคุณ</button>
       </section>
+
+      {props.faq}
 
       <Profile r={r} goal={goal} />
 

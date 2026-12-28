@@ -44,7 +44,7 @@ export function LikedGem({ r }: { r: Reading }) {
   const [liked, setLiked] = useState<GemId | null>(null);
   const gem = r.gems.find((g) => g.id === liked);
   return (
-    <section className={CARD}>
+    <section data-hue="liked" className={`${CARD} scroll-mt-20`}>
       <h2 className={H2}>อยากใส่สีที่ชอบ</h2>
       <p className={SOFT}>แตะพลอยสีที่ชอบ จะบอกว่าใส่ได้เลยหรือควรใส่คู่กับอะไร</p>
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="พลอยสีที่ชอบ">

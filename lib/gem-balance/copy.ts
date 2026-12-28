@@ -1,7 +1,7 @@
 // ข้อความและป้ายของ GEM BALANCE (จาก app.js ของต้นแบบ) · pure ไม่ import lunar
 import { STONE_LETTER } from "@/lib/ring-builder/showcase/quiz-link";
 import type { Day, Reading } from "./engine";
-import { EL, GOAL, type Element, type GemId, type Goal, type Level, type RankedGem, type Status } from "./rank";
+import { EL, GEMS, GOAL, type Element, type GemId, type Goal, type Level, type RankedGem, type Status } from "./rank";
 import type { Input } from "./saved";
 
 export const TH: Record<Element, string> = { wood: "ไม้", fire: "ไฟ", earth: "ดิน", metal: "ทอง", water: "น้ำ" };
@@ -23,7 +23,14 @@ export const CONFIDENCE = { high: "สูง", medium: "ปานกลาง", 
 // Traditional image of each Day Master stem
 export const STEM_IMAGE = ["ต้นไม้ใหญ่", "ไม้เลื้อยและดอกไม้", "ดวงอาทิตย์", "แสงเทียน", "ภูเขา", "ดินเพาะปลูก", "โลหะดิบ", "อัญมณี", "มหาสมุทร", "สายฝน"];
 export const DAY_LABEL = { support: "หนุน", careful: "ชง", normal: "" } as const;
+export const DAY_BADGE = { support: "วันหนุน", careful: "วันชง", normal: "วันปกติ" } as const;
 const ROLE = ["ตัวเอง เพื่อน และคนรอบตัว", "การสื่อสารและการแสดงออก", "การเงินและทรัพยากร", "การงานและความรับผิดชอบ", "การเรียนรู้และผู้สนับสนุน"];
+
+/** บรรทัดสรุปพลอยอันดับต้น (ครบ 6 = ไม่มีเม็ดเฉพาะ) */
+export function bestGemsText(top: readonly GemId[]): string {
+  if (top.length === 6) return "เข้ากับดวงคุณเท่ากันทุกชนิด";
+  return `${top.length > 1 ? "เข้ากับดวงคุณเท่ากัน" : "เข้ากับดวงคุณที่สุด"}: ${top.map((id) => GEMS.find((g) => g.id === id)!.th).join(" ")}`;
+}
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 export const when = (i: Input) => `${i.d} ${MONTHS[i.m! - 1]} ${i.y! + 543} ${i.hh === null ? "(ไม่ทราบเวลา)" : `เวลา ${pad2(i.hh)}:${pad2(i.mm!)} น.`} ${i.pv}`;
