@@ -1,7 +1,7 @@
 // lib/tools-hub/config.ts — ข้อมูล + copy ของหน้ารวมเครื่องมือลูกค้า (hub) จุดเดียว (ux-tools-hub.md §2 §9)
 // pure: ไม่อ่าน env · ไม่ import "use server" (หน้าอยู่ใต้ (quiz) ซึ่ง exempt จาก auth gate)
 //
-// ค่าที่เจ้าของเคาะแล้ว (18 พ.ย. 69 — บันทึกใน ux-tools-hub.md ข้อ 12): หัวข้อ "เครื่องมือเลือกแหวนของ 3J" · ไม่มีคำสัญญาเชิงบริการใต้หัวข้อ
+// ค่าที่เจ้าของเคาะแล้ว (18 พ.ย. 69 — บันทึกใน ux-tools-hub.md ข้อ 12): หัวข้อ "เครื่องมือของ 3J: ดูดวง เลือกพลอย วัดแหวน" (เปลี่ยน 29 ธ.ค. 69) · ไม่มีคำสัญญาเชิงบริการใต้หัวข้อ
 // ค่าติดต่อ: ใช้ LINE_OA_URL เดิมเท่านั้น (เจ้าของยืนยัน 24 ต.ค. 69) · ไม่ใส่เบอร์/อีเมล/social อื่น
 import { GEM_QUIZ_PATH, RING_SIZE_PATH, SHOWCASE_PATH } from "@/lib/ring-builder/showcase/config";
 
@@ -68,7 +68,7 @@ export const HUB_TOOLS: readonly HubTool[] = [
 export const TOOLS_HUB_COPY = {
   pageTitle: "เครื่องมือเลือกแหวน | 3J Jewelry",
   pageDescription: "เครื่องมือเลือกแหวนของ 3J Jewelry — ดูแหวน ทำแบบทดสอบพลอย วัดไซซ์แหวนด้วยมือถือ",
-  heading: "เครื่องมือเลือกแหวนของ 3J",
+  heading: "เครื่องมือของ 3J: ดูดวง เลือกพลอย วัดแหวน",
   subheading: "เริ่มจากสิ่งที่อยากทำตอนนี้",
   toolsLabel: "เครื่องมือ",
   lastMeasured: (n: number) => `ผลวัดล่าสุด: เบอร์ ${n}`,
