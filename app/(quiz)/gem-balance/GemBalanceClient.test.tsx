@@ -484,6 +484,30 @@ describe("ประวัติเบราว์เซอร์: เคสจ�
     blank();
   });
 
+  it('"ล้างที่กรอก" หลังดูผลแล้ว: ย้อน/เดินหน้า ไม่เจอข้อมูลเดิม · ข้อมูลที่จำไว้ไม่ถูกแตะ', async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    const day = () => (screen.getByLabelText("วันที่") as HTMLSelectElement).value;
+    const step = async (dir: "back" | "forward", name: string) => {
+      act(() => window.history[dir]());
+      await screen.findByRole("heading", { name });
+    };
+    await fill(user, { keep: true });
+    await screen.findByText("สี่เสาของคุณ");
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    await user.click(screen.getByRole("button", { name: "แก้ข้อมูลเกิด" }));
+    expect(day()).toBe("15");
+    await user.click(screen.getByRole("button", { name: "ล้างที่กรอก" }));
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(stored);
+    act(() => window.history.back()); // entry ผลดวงเดิม → ไม่มีข้อมูลแล้ว ถอยไปหน้าแรก
+    await screen.findByRole("button", { name: "เริ่มแบบเต็ม" });
+    expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
+    await step("forward", "ข้อมูลเกิดของคุณ");
+    expect(day()).toBe("");
+    expect(screen.queryByText("สี่เสาของคุณ")).toBeNull();
+  });
+
   it("Ctrl-คลิกแหวนไม่พักผลไว้ · ลบข้อมูลแล้วไม่กลับมา", async () => {
     window.history.replaceState(null, "");
     const user = userEvent.setup();
