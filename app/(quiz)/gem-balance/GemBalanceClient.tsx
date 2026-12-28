@@ -3,7 +3,6 @@
 // ข้อมูลเกิดอยู่ใน state ของหน้าเท่านั้น (localStorage เฉพาะเมื่อติ๊ก "จำข้อมูล") · network: โหลด chunk ตัวคำนวณ + ส่งรหัสหยาบแบบไม่ระบุตัวตน (send-result.ts)
 import { ChongCard, chongNow } from "./_components/ChongCard";
 import { ToolsHubLink } from "../_components/ToolsHubLink";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ENGINE_VERSION, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import { loadPerson, storePerson, toBirth, wipePerson, type Person } from "@/lib/gem-balance/saved";
@@ -17,10 +16,9 @@ import { FormScreen, type FormDraft } from "./_screens/Form";
 import { ResultActions, ResultScreen } from "./_screens/Result";
 import { GemInvite, GemsScreen } from "./_screens/Gems";
 import { BottomNav, SubTabs, type Sub, type Tab } from "./_components/Nav";
+import { LazyDeep as DeepScreen } from "./_components/LazyDeep";
 import { WipeButton } from "./_components/WipeButton";
 import { StartScreen } from "./_screens/Start";
-
-const DeepScreen = dynamic(() => import("./_screens/Deep"), { ssr: false, loading: () => <EngineState failed={false} onRetry={() => {}} /> });
 
 type View = "start" | "form" | "result" | "gems" | "cal";
 /** จอที่จำตำแหน่งเลื่อนไว้ตอนสลับแท็บ */
@@ -28,6 +26,8 @@ const KEEPS_SCROLL: View[] = ["result", "gems", "cal"];
 
 /** ยังไม่ได้เลือกเดือน — เปิดปฏิทินเมื่อไรใช้วันนี้ */
 const NO_CAL: CalDate = { y: 0, m: 1, d: 1 };
+
+const same = (a: Person | null, b: Person | null) => JSON.stringify(a) === JSON.stringify(b);
 
 const today = (): CalDate => {
   const t = new Date();
@@ -65,6 +65,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const [sub, setSub] = useState<Sub>(from?.sub ?? "all");
   const scrolls = useRef<Partial<Record<View, number>>>(from?.scrolls ?? {});
   const toYearGem = useRef(false);
+  const focusHead = useRef(false); // เปิดแท็บย่อยจากปุ่มในเนื้อหา (ปุ่มนั้นหายไป) = ย้าย focus ไปหัวเรื่อง
   // จอที่ผ่านมา = หนึ่งจอต่อหนึ่ง entry ในประวัติเบราว์เซอร์ ปุ่มย้อนกลับของมือถือจึงย้อนทีละจอ
   const stack = useRef<View[]>(from?.stack ?? ["start"]);
   const at = useRef(from?.at ?? 0);
@@ -274,7 +275,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   };
   // ออกจากหน้าแรกไปแท็บอื่น = ใช้เฉพาะดวงที่เครื่องจำไว้ (คนก่อนหน้าไม่ได้ติ๊กจำ คนถัดไปต้องไม่เห็น)
   const switchPerson = (p: Person | null) => {
-    if (p === cur) return;
+    if (same(p, cur)) return;
     setCur(p);
     forgetView();
   };
@@ -293,11 +294,23 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setSub(s);
     window.scrollTo(0, 0);
   };
+  const jumpSub = (s: Sub) => {
+    focusHead.current = true;
+    openSub(s);
+  };
+  useEffect(() => {
+    if (!focusHead.current) return;
+    const h = root.current?.querySelector<HTMLElement>("h1");
+    if (!h) return;
+    focusHead.current = false;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  });
   const tab: Tab = view === "gems" ? "gems" : view === "cal" ? "cal" : "fortune";
   const openTab = (t: Tab) => {
     if (t === tab) return window.scrollTo(0, 0);
     if (t === "fortune") return go(cur ? "result" : "start");
-    const changed = view === "start" && saved !== cur;
+    const changed = view === "start" && !same(saved, cur);
     if (view === "start") switchPerson(saved);
     if (t === "gems") return go("gems");
     if (changed || !cal.y) setCal(today());
@@ -340,10 +353,11 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
         (cur && reading && engine ? (
           <>
             <SubTabs sub={sub} year={chongNow(engine, reading).year} onSub={openSub} />
+            <div role="tabpanel" id="gb-panel" aria-labelledby={`gb-tab-${sub}`} className="contents">
             {sub === "all" ? (
               <>
-                {askChong && <ChongCard engine={engine} r={reading} onDeep={() => openSub("year")} />}
-                <ResultScreen engine={engine} person={cur} r={reading} onSub={openSub} onGems={() => go("gems")} />
+                {askChong && <ChongCard engine={engine} r={reading} onDeep={() => jumpSub("year")} />}
+                <ResultScreen engine={engine} person={cur} r={reading} onSub={jumpSub} onGems={() => go("gems")} />
               </>
             ) : (
               <DeepScreen part={sub} engine={engine} person={cur} r={reading} drill={drill} onDrill={setDrill} onMonth={openMonth} onGems={() => {
@@ -351,6 +365,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
                 go("gems");
               }} />
             )}
+            </div>
             <ResultActions onOther={() => openForm(null, true)} onEdit={() => openForm(cur)} wipe={<WipeButton onWipe={wipe} />} />
           </>
         ) : (

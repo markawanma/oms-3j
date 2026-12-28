@@ -1,5 +1,5 @@
 "use client";
-// แท็บ "ดูพลอย": เลือกเรื่อง → พลอย 6 ชนิด → แหวน / LINE · ส่วนต่อท้าย (พลอยประจำปี สี เวลา) ส่งมาเป็น children
+// แท็บ "ดูพลอย": เลือกเรื่อง → พลอย 6 ชนิด → แหวน / LINE · ส่วนต่อท้าย (พลอยประจำปี สี เวลา) ส่งมาเป็น props
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { goalNote, GOALS, ringHref, TH, when, why } from "@/lib/gem-balance/copy";
@@ -12,7 +12,7 @@ import { lineOaMessageUrl } from "@/lib/shop/line";
 import { LikedGem, PairNote } from "../_components/LikedGem";
 import { ResultCard } from "../_components/ResultCard";
 import { GEM_URI } from "../_components/art";
-import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, PICKED, SMALL, SOFT, StatusTag, TAP } from "../_components/ui";
+import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, PICKED, SMALL, SOFT, StatusTag, TAP, WARN } from "../_components/ui";
 
 const gemOf = (id: GemId) => GEMS.find((g) => g.id === id)!;
 
@@ -73,6 +73,7 @@ export function GemsScreen(props: {
         </div>
         <h2 className={H2}>{best}</h2>
         <p role="status" className="sr-only">{best}</p>
+        {r.confidence === "low" && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ พลอยที่แนะนำจึงใช้เป็นแนวคร่าวๆ</p>}
         <p className={SOFT}>{goalNote(r, goal)}</p>
         <p className={SMALL}>แตะพลอยเพื่อดูเหตุผล</p>
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="พลอยทั้ง 6 ชนิด แตะเพื่อดูเหตุผล">

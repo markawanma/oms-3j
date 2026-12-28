@@ -54,8 +54,10 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
   const sex = person.input.sex;
   const [pick, setPick] = useState(0);
   const [now] = useState(() => new Date());
-  const list = useMemo(() => months(engine, r, now, sex), [engine, r, now, sex]);
-  const best = useMemo(() => bestDays(engine, r, now, sex), [engine, r, now, sex]);
+  // สองตัวนี้คำนวณหลายรอบ — จอพลอยไม่ได้ใช้ จึงข้าม
+  const idle = props.part === "gemYear" || props.part === "colour";
+  const list = useMemo(() => (idle ? [] : months(engine, r, now, sex)), [idle, engine, r, now, sex]);
+  const best = useMemo(() => (idle ? [] : bestDays(engine, r, now, sex)), [idle, engine, r, now, sex]);
   // ปีถัดไปเมื่อเหลือปีนี้น้อยกว่า 3 เดือน
   const year = now.getFullYear() + (now.getMonth() >= 9 ? 1 : 0);
   const yearGz = engine.daily(null, year, 6, 15).year;

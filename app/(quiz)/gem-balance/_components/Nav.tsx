@@ -41,7 +41,7 @@ export function SubTabs({ sub, year, onSub }: { sub: Sub; year: number; onSub: (
   return (
     <div role="tablist" aria-label="หัวข้อดูดวง" onKeyDown={move} className="sticky top-[61px] z-10 grid grid-cols-4 border-b border-[var(--gq-divider)] bg-white">
       {list.map(([id, label]) => (
-        <button key={id} type="button" role="tab" aria-selected={id === sub} tabIndex={id === sub ? 0 : -1} onClick={() => onSub(id)} className={`min-h-11 whitespace-nowrap border-b-[3px] px-1 text-[15px] ${id === sub ? "border-[var(--gq-burgundy)] font-bold" : "border-transparent text-[var(--gq-text-muted)]"} ${FOCUS}`}>
+        <button key={id} type="button" role="tab" id={`gb-tab-${id}`} aria-controls="gb-panel" aria-selected={id === sub} tabIndex={id === sub ? 0 : -1} onClick={() => onSub(id)} className={`min-h-11 whitespace-nowrap border-b-[3px] px-1 text-[15px] ${id === sub ? "border-[var(--gq-burgundy)] font-bold" : "border-transparent text-[var(--gq-text-muted)]"} ${FOCUS}`}>
           {label}
         </button>
       ))}

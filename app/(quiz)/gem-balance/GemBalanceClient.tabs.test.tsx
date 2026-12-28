@@ -482,3 +482,17 @@ describe("ตำแหน่งเลื่อนหน้า", () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 });
+
+describe("แท็บย่อย: focus และ tabpanel", () => {
+  it("ปุ่มในเนื้อหาย้าย focus ไปหัวเรื่อง · กดที่แท็บเอง focus อยู่ที่แท็บ", async () => {
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await toResult(u);
+    await u.click(screen.getByRole("button", { name: /อ่านตัวตนของคุณต่อ/ }));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"));
+    const all = screen.getByRole("tab", { name: "ภาพรวม" });
+    await u.click(all);
+    expect(document.activeElement).toBe(all);
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(all.id);
+  });
+});

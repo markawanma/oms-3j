@@ -157,7 +157,7 @@ export function CalendarScreen(props: {
         </ul>
       </section>
 
-      <section ref={detail} className={`${CARD_MAIN} scroll-mt-20`}>
+      <section ref={detail} className={`${CARD_MAIN} scroll-mb-20 scroll-mt-20`}>
         <h2 className={H2}>วัน{WEEKDAYS[new Date(y, m - 1, d).getDay()]}ที่ {d} {MONTHS[m - 1]} {y + 543}</h2>
         {r && q.level && (
           <div className="grid gap-1.5 rounded-[14px] bg-[var(--gq-ivory)] p-3.5 font-semibold">
