@@ -2,16 +2,16 @@
 // ดูดวงเชิงลึก · เปิดฟรีทุกหมวด (เจ้าของสั่ง 25 ธ.ค. 69 ให้ซินแสและหลายคนลอง)
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH } from "@/lib/gem-balance/copy";
-import { baziClashPct, bestDays, elementExtremes, favourElements, moneyPace, months, ZODIAC_LABEL, yearGem, zodiacClash } from "@/lib/gem-balance/deep";
-import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE, YEAR_NOTE } from "@/lib/gem-balance/deep-copy";
+import { bestDays, elementExtremes, favourElements, LUCK_SHOWN, moneyPace, monthName, months, SHORT_MONTH, spouseElement, viewYear, yearGem, yearReading } from "@/lib/gem-balance/deep";
+import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
-import { EL, GEMS } from "@/lib/gem-balance/rank";
+import { GEMS } from "@/lib/gem-balance/rank";
 import { toBirth, type Person } from "@/lib/gem-balance/saved";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
 import { makeYearCard, type YearCardData } from "../card-image";
 import { SaveImage } from "../_components/ResultCard";
-import { LuckYears, MonthGrid, SHORT_MONTH, type Drill } from "./LuckYears";
+import { LuckYears, MonthGrid, type Drill } from "./LuckYears";
 import { BTN_PLAIN, H2, H3, SMALL, SOFT, WARN } from "../_components/ui";
 
 const ROWS = [["work", "การงาน"], ["money", "การเงิน"], ["love", "ความรัก"], ["express", "การพูดและไอเดีย"], ["learn", "เรียนรู้และคนช่วยเหลือ"], ["self", "เพื่อนและหุ้นส่วน"]] as const;
@@ -58,32 +58,26 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
   const idle = props.part === "gemYear" || props.part === "colour";
   const list = useMemo(() => (idle ? [] : months(engine, r, now, sex)), [idle, engine, r, now, sex]);
   const best = useMemo(() => (idle ? [] : bestDays(engine, r, now, sex)), [idle, engine, r, now, sex]);
-  // ปีถัดไปเมื่อเหลือปีนี้น้อยกว่า 3 เดือน
-  const year = now.getFullYear() + (now.getMonth() >= 9 ? 1 : 0);
-  const yearGz = engine.daily(null, year, 6, 15).year;
-  const yr = engine.rate(r, yearGz);
-  const born = r.pillars.year[1];
-  const zodiac = zodiacClash(born, yearGz[1]);
+  const year = viewYear(now);
+  const y = yearReading(engine, r, year);
+  const { born, zodiac } = y;
+  const yearGz = y.gz;
   const gemId = yearGem(engine, r, yearGz), yGem = GEMS.find((g) => g.id === gemId)!;
   const yearCard: YearCardData = {
     year: year + 543,
     yearAnimal: ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])],
     bornAnimal: ANIMALS[BRANCH_CHARS.indexOf(born)],
-    verdict: ZODIAC_LABEL[zodiac ?? "none"],
-    bazi: yr.clash.length ? `ชง ${baziClashPct(yr.clash.length)}%` : "ไม่ชง",
+    verdict: y.verdict,
+    bazi: y.bazi,
     clash: !!zodiac,
     gem: gemId,
   };
   const persona = PERSONA[STEM_CHARS.indexOf(r.dayMaster.stem)];
   const favour = favourElements(r);
-  const dm = EL.indexOf(r.dayMaster.element);
-  const spouse = sex ? EL[(dm + (sex === "male" ? 2 : 3)) % 5] : null;
+  const spouse = spouseElement(r, sex);
   const sel = list[pick];
   const { low, high } = elementExtremes(r);
   const luck = engine.luckPillars(toBirth(person.input));
-  const palaces = (k: ("year" | "day")[]) => k.map((x) => (x === "year" ? `ปีนักษัตรเกิดของคุณ (${ANIMALS[BRANCH_CHARS.indexOf(r.pillars.year[1])]})` : "วันเกิดของคุณ (เรือนคู่)")).join("และ");
-  const monthName = (p: { y: number; m: number }) => `${SHORT_MONTH[p.m - 1]} ${String(p.y + 543).slice(2)}`;
-
   const { part } = props;
   const low0 = r.confidence === "low" && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ คำอ่านด้านล่างจึงใช้เป็นแนวคร่าวๆ</p>;
   const note = <p className={SMALL}>คำอ่านและคะแนนเป็นกติกาของ GEM BALANCE ตามแนวปาจื้อ เป็นความเชื่อส่วนบุคคล ไม่มีหลักฐานทางวิทยาศาสตร์รองรับ และไม่รับประกันผลด้านการเงิน การงาน ความรัก หรือสุขภาพ โปรดใช้วิจารณญาณ</p>;
@@ -134,15 +128,15 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
         <Section hue="year" han="年" title={`ปี ${year + 543} (ปี${ANIMALS[BRANCH_CHARS.indexOf(yearGz[1])]}) ชงไหม`}>
           <div className="grid justify-items-center gap-1 text-center">
             <p className={SOFT}>ตามปีเกิด · คุณเกิดปี{ANIMALS[BRANCH_CHARS.indexOf(born)]}</p>
-            <p className={`text-5xl font-bold leading-tight ${zodiac ? "text-[#8A4B08]" : "text-[#1F5132]"}`}>{ZODIAC_LABEL[zodiac ?? "none"]}</p>
-            <p>{zodiac === "direct" ? "ปีตรงข้ามกับปีเกิดของคุณ" : zodiac === "shared" ? "ไม่ได้ชงตรง แต่อยู่ในกลุ่มปีที่ชงร่วม" : "ปีเกิดของคุณไม่อยู่ในกลุ่มปีชง"}</p>
+            <p className={`text-5xl font-bold leading-tight ${zodiac ? "text-[#8A4B08]" : "text-[#1F5132]"}`}>{y.verdict}</p>
+            <p>{y.zodiacLine}</p>
           </div>
           <div className="grid justify-items-center gap-1 border-t border-[var(--gq-divider)] pt-3 text-center">
             <p className={SOFT}>ตามปาจื้อ (ดูจากวันเกิดด้วย)</p>
-            <p className={`text-4xl font-bold leading-tight ${yr.clash.length ? "text-[#8A4B08]" : "text-[#1F5132]"}`}>{yr.clash.length ? `ชง ${baziClashPct(yr.clash.length)}%` : "ไม่ชง"}</p>
-            <p>{yr.clash.length ? `ปีนี้ชนกับ${palaces(yr.clash)}` : "ปีนี้ไม่ชนทั้งปีเกิดและวันเกิดของคุณ"}</p>
+            <p className={`text-4xl font-bold leading-tight ${y.clashes ? "text-[#8A4B08]" : "text-[#1F5132]"}`}>{y.bazi}</p>
+            <p>{y.baziLine}</p>
           </div>
-          <p>{yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaces(yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level]}</p>
+          <p>{y.note}</p>
           <p className={SMALL}>ปาจื้อดูปีเกิดและวันเกิด ชนอย่างละ 50% (กติกาของ GEM BALANCE) จึงอาจไม่ตรงกับการดูจากปีเกิดอย่างเดียว · ไม่ชงไม่ได้แปลว่ารับประกันปีดี · ปีตามปฏิทินจีนเริ่มราววันที่ 4 ก.พ. คนเกิด ม.ค.–ก.พ. บางตำราอาจนับปีนักษัตรต่างกัน</p>
           <button type="button" className={BTN_PLAIN} onClick={props.onGems}>พลอยเสริมประจำปีของคุณ: {yGem.th} ›</button>
         </Section>
@@ -171,7 +165,7 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
         {low0}
         <Section hue="luck" han="運" title="วัยจร 10 ปี">
           <p className={SMALL}>แตะช่วง 10 ปีเพื่อดูรายปี แตะปีเพื่อดูรายเดือน แล้วแตะเดือนเพื่อเปิดปฏิทิน</p>
-          <LuckYears engine={engine} r={r} sex={sex} luck={luck.slice(0, 8)} now={now} drill={props.drill!} onDrill={props.onDrill!} onMonth={props.onMonth!} />
+          <LuckYears engine={engine} r={r} sex={sex} luck={luck.slice(0, LUCK_SHOWN)} now={now} drill={props.drill!} onDrill={props.onDrill!} onMonth={props.onMonth!} />
           {person.input.hh === null && <p className={SMALL}>ไม่ทราบเวลาเกิด ปีเริ่มของแต่ละช่วงอาจคลาดได้</p>}
         </Section>
         {note}

@@ -2,7 +2,7 @@
 // แท็บ "ดูพลอย": เลือกเรื่อง → พลอย 6 ชนิด → แหวน / LINE · ส่วนต่อท้าย (พลอยประจำปี สี เวลา) ส่งมาเป็น props
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
-import { goalNote, GOALS, ringHref, TH, when, why } from "@/lib/gem-balance/copy";
+import { bestGemsText, goalNote, GOALS, ringHref, TH, when, why } from "@/lib/gem-balance/copy";
 import type { ClickTarget } from "@/lib/gem-balance/click";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { companion } from "@/lib/gem-balance/pairing";
@@ -50,9 +50,7 @@ export function GemsScreen(props: {
   const { goal, input } = person;
   const cardBox = useRef<HTMLElement>(null);
   const tops = r.top;
-  const best = tops.length === 6
-    ? "เข้ากับดวงคุณเท่ากันทุกชนิด"
-    : `${tops.length > 1 ? "เข้ากับดวงคุณเท่ากัน" : "เข้ากับดวงคุณที่สุด"}: ${tops.map((id) => gemOf(id).th).join(" ")}`;
+  const best = bestGemsText(tops);
   const sel = r.gems.find((g) => g.id === (props.sel ?? tops[0]))!;
   const pair = companion(r, sel);
   // ข้อความตั้งต้นใน LINE มีแค่ชื่อพลอย ไม่มีวันเกิด ธาตุ หรือราคา

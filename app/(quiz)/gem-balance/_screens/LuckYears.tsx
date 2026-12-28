@@ -1,17 +1,14 @@
 "use client";
 // วัยจร 10 ปี → รายปี → รายเดือน → ปฏิทิน · คะแนนใช้ engine.rate / months ชุดเดียวกับส่วนอื่น
 import { useMemo, useState } from "react";
-import { LUCK_ROLE } from "@/lib/gem-balance/deep-copy";
-import { baziClashPct, months, ZODIAC_LABEL, zodiacClash, type Period } from "@/lib/gem-balance/deep";
-import { STEM_CHARS } from "@/lib/gem-balance/copy";
+import { baziClashPct, luckRole, mainLuck, months, PACE, SHORT_MONTH, ZODIAC_LABEL, zodiacClash, type Period } from "@/lib/gem-balance/deep";
 import type { Reading } from "@/lib/gem-balance/engine";
-import { EL, type Sex } from "@/lib/gem-balance/rank";
+import { type Sex } from "@/lib/gem-balance/rank";
 import type { Engine } from "../_components/load-engine";
 import { FOCUS, SMALL, SOFT, TAP } from "../_components/ui";
 
 export interface Drill { from: number | null; year: number | null }
-export const SHORT_MONTH = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" ");
-export const PACE = { support: "หนุน", normal: "ทรงตัว", careful: "ค่อยๆ ไป" } as const;
+export { PACE, SHORT_MONTH };
 const TONE = { support: "bg-[#E4F1E8] text-[#1F5132]", normal: "bg-white", careful: "bg-[#FFF1DA] text-[#6B4300]" };
 /** ช่วงปีที่ปฏิทินเปิดได้ (เท่ากับปุ่มเลื่อนเดือนในหน้าปฏิทิน) */
 const inCalendar = (y: number) => y >= 1950 && y <= 2099;
@@ -51,11 +48,10 @@ export function LuckYears(props: {
   onMonth: (y: number, m: number) => void;
 }) {
   const { engine, r, sex, drill, now } = props;
-  const dm = EL.indexOf(r.dayMaster.element);
   const list = useMemo(() => (drill.year === null ? [] : months(engine, r, new Date(drill.year, 0, 1), sex)), [engine, r, drill.year, sex]);
-  // ช่วงที่อยู่ตอนนี้ขึ้นก่อน ช่วงอื่นซ่อนไว้ · เด็กที่ยังไม่เข้าช่วงแรก = ช่วงแรกที่จะมาถึง
+  // ช่วงที่อยู่ตอนนี้ขึ้นก่อน ช่วงอื่นซ่อนไว้
   const year = now.getFullYear();
-  const main = props.luck.find((p) => year >= p.from && year <= p.to) ?? props.luck.find((p) => p.from > year) ?? props.luck[props.luck.length - 1];
+  const main = mainLuck(props.luck, year);
   const others = props.luck.filter((p) => p !== main);
   const [more, setMore] = useState(() => drill.from !== null && drill.from !== main?.from);
   // กลับจากปฏิทินของช่วงอื่น = รายการต้องกางอยู่ที่เดิม
@@ -67,12 +63,11 @@ export function LuckYears(props: {
   const card = (p: { from: number; to: number; gz: string }) => {
         const on = year >= p.from && year <= p.to, open = drill.from === p.from;
         const x = engine.rate(r, p.gz);
-        const role = (Math.floor(STEM_CHARS.indexOf(p.gz[0]) / 2) - dm + 5) % 5;
         return (
           <div key={p.from} className={`rounded-[14px] border ${on ? "border-2 border-[var(--gq-burgundy)]" : "border-[var(--gq-border)]"}`}>
             <button type="button" aria-expanded={open} onClick={() => props.onDrill({ from: open ? null : p.from, year: null })} className={`grid w-full gap-0.5 rounded-[14px] p-3 text-left ${FOCUS}`}>
               <span className="flex justify-between gap-2 font-semibold"><span>พ.ศ. {p.from + 543}–{p.to + 543} <span lang="zh" className="whitespace-nowrap">{p.gz}</span></span><span className="whitespace-nowrap">{x.score} · {PACE[x.level]}</span></span>
-              <span className={SOFT}>{LUCK_ROLE[role]}{on ? " (ช่วงปัจจุบัน)" : p.to < year ? " (ผ่านมาแล้ว)" : ""}</span>
+              <span className={SOFT}>{luckRole(r, p.gz)}{on ? " (ช่วงปัจจุบัน)" : p.to < year ? " (ผ่านมาแล้ว)" : ""}</span>
               <span className="mt-1 flex items-center gap-1.5 justify-self-start rounded-full border border-[var(--gq-border)] bg-white px-3 py-1 text-sm font-semibold">{open ? "ซ่อนรายปี" : "ดูรายปี"}<Chevron open={open} /></span>
             </button>
             {open && (

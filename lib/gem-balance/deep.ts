@@ -1,4 +1,6 @@
 // ดูดวงเชิงลึก — ส่วนคำนวณ (กติกา GEM BALANCE รอซินแสตรวจ) · รับ engine เป็นพารามิเตอร์ จึงไม่ดึง lunar เอง
+import { ANIMALS, BRANCH_CHARS, STEM_CHARS } from "./copy";
+import { LUCK_ROLE, YEAR_NOTE } from "./deep-copy";
 import { dailyTopics, type TopicId } from "./topics";
 import { EL, RANK, type Element, type Sex } from "./rank";
 import type { DayLevel, Reading } from "./engine";
@@ -71,3 +73,49 @@ export function yearGem(engine: Engine, r: Reading, gz: string) {
   const stem = EL[engine.STEM[gz[0]]], branch = EL[engine.STEM[engine.HIDDEN[gz[1]][0]]];
   return (ok.find((g) => g.element === stem) ?? ok.find((g) => g.element === branch) ?? ok[0]).id;
 }
+
+export const SHORT_MONTH = "ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" ");
+export const PACE = { support: "หนุน", normal: "ทรงตัว", careful: "ค่อยๆ ไป" } as const;
+export const monthName = (p: { y: number; m: number }) => `${SHORT_MONTH[p.m - 1]} ${String(p.y + 543).slice(2)}`;
+
+/** ปีที่กำลังดู: เหลือปีนี้ไม่ถึง 3 เดือน = ปีหน้า */
+export const viewYear = (now: Date) => now.getFullYear() + (now.getMonth() >= 9 ? 1 : 0);
+
+export function chongNow(engine: Engine, r: Reading, now = new Date()) {
+  const year = viewYear(now);
+  return { year, zodiac: zodiacClash(r.pillars.year[1], engine.daily(null, year, 6, 15).year[1]) };
+}
+
+export const ZODIAC_LINE = { direct: "ปีตรงข้ามกับปีเกิดของคุณ", shared: "ไม่ได้ชงตรง แต่อยู่ในกลุ่มปีที่ชงร่วม", none: "ปีเกิดของคุณไม่อยู่ในกลุ่มปีชง" } as const;
+
+const palaceNames = (r: Reading, keys: ("year" | "day")[]) =>
+  keys.map((k) => (k === "year" ? `ปีนักษัตรเกิดของคุณ (${ANIMALS[BRANCH_CHARS.indexOf(r.pillars.year[1])]})` : "วันเกิดของคุณ (เรือนคู่)")).join("และ");
+
+/** ข้อความ "ปีนี้ชงไหม" ทั้งสองแบบ — หน้ารายปีกับ "ถามบ่อย" ใช้ชุดเดียวกัน */
+export function yearReading(engine: Engine, r: Reading, year: number) {
+  const gz = engine.daily(null, year, 6, 15).year;
+  const yr = engine.rate(r, gz);
+  const born = r.pillars.year[1];
+  const zodiac = zodiacClash(born, gz[1]);
+  return {
+    gz,
+    born,
+    zodiac,
+    clashes: yr.clash.length,
+    verdict: ZODIAC_LABEL[zodiac ?? "none"],
+    zodiacLine: ZODIAC_LINE[zodiac ?? "none"],
+    bazi: yr.clash.length ? `ชง ${baziClashPct(yr.clash.length)}%` : "ไม่ชง",
+    baziLine: yr.clash.length ? `ปีนี้ชนกับ${palaceNames(r, yr.clash)}` : "ปีนี้ไม่ชนทั้งปีเกิดและวันเกิดของคุณ",
+    note: yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaceNames(r, yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level],
+  };
+}
+
+/** ธาตุคู่ครองตามปาจื้อ: ชาย = ธาตุทรัพย์ · หญิง = ธาตุงาน */
+export const spouseElement = (r: Reading, sex?: Sex): Element | null => (sex ? EL[(EL.indexOf(r.dayMaster.element) + (sex === "male" ? 2 : 3)) % 5] : null);
+
+/** จำนวนช่วงวัยจรที่แสดง */
+export const LUCK_SHOWN = 8;
+/** ช่วงที่อยู่ตอนนี้ · เด็กที่ยังไม่เข้าช่วงแรก = ช่วงแรกที่จะมาถึง · เลยช่วงสุดท้าย = ช่วงสุดท้าย */
+export const mainLuck = <T extends { from: number; to: number }>(luck: T[], year: number): T =>
+  luck.find((p) => year >= p.from && year <= p.to) ?? luck.find((p) => p.from > year) ?? luck[luck.length - 1];
+export const luckRole = (r: Reading, gz: string) => LUCK_ROLE[(Math.floor(STEM_CHARS.indexOf(gz[0]) / 2) - EL.indexOf(r.dayMaster.element) + 5) % 5];

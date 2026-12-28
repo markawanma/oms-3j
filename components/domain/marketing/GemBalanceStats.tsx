@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GOAL_NAME } from "@/lib/gem-balance/copy";
+import { FAQ_QUESTION, type FaqId } from "@/lib/gem-balance/faq-ids";
 import { GEMS } from "@/lib/gem-balance/rank";
 import type { GemBalanceStats as Stats } from "@/lib/actions/gem-balance-stats";
 
@@ -91,6 +92,12 @@ export function GemBalanceStats({ stats }: { stats: Stats }) {
         note="จำนวนครั้งที่กด ไม่ใช่จำนวนคน · สถานะคือพลอยเม็ดนั้นเทียบกับดวงของคนที่กด"
         head={["ปุ่ม", "พลอย", "สถานะ", "ครั้ง"]}
         body={(stats.clicks ?? []).map((r) => [TARGET[r.target] ?? r.target, gemName(r.gem), STATUS_TH[r.status] ?? r.status, r.count])}
+      />
+      <Table
+        title="คำถามที่ลูกค้าเปิดใน “ถามบ่อย”"
+        note="จำนวนครั้งที่เปิดคำตอบ ไม่ใช่จำนวนคน · ข้อเดิมในรอบเดียวกันนับครั้งเดียว"
+        head={["คำถาม", "ครั้ง"]}
+        body={(stats.faq ?? []).map((r) => [FAQ_QUESTION[r.code as FaqId] ?? r.code, r.count])}
       />
     </section>
   );

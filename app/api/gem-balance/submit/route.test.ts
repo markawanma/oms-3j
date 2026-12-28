@@ -114,3 +114,28 @@ describe("POST /api/gem-balance/submit", () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain("secret detail");
   });
 });
+
+describe("นับการเปิด \"ถามบ่อย\"", () => {
+  const faq = () => ({ token: token(), hp: "", kind: "faq", question: "day_chong", src: "live" });
+  it("เรียกเฉพาะ RPC ของคำถาม ด้วย parameter 3 ตัว (field อื่นถูกทิ้ง)", async () => {
+    const res = await post({ ...faq(), y: 1990, sex: "male", gem: "garnet" });
+    expect(res.status).toBe(204);
+    expect(rpc.mock.calls).toEqual([["gem_balance_faq_open", { p_shop_id: "shop-1", p_question: "day_chong", p_src: "live" }]]);
+  });
+  it.each([{ question: "nope" }, { question: undefined }, { src: "tiktok" }])("ค่าผิด %o = 400 ไม่แตะ DB", async (bad) => {
+    expect((await post({ ...faq(), ...bad })).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("honeypot = 204 ไม่แตะ DB · token ผิด = 400", async () => {
+    expect((await post({ ...faq(), hp: "bot" })).status).toBe(204);
+    expect((await post({ ...faq(), token: "x" })).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("เกินเพดาน = 429 · RPC ยังไม่มี = 500 ไม่ throw", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValueOnce({ error: { code: "P0001" } });
+    expect((await post(faq())).status).toBe(429);
+    rpc.mockResolvedValueOnce({ error: { code: "PGRST202" } });
+    expect((await post(faq())).status).toBe(500);
+  });
+});

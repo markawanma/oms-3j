@@ -50,3 +50,19 @@ describe("ยอดกดปุ่ม", () => {
     expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { clicks: [] } });
   });
 });
+
+describe("ยอดเปิดถามบ่อย", () => {
+  const faq = [{ code: "gem_wear", count: 3 }];
+  const clicks = { data: [], error: null };
+  it("RPC มี → ได้ตัวเลข", async () => {
+    m.rpc.mockResolvedValueOnce({ data: raw, error: null }).mockResolvedValueOnce(clicks).mockResolvedValueOnce({ data: faq, error: null });
+    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { faq } });
+  });
+  it.each([
+    ["RPC ยังไม่มี", () => Promise.resolve({ data: null, error: { code: "PGRST202" } })],
+    ["throw", () => Promise.reject(new Error("network"))],
+  ])("%s → สถิติหลักยังอยู่ ยอดเป็นว่าง", async (_n, reply) => {
+    m.rpc.mockResolvedValueOnce({ data: raw, error: null }).mockResolvedValueOnce(clicks).mockImplementationOnce(reply);
+    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { respondents: 2, faq: [] } });
+  });
+});

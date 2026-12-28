@@ -2,6 +2,7 @@
 import { ENGINE_VERSION, type Climate, type Element, type Goal, type Level } from "@/lib/gem-balance/rank";
 import { SRC_VALUES, type Src } from "@/lib/gem-balance/validate";
 import type { Click } from "@/lib/gem-balance/click";
+import type { FaqId } from "@/lib/gem-balance/faq-ids";
 
 export const SENT_KEY = "gb:sent";
 
@@ -12,12 +13,21 @@ function currentSrc(): Src {
 
 /** นับการกดปุ่ม (ไม่ระบุตัวตน) — ไม่รอผล ไม่ขวางการเปิดลิงก์ */
 export function sendClick(token: string, hp: string, c: Omit<Click, "src">): void {
+  sendEvent(token, hp, { kind: "click", ...c });
+}
+
+/** นับการเปิดคำตอบ "ถามบ่อย" — ส่งแค่รหัสคำถามกับช่องทาง */
+export function sendFaq(token: string, hp: string, question: FaqId): void {
+  sendEvent(token, hp, { kind: "faq", question });
+}
+
+function sendEvent(token: string, hp: string, event: object): void {
   try {
     void fetch("/api/gem-balance/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       keepalive: true,
-      body: JSON.stringify({ token, hp, kind: "click", ...c, src: currentSrc() }),
+      body: JSON.stringify({ token, hp, ...event, src: currentSrc() }),
     }).catch(() => {});
   } catch {}
 }
