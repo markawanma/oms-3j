@@ -30,18 +30,17 @@ describe("ToolsHub — success (ไม่เคยวัดไซซ์)", () =>
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(TOOLS_HUB_COPY.heading);
     const list = screen.getByRole("list", { name: TOOLS_HUB_COPY.toolsLabel });
     const links = within(list).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/ring-size", "/gem-quiz", "/ring-builder", "/gem-balance", "/oem-estimate"]);
-    expect(HUB_TOOLS.map((t) => t.id)).toEqual(["ring-size", "gem-quiz", "ring-builder", "gem-balance", "oem-estimate"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/gem-balance", "/ring-size", "/gem-quiz", "/ring-builder", "/oem-estimate"]);
+    expect(HUB_TOOLS.map((t) => t.id)).toEqual(["gem-balance", "ring-size", "gem-quiz", "ring-builder", "oem-estimate"]);
     for (const t of HUB_TOOLS) expect(within(list).getByRole("heading", { level: 2, name: new RegExp(t.title) })).toBeInTheDocument();
   });
 
-  it("การ์ดทั้ง 5 ใบสไตล์เดียวกัน (ไม่มีการ์ดพื้นเข้ม) · copy ดูแหวนไม่มีจำนวนแบบ (เจ้าของเปิด/ปิดแบบได้ — D2)", () => {
+  it("การ์ดแต่ละใบมีภาพปกของตัวเอง (ไม่อ่านออกเสียง) · copy ดูแหวนไม่มีจำนวนแบบ (เจ้าของเปิด/ปิดแบบได้ — D2)", () => {
     render(<ToolsHubPage />);
     const list = screen.getByRole("list", { name: TOOLS_HUB_COPY.toolsLabel });
-    for (const a of within(list).getAllByRole("link")) {
-      expect(a.className).toContain("bg-white");
-      expect(a.className).not.toContain("bg-[var(--gq-burgundy)]");
-    }
+    const covers = within(list).getAllByRole("link").map((a) => a.querySelector("svg[data-cover]"));
+    expect(covers.map((c) => c?.getAttribute("data-cover"))).toEqual(HUB_TOOLS.map((t) => t.id));
+    for (const c of covers) expect(c).toHaveAttribute("aria-hidden", "true");
     expect(HUB_TOOLS.every((t) => !("variant" in t))).toBe(true);
     const rb = HUB_TOOLS.find((t) => t.id === "ring-builder");
     expect(rb?.description).not.toMatch(/\d/);
