@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as engine from "./engine";
-import { FAQ_BY_CAT, faqAnswer } from "./faq";
+import { yearReading } from "./deep";
+import { FAQ_BY_CAT, faqAnswer, outlook } from "./faq";
 import { FAQ_IDS, faqQuestion, validateFaq } from "./faq-ids";
 import { toBirth, type Person } from "./saved";
 
@@ -101,5 +102,36 @@ describe("ถามบ่อย: รายการรหัส", () => {
     const lists = [...sql.matchAll(/(?:question in|p_question not in) \(([^)]*)\)/g)].map((m) => [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]));
     expect(lists).toHaveLength(2);
     for (const list of lists) expect(list).toEqual([...FAQ_IDS]);
+  });
+});
+
+describe("คะแนนรายเดือนที่เสมอกัน", () => {
+  const list = (scores: number[]) => scores.map((s, i) => ({ y: 2027, m: i + 1, gz: "甲子", score: 50, level: "normal" as const, topics: { work: s } as never }));
+  const months = (lines: { head?: string; text: string }[], head: string) => (lines.find((l) => l.head === head)?.text.match(/\(\d+%\)/g) ?? []).length;
+
+  it("เสมอที่ขอบ = แสดงครบ", () => {
+    const got = outlook(list([90, 80, 70, 70, 60, 60, 60, 60, 40, 30, 30, 30]), "work");
+    expect([months(got, "คะแนนสูงสุด"), months(got, "คะแนนต่ำสุด"), got.length]).toEqual([4, 3, 2]);
+  });
+  it("สองกลุ่มชนกันที่คะแนนเดียว = เดือนคะแนนนั้นเป็นทรงตัว ไม่อยู่ทั้งสองกลุ่ม", () => {
+    const got = outlook(list([80, ...Array(10).fill(60), 40]), "work");
+    expect([months(got, "คะแนนสูงสุด"), months(got, "คะแนนต่ำสุด")]).toEqual([1, 1]);
+    expect(got[2].text).toBe("เดือนอื่นทรงตัวเท่ากันที่ 60% ครับ");
+  });
+  it("เท่ากันหมด = ข้อความทรงตัวบรรทัดเดียว", () => {
+    expect(outlook(list(Array(12).fill(55)), "work")).toEqual([{ text: "คะแนนทรงตัวเท่ากันทั้ง 12 เดือนที่ 55% ครับ" }]);
+  });
+});
+
+describe('ปีหน้าไม่เรียกว่า "ปีนี้"', () => {
+  it("ต.ค.-ธ.ค. ใช้เลขปี · เดือนอื่นใช้ ปีนี้", () => {
+    for (const p of found.values()) {
+      const r = readOf(p);
+      const late = yearReading(engine, r, new Date(2026, 11, 28)), early = yearReading(engine, r, new Date(2027, 0, 5));
+      expect(late.year).toBe(early.year);
+      expect(`${late.baziLine} ${late.note}`).not.toContain("ปีนี้");
+      expect(late.baziLine).toMatch(/^ปี 2570 (ชนกับ|ไม่ชน)/);
+      expect(early.baziLine).toMatch(/^ปีนี้(ชนกับ|ไม่ชน)/);
+    }
   });
 });

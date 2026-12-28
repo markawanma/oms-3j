@@ -92,12 +92,15 @@ const palaceNames = (r: Reading, keys: ("year" | "day")[]) =>
   keys.map((k) => (k === "year" ? `ปีนักษัตรเกิดของคุณ (${ANIMALS[BRANCH_CHARS.indexOf(r.pillars.year[1])]})` : "วันเกิดของคุณ (เรือนคู่)")).join("และ");
 
 /** ข้อความ "ปีนี้ชงไหม" ทั้งสองแบบ — หน้ารายปีกับ "ถามบ่อย" ใช้ชุดเดียวกัน */
-export function yearReading(engine: Engine, r: Reading, year: number) {
+export function yearReading(engine: Engine, r: Reading, now: Date) {
+  const year = viewYear(now);
+  const its = year === now.getFullYear() ? "ปีนี้" : `ปี ${year + 543} `; // ปลายปีดูปีหน้า ห้ามเรียกว่า "ปีนี้"
   const gz = engine.daily(null, year, 6, 15).year;
   const yr = engine.rate(r, gz);
   const born = r.pillars.year[1];
   const zodiac = zodiacClash(born, gz[1]);
   return {
+    year,
     gz,
     born,
     zodiac,
@@ -105,8 +108,8 @@ export function yearReading(engine: Engine, r: Reading, year: number) {
     verdict: ZODIAC_LABEL[zodiac ?? "none"],
     zodiacLine: ZODIAC_LINE[zodiac ?? "none"],
     bazi: yr.clash.length ? `ชง ${baziClashPct(yr.clash.length)}%` : "ไม่ชง",
-    baziLine: yr.clash.length ? `ปีนี้ชนกับ${palaceNames(r, yr.clash)}` : "ปีนี้ไม่ชนทั้งปีเกิดและวันเกิดของคุณ",
-    note: yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `ปีนี้สมพงษ์กับ${palaceNames(r, yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level],
+    baziLine: yr.clash.length ? `${its}ชนกับ${palaceNames(r, yr.clash)}` : `${its}ไม่ชนทั้งปีเกิดและวันเกิดของคุณ`,
+    note: yr.clash.length ? YEAR_NOTE.clash : yr.combine.length ? `${its}สมพงษ์กับ${palaceNames(r, yr.combine)} ${YEAR_NOTE.combine}` : YEAR_NOTE[yr.level],
   };
 }
 

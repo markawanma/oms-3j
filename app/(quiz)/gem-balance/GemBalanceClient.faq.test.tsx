@@ -235,3 +235,110 @@ describe("คำตอบตรงกับจอรายละเอียด"
     expect(page()).toContain(role);
   });
 });
+
+describe("คนที่สองบนเครื่องเดียวกัน", () => {
+  const fillSecond = async (u: U) => {
+    await u.click(screen.getByRole("radio", { name: "ผู้หญิง" }));
+    for (const [label, v] of [["วันที่", "3"], ["เดือน", "2"], ["ปี พ.ศ.", "1985"], ["ชั่วโมง", "14"], ["นาที", "5"], ["จังหวัดที่เกิด", "เชียงใหม่"]])
+      await u.selectOptions(screen.getByLabelText(label), v);
+    await u.click(screen.getByLabelText(/ฉันยินยอม/));
+    await u.click(screen.getByRole("button", { name: "ดูผลของฉัน" }));
+  };
+  const select = (label: string) => screen.queryByLabelText(label) as HTMLSelectElement | null;
+  const travel = (dir: "back" | "forward") =>
+    act(async () => {
+      const done = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
+      window.history[dir]();
+      await done;
+    });
+
+  it("A → อีกคน → B → ย้อน/เดินหน้าทุก entry ไม่เห็นวันเกิดหรือเพศของ A", async () => {
+    const u = userEvent.setup();
+    const view = render(<GemBalanceClient />);
+    await toResult(u);
+    const bornA = screen.getByText(/^เกิด /).textContent!.replace("เกิด ", "");
+    await u.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+    await fillSecond(u);
+    await screen.findByText("สี่เสาของคุณ");
+    const top = window.history.state.gb as number;
+    let forms = 0;
+    const clean = () => {
+      expect(view.container.textContent).not.toContain(bornA);
+      if (!select("ปี พ.ศ.")) return;
+      forms++;
+      expect(select("ปี พ.ศ.")!.value).not.toBe("1990");
+      expect(select("วันที่")!.value).not.toBe("15");
+      expect((screen.getByRole("radio", { name: "ผู้ชาย" }) as HTMLInputElement).checked).toBe(false);
+    };
+    for (let i = 0; i < top; i++) {
+      await travel("back");
+      clean();
+    }
+    for (let i = 0; i < top; i++) {
+      await travel("forward");
+      clean();
+    }
+    expect(forms).toBeGreaterThanOrEqual(3); // กันเทสผ่านเปล่า
+  });
+
+  it.each(["อีกคน", "หน้าแรก", "wipe", "ล้างที่กรอก"])("ตัวกันนับซ้ำรีเซ็ตเมื่อเปลี่ยนคน (%s)", async (how) => {
+    const f = fetchOk();
+    const u = userEvent.setup();
+    render(<GemBalanceClient token="t" />);
+    await toResult(u);
+    await u.click(q("ช่วงนี้วันไหนดีสำหรับฉัน"));
+    if (how === "อีกคน") {
+      await u.click(screen.getByRole("button", { name: "ทำแบบทดสอบของอีกคน" }));
+      await fillSecond(u);
+      await screen.findByText("สี่เสาของคุณ");
+    } else {
+      if (how === "หน้าแรก") await u.click(screen.getByRole("button", { name: "หน้าแรก" }));
+      if (how === "wipe") {
+        await u.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+        await u.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
+      }
+      if (how === "ล้างที่กรอก") {
+        await u.click(screen.getByRole("button", { name: "แก้ข้อมูลเกิด" }));
+        await u.click(screen.getByRole("button", { name: "ล้างที่กรอก" }));
+        await u.click(screen.getByRole("button", { name: "หน้าแรก" }));
+      }
+      await waitFor(() => expect(window.history.state.gb).toBe(0));
+      await toResult(u);
+    }
+    await u.click(q("ช่วงนี้วันไหนดีสำหรับฉัน"));
+    expect(faqBodies(f)).toHaveLength(2);
+  });
+});
+
+describe("ปุ่มในคำตอบพาไปถึงส่วนที่พูดถึง", () => {
+  it.each([
+    ["วันดี", "ช่วงนี้วันไหนดีสำหรับฉัน", "เปิดปฏิทินของคุณ", "days"],
+    ["วันดี", "12 เดือนข้างหน้า เดือนไหนดี เดือนไหนต้องระวัง", "ดูรายเดือนในแท็บปี", "month"],
+    ["งาน-เงิน", "การเงินช่วง 12 เดือนข้างหน้าเป็นยังไง", "ดูรายเดือนในแท็บปี", "money"],
+    ["งาน-เงิน", "อาชีพแบบไหนเหมาะกับฉัน", "ดูงานที่เข้ากับคุณ", "work"],
+    ["ความรัก", "คนแบบไหนเข้ากับฉัน", "ดูความรักและคู่", "love"],
+    ["พลอย", "ชอบสีอื่นที่ไม่ตรงกับดวง ใส่ได้ไหม", "ลองเลือกสีที่ชอบ", "liked"],
+    ["พลอย", "สีมงคลของฉันคือสีอะไร", "ดูสีและเวลามงคล", "colour"],
+  ])("%s · %s · %s → %s", async (category, question, button, hue) => {
+    const seen: (string | undefined)[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: HTMLElement) {
+      seen.push(this.dataset.hue);
+    };
+    try {
+      const u = userEvent.setup();
+      render(<GemBalanceClient />);
+      await toResult(u);
+      await cat(u, category);
+      await u.click(q(question));
+      await u.click(faq().getByRole("button", { name: button }));
+      await waitFor(() => expect(seen.at(-1)).toBe(hue));
+      const count = seen.length;
+      await u.click(screen.getByRole("button", { name: "‹ ย้อนกลับ" }));
+      expect(openButtons()).toEqual([q(question)]);
+      expect(seen).toHaveLength(count); // ย้อนกลับใช้ตำแหน่งเดิม ไม่เลื่อนไปส่วนอื่น
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});

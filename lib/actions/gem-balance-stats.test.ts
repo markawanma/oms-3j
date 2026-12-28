@@ -44,10 +44,10 @@ describe("getGemBalanceStats", () => {
 });
 
 describe("ยอดกดปุ่ม", () => {
-  it("RPC ยอดกดล้ม → สถิติหลักยังอยู่ ยอดกดเป็นว่าง", async () => {
+  it("RPC ยอดกดล้ม → สถิติหลักยังอยู่ ยอดกดเป็น null (โหลดไม่สำเร็จ)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     m.rpc.mockResolvedValueOnce({ data: raw, error: null }).mockResolvedValueOnce({ data: null, error: { code: "PGRST202" } });
-    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { clicks: [] } });
+    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { clicks: null } });
   });
 });
 
@@ -61,8 +61,8 @@ describe("ยอดเปิดถามบ่อย", () => {
   it.each([
     ["RPC ยังไม่มี", () => Promise.resolve({ data: null, error: { code: "PGRST202" } })],
     ["throw", () => Promise.reject(new Error("network"))],
-  ])("%s → สถิติหลักยังอยู่ ยอดเป็นว่าง", async (_n, reply) => {
+  ])("%s → สถิติหลักยังอยู่ ยอดเป็น null", async (_n, reply) => {
     m.rpc.mockResolvedValueOnce({ data: raw, error: null }).mockResolvedValueOnce(clicks).mockImplementationOnce(reply);
-    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { respondents: 2, faq: [] } });
+    expect(await getGemBalanceStats(input)).toMatchObject({ ok: true, data: { respondents: 2, faq: null } });
   });
 });

@@ -2,7 +2,7 @@
 // "ถามบ่อย" ในแท็บภาพรวม: ชิปหมวด → คำถาม (เปิดทีละข้อ) · หมวด/ข้อที่เปิดเก็บที่ GemBalanceClient
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FAQ_BY_CAT, FAQ_CATS, faqAnswer, type FaqCat, type FaqContext, type FaqGo } from "@/lib/gem-balance/faq";
+import { FAQ_BY_CAT, FAQ_CATS, faqAnswer, type FaqCat, type FaqContext, type FaqGo, type FaqTarget } from "@/lib/gem-balance/faq";
 import { faqQuestion, type FaqId } from "@/lib/gem-balance/faq-ids";
 import { viewYear } from "@/lib/gem-balance/deep";
 import { lineOaMessageUrl } from "@/lib/shop/line";
@@ -16,7 +16,7 @@ type Props = Omit<FaqContext, "now"> & {
   onState: (s: FaqState) => void;
   /** เรียกเมื่อผู้ใช้กดเปิดคำตอบ (ใช้นับ) */
   onOpen: (id: FaqId) => void;
-  onGo: (go: Exclude<FaqGo, "ring">) => void;
+  onGo: (go: Exclude<FaqGo, "ring">, target?: FaqTarget) => void;
   /** ก่อนออกไปหน้าแหวน: พักผลดวงไว้ */
   onRing: () => void;
 };
@@ -92,7 +92,7 @@ function Answer({ id, question, ctx, onGo, onRing }: { id: FaqId; question: stri
           {a.button}
         </Link>
       ) : (
-        <button type="button" className={BTN_PLAIN} onClick={() => onGo(go)}>{a.button}</button>
+        <button type="button" className={BTN_PLAIN} onClick={() => onGo(go, a.target)}>{a.button}</button>
       )}
       {/* ข้อความตั้งต้นมีแค่ชื่อคำถาม ไม่มีวันเกิด ธาตุ เพศ หรือผลดวง */}
       <a className={`inline-flex min-h-11 items-center justify-self-start font-semibold text-[var(--gq-burgundy)] ${FOCUS}`} href={lineOaMessageUrl(`${question} (จาก GEM BALANCE)`)} target="_blank" rel="noopener noreferrer">

@@ -25,9 +25,10 @@ export interface GemBalanceStats {
   dmLevels: { dm: string; level: string; count: number }[];
   bySrc: CodeCount[];
   daily: CodeCount[];
-  clicks: { target: string; gem: string; status: string; count: number }[];
-  /** เปิดคำตอบ "ถามบ่อย" (code = รหัสคำถาม) */
-  faq: CodeCount[];
+  /** null = โหลดไม่สำเร็จ (ไม่ใช่ "ไม่มีข้อมูล") */
+  clicks: { target: string; gem: string; status: string; count: number }[] | null;
+  /** เปิดคำตอบ "ถามบ่อย" (code = รหัสคำถาม) · null = โหลดไม่สำเร็จ */
+  faq: CodeCount[] | null;
 }
 
 /** คืน null เมื่อ shape ไม่ตรงสัญญา */
@@ -57,15 +58,15 @@ function parse(raw: unknown): Omit<GemBalanceStats, "clicks" | "faq"> | null {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const FAILED = "โหลดสถิติแบบเต็มไม่สำเร็จ ลองใหม่อีกครั้ง";
 
-/** ยอดเปิดคำถามเป็นของเสริม: RPC ยังไม่มี (0206 ยังไม่ apply) หรือล้ม = ว่าง */
-async function faqCounts(from: string, to: string): Promise<CodeCount[]> {
+/** ยอดเปิดคำถามเป็นของเสริม: RPC ยังไม่มี (0206 ยังไม่ apply) หรือล้ม = null ไม่ทำให้สถิติหลักหายไปด้วย */
+async function faqCounts(from: string, to: string): Promise<CodeCount[] | null> {
   try {
     const { data, error } = await getServiceClient().schema("analytics").rpc("gem_balance_faq_stats", { p_shop_id: getDevShopId(), p_from: from, p_to: to });
     if (error) throw error;
-    return rows(data, ["code"]) ?? [];
+    return rows(data, ["code"]);
   } catch (err) {
     console.error("gem_balance_faq_stats failed", { code: readErrorCode(err) ?? "(none)" });
-    return [];
+    return null;
   }
 }
 
@@ -88,10 +89,10 @@ export async function getGemBalanceStats(input: { from: string; to: string; incl
     const parsed = parse(data);
     if (!parsed) console.error("getGemBalanceStats: RPC คืน shape ที่ไม่ตรงสัญญา");
     if (!parsed) return { ok: false, error: FAILED };
-    // ยอดกดปุ่มเป็นของเสริม: โหลดไม่ได้ = ว่าง ไม่ทำให้สถิติหลักหายไปด้วย
+    // ยอดกดปุ่มเป็นของเสริม: โหลดไม่ได้ = null ไม่ทำให้สถิติหลักหายไปด้วย
     const clicks = await getServiceClient().schema("analytics").rpc("gem_balance_click_stats", { p_shop_id: getDevShopId(), p_from: from, p_to: to });
     if (clicks.error) console.error("gem_balance_click_stats failed", { code: readErrorCode(clicks.error) ?? "(none)" });
-    return { ok: true, data: { ...parsed, clicks: (clicks.error ? null : rows(clicks.data, ["target", "gem", "status"])) ?? [], faq: await faqCounts(from, to) } };
+    return { ok: true, data: { ...parsed, clicks: clicks.error ? null : rows(clicks.data, ["target", "gem", "status"]), faq: await faqCounts(from, to) } };
   } catch (err) {
     console.error("getGemBalanceStats failed", { code: readErrorCode(err) ?? "(none)" });
     return { ok: false, error: FAILED };

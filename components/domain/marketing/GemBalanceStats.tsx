@@ -16,12 +16,14 @@ const STATUS_TH: Record<string, string> = { recommended: "แนะนำ", suit
 const gemName = (code: string) => GEMS.find((g) => g.id === code)?.th ?? code;
 const goalName = (code: string) => (GOAL_NAME as Record<string, string>)[code] ?? code;
 
-function Table({ title, note, head, body }: { title: string; note?: string; head: string[]; body: (string | number)[][] }) {
+function Table({ title, note, head, body }: { title: string; note?: string; head: string[]; body: (string | number)[][] | null }) {
   return (
     <section className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3.5">
       <h3 className="text-sm font-bold text-zinc-800">{title}</h3>
       {note && <p className="text-xs text-zinc-400">{note}</p>}
-      {body.length === 0 ? (
+      {body === null ? (
+        <p role="alert" className="text-sm text-red-700">โหลดไม่สำเร็จ ลองใหม่อีกครั้ง</p>
+      ) : body.length === 0 ? (
         <p className="text-sm text-zinc-400">ยังไม่มีข้อมูล</p>
       ) : (
         <div className="overflow-x-auto">
@@ -91,13 +93,13 @@ export function GemBalanceStats({ stats }: { stats: Stats }) {
         title="กดปุ่มบนหน้าผลดวง"
         note="จำนวนครั้งที่กด ไม่ใช่จำนวนคน · สถานะคือพลอยเม็ดนั้นเทียบกับดวงของคนที่กด"
         head={["ปุ่ม", "พลอย", "สถานะ", "ครั้ง"]}
-        body={(stats.clicks ?? []).map((r) => [TARGET[r.target] ?? r.target, gemName(r.gem), STATUS_TH[r.status] ?? r.status, r.count])}
+        body={stats.clicks && stats.clicks.map((r) => [TARGET[r.target] ?? r.target, gemName(r.gem), STATUS_TH[r.status] ?? r.status, r.count])}
       />
       <Table
         title="คำถามที่ลูกค้าเปิดใน “ถามบ่อย”"
         note="จำนวนครั้งที่เปิดคำตอบ ไม่ใช่จำนวนคน · ข้อเดิมในรอบเดียวกันนับครั้งเดียว"
         head={["คำถาม", "ครั้ง"]}
-        body={(stats.faq ?? []).map((r) => [FAQ_QUESTION[r.code as FaqId] ?? r.code, r.count])}
+        body={stats.faq && stats.faq.map((r) => [FAQ_QUESTION[r.code as FaqId] ?? r.code, r.count])}
       />
     </section>
   );

@@ -203,6 +203,9 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     draft.current = null;
     const ret = forms.current[at.current]?.ret ?? "result";
     forms.current[at.current] = { seed: p, other: false, ret }; // ย้อนมาหลังส่งแล้ว = แก้ข้อมูลชุดนี้
+    // ฟอร์มใน entry ก่อนหน้าต้องไม่เหลือข้อมูลชุดเก่า (อาจเป็นของคนก่อน)
+    for (const f of Object.values(forms.current)) f.seed = p;
+    if (otherPerson.current) clicked.current = new Set(); // คนใหม่ = นับใหม่
     if (keep) {
       storePerson(p, ENGINE_VERSION);
       setSaved(loadPerson());
@@ -285,6 +288,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setSub("all");
     setDrill({ from: null, year: null });
     setFaq(FAQ_START);
+    clicked.current = new Set();
     setCal(NO_CAL);
     scrolls.current = {};
     subAt.current = {};
@@ -349,6 +353,22 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     h.tabIndex = -1;
     h.focus({ preventScroll: true });
   });
+  // ปุ่มใน "ถามบ่อย": เลื่อนไปที่ส่วนที่คำตอบพูดถึง · ส่วนนั้นอาจโหลดทีหลัง จึงรอจนไม่มีตัวโหลดค้างในจอ
+  const goTo = useRef<string | null>(null);
+  useEffect(() => {
+    const hue = goTo.current, box = root.current;
+    goTo.current = null;
+    if (!hue || !box) return;
+    const find = () => {
+      const el = box.querySelector("[data-loading]") ? null : box.querySelector(`[data-hue="${hue}"]`);
+      el?.scrollIntoView?.({ block: "start" });
+      return !!el;
+    };
+    if (find()) return;
+    const watch = new MutationObserver(() => find() && watch.disconnect());
+    watch.observe(box, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [view, sub]);
   const tab: Tab = view === "gems" ? "gems" : view === "cal" ? "cal" : "fortune";
   const openTab = (t: Tab) => {
     if (t === tab) return window.scrollTo(0, 0);
@@ -401,9 +421,13 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
               <>
                 {askChong && <ChongCard engine={engine} r={reading} onDeep={() => jumpSub("year")} />}
                 <ResultScreen engine={engine} person={cur} r={reading} onSub={jumpSub} onGems={() => go("gems")} faq={
-                  <Faq engine={engine} person={cur} r={reading} state={faq} onState={setFaq} onOpen={trackFaq} onRing={keepForRing} onGo={(to) => {
+                  <Faq engine={engine} person={cur} r={reading} state={faq} onState={setFaq} onOpen={trackFaq} onRing={keepForRing} onGo={(to, hue) => {
+                    goTo.current = hue ?? null;
                     if (to === "calendar") openCal(cur);
-                    else if (to === "gems") go("gems");
+                    else if (to === "gems") {
+                      delete scrolls.current.gems; // เริ่มจากบน ไม่ใช่ตำแหน่งที่ค้างไว้
+                      go("gems");
+                    }
                     else if (to === "edit") openForm(cur);
                     else jumpSub(to);
                   }} />

@@ -2,7 +2,7 @@
 // ดูดวงเชิงลึก · เปิดฟรีทุกหมวด (เจ้าของสั่ง 25 ธ.ค. 69 ให้ซินแสและหลายคนลอง)
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH } from "@/lib/gem-balance/copy";
-import { bestDays, elementExtremes, favourElements, LUCK_SHOWN, moneyPace, monthName, months, SHORT_MONTH, spouseElement, viewYear, yearGem, yearReading } from "@/lib/gem-balance/deep";
+import { bestDays, elementExtremes, favourElements, LUCK_SHOWN, moneyPace, monthName, months, SHORT_MONTH, spouseElement, yearGem, yearReading } from "@/lib/gem-balance/deep";
 import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { GEMS } from "@/lib/gem-balance/rank";
@@ -37,7 +37,7 @@ const HUE = {
 function Section({ hue, han, title, children }: { hue: keyof typeof HUE; han: string; title: string; children: ReactNode }) {
   const [ink, tint] = HUE[hue];
   return (
-    <section data-hue={hue} className="min-w-0 scroll-mt-16 overflow-hidden rounded-[18px] border-2 bg-white" style={{ borderColor: ink }}>
+    <section data-hue={hue} className="min-w-0 scroll-mt-28 overflow-hidden rounded-[18px] border-2 bg-white" style={{ borderColor: ink }}>
       <div className="flex items-center gap-3 px-4 py-3" style={{ background: tint }}>
         <span lang="zh" aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full font-quiz-serif text-xl font-semibold text-white" style={{ background: ink }}>{han}</span>
         <h2 className={H2} style={{ color: ink }}>{title}</h2>
@@ -58,9 +58,8 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
   const idle = props.part === "gemYear" || props.part === "colour";
   const list = useMemo(() => (idle ? [] : months(engine, r, now, sex)), [idle, engine, r, now, sex]);
   const best = useMemo(() => (idle ? [] : bestDays(engine, r, now, sex)), [idle, engine, r, now, sex]);
-  const year = viewYear(now);
-  const y = yearReading(engine, r, year);
-  const { born, zodiac } = y;
+  const y = yearReading(engine, r, now);
+  const { year, born, zodiac } = y;
   const yearGz = y.gz;
   const gemId = yearGem(engine, r, yearGz), yGem = GEMS.find((g) => g.id === gemId)!;
   const yearCard: YearCardData = {

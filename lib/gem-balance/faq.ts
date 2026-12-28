@@ -23,6 +23,8 @@ export const FAQ_BY_CAT: Record<FaqCat, readonly FaqId[]> = {
 
 /** ปุ่มในคำตอบพาไปไหน */
 export type FaqGo = "calendar" | "year" | "me" | "luck" | "gems" | "edit" | "ring";
+/** ส่วน (data-hue) ที่ปุ่มในคำตอบต้องเลื่อนไปถึง */
+export type FaqTarget = "days" | "month" | "money" | "work" | "love" | "liked" | "colour";
 export interface FaqLine {
   head?: string;
   text: string;
@@ -30,6 +32,7 @@ export interface FaqLine {
 export interface FaqAnswer {
   lines: FaqLine[];
   go: FaqGo;
+  target?: FaqTarget;
   button: string;
   /** ความมั่นใจของดวงต่ำ และคำตอบนี้มาจากดวง */
   warn: boolean;
@@ -47,14 +50,20 @@ const gemTh = (id: GemId) => GEMS.find((g) => g.id === id)!.th;
 /** ข้อที่คำตอบไม่ได้คำนวณจากดวง */
 const NOT_FROM_CHART: readonly FaqId[] = ["gem_liked", "gem_finger", "gem_order"];
 
-/** เดือนคะแนนสูงสุด 3 และต่ำสุด 2 ของเรื่องนั้น (เลือกตามคะแนน แสดงตามลำดับเวลา) */
-function outlook(list: Period[], topic: "work" | "love"): FaqLine[] {
-  const sorted = [...list].sort((a, b) => b.topics[topic] - a.topics[topic]);
-  const show = (pick: Period[]) =>
-    list.filter((p) => pick.includes(p)).map((p) => `${monthName(p)} (${p.topics[topic]}%)`).join(" · ");
+/** เดือนคะแนนสูงสุด 3 และต่ำสุด 2 ของเรื่องนั้น (เสมอที่ขอบ = แสดงครบ · เดือนหนึ่งอยู่ได้กลุ่มเดียว · แสดงตามลำดับเวลา) */
+export function outlook(list: Period[], topic: "work" | "love"): FaqLine[] {
+  const sorted = list.map((p) => p.topics[topic]).sort((a, b) => b - a);
+  const top = sorted[2], low = sorted[sorted.length - 2];
+  // ขอบสองกลุ่มเป็นคะแนนเดียวกัน = เดือนคะแนนนั้นไม่ใช่ทั้งสูงสุดและต่ำสุด
+  const flat = top === low ? top : null;
+  const show = (keep: (score: number) => boolean) =>
+    list.filter((p) => keep(p.topics[topic])).map((p) => `${monthName(p)} (${p.topics[topic]}%)`).join(" · ");
+  const high = show((x) => (flat === null ? x >= top : x > flat));
+  const least = show((x) => (flat === null ? x <= low : x < flat));
   return [
-    { head: "คะแนนสูงสุด", text: show(sorted.slice(0, 3)) },
-    { head: "คะแนนต่ำสุด", text: show(sorted.slice(-2)) },
+    ...(high ? [{ head: "คะแนนสูงสุด", text: high }] : []),
+    ...(least ? [{ head: "คะแนนต่ำสุด", text: least }] : []),
+    ...(flat === null ? [] : [{ text: high || least ? `เดือนอื่นทรงตัวเท่ากันที่ ${flat}% ครับ` : `คะแนนทรงตัวเท่ากันทั้ง 12 เดือนที่ ${flat}% ครับ` }]),
   ];
 }
 
@@ -65,7 +74,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
   const year = viewYear(now);
   const next12 = () => months(engine, r, now, sex);
   const balanced: FaqLine[] = r.useful.length ? [] : [{ text: BALANCED_NOTE }];
-  const toYear = { go: "year" as const, button: "ดูรายเดือนในแท็บปี" };
+  const toYear = { go: "year" as const, target: "month" as const, button: "ดูรายเดือนในแท็บปี" };
   const noSex = (ask: string): Body => ({ lines: [{ text: LOVE_TIP[r.strength.level] }, { text: ask }], go: "edit", button: "แก้ข้อมูลเกิด" });
 
   switch (id) {
@@ -76,6 +85,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
           text: b.days.map((d) => `${d.t.getDate()} ${SHORT_MONTH[d.t.getMonth()]} (${d.score}%)`).join(" · "),
         })),
         go: "calendar",
+        target: "days",
         button: "เปิดปฏิทินของคุณ",
       };
     case "day_today": {
@@ -106,7 +116,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
       };
     }
     case "day_chong": {
-      const y = yearReading(engine, r, year);
+      const y = yearReading(engine, r, now);
       return {
         lines: [
           { head: "ตามปีเกิด", text: `${y.verdict} · ${y.zodiacLine}` },
@@ -125,7 +135,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
         .map((probe) => moneyPace(probe))
         .map((pace) => ({ head: pace, text: list.filter((p) => moneyPace(p.topics.money) === pace).map(monthName).join(" · ") }))
         .filter((l) => l.text);
-      return { lines: [...lines, { text: "ตามความเชื่อ ไม่ใช่คำแนะนำการลงทุน" }], ...toYear };
+      return { lines: [...lines, { text: "ตามความเชื่อ ไม่ใช่คำแนะนำการลงทุน" }], ...toYear, target: "money" };
     }
     case "work_career":
       return {
@@ -135,6 +145,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
           ...balanced,
         ],
         go: "me",
+        target: "work",
         button: "ดูงานที่เข้ากับคุณ",
       };
     case "love_partner": {
@@ -143,6 +154,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
       return {
         lines: [{ head: "คู่ที่ดวงมักดึงดูด", text: PARTNER[spouse] }, { text: LOVE_TIP[r.strength.level] }],
         go: "me",
+        target: "love",
         button: "ดูความรักและคู่",
       };
     }
@@ -189,12 +201,14 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
       return {
         lines: [{ text: "ใส่ได้ครับ เลือกสีที่ชอบ แล้วเราบอกให้ว่าใส่เดี่ยวได้เลย หรือควรจับคู่กับพลอยเม็ดไหน" }],
         go: "gems",
+        target: "liked",
         button: "ลองเลือกสีที่ชอบ",
       };
     case "gem_colour":
       return {
         lines: [...favourElements(r).map((e) => ({ head: `ธาตุ${TH[e]}`, text: `สี${COLOURS[e]} · เวลา ${HOURS[e]} น.` })), ...balanced],
         go: "gems",
+        target: "colour",
         button: "ดูสีและเวลามงคล",
       };
     case "gem_finger":

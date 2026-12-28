@@ -1,13 +1,13 @@
 -- 0206_gem_balance_faq.sql — นับการเปิดคำตอบ "ถามบ่อย" ของ GEM BALANCE แบบไม่ระบุตัวตน
 -- เก็บแค่รหัสคำถาม + ช่องทาง ไม่มีข้อมูลเกิด ผลดวง หรือตัวระบุตัวตน
 -- แยกตารางจาก gem_balance_click: ไม่ต้องใส่พลอยปลอม และเพดานไม่กินโควตาปุ่ม LINE/แหวน
+-- ตัวนับรายวัน (วันไทย) หนึ่งแถวต่อ ร้าน/วัน/คำถาม/ช่องทาง: ยิงรัวแค่ไหนตารางก็โตไม่เกิน 64 แถว/วัน/ร้าน
 -- 🔴 รายการรหัสต้องตรงกับ FAQ_IDS ใน lib/gem-balance/faq-ids.ts (vitest เทียบ) · เพิ่มคำถาม = migration ใหม่
 -- รันซ้ำได้
 
 create table if not exists analytics.gem_balance_faq (
-  id          uuid primary key default gen_random_uuid(),
   shop_id     uuid not null references public.shop (id) on delete cascade,
-  created_at  timestamptz not null default now(),
+  day         date not null,
   question    text not null check (question in (
     'day_best', 'day_today', 'day_months', 'day_chong',
     'work_outlook', 'money_outlook', 'work_career',
@@ -15,11 +15,10 @@ create table if not exists analytics.gem_balance_faq (
     'self_strength', 'self_decade',
     'gem_wear', 'gem_liked', 'gem_colour', 'gem_finger', 'gem_order'
   )),
-  src         text not null check (src in ('card', 'share', 'live', 'direct'))
+  src         text not null check (src in ('card', 'share', 'live', 'direct')),
+  cnt         int  not null check (cnt > 0),
+  primary key (shop_id, day, question, src)
 );
-
-create index if not exists idx_gem_balance_faq_shop_created
-  on analytics.gem_balance_faq (shop_id, created_at desc);
 
 alter table analytics.gem_balance_faq enable row level security;
 
@@ -42,8 +41,7 @@ create or replace function analytics.gem_balance_faq_open(
   set search_path to 'public', 'analytics', 'extensions', 'pg_temp'
 as $$
 declare
-  -- ต่อ 10 นาที · คนหนึ่งเปิดได้ถึง 16 ข้อ ช่วงไลฟ์ 100+ คนพร้อมกันต้องไม่ชนเพดาน (ไม่ lock: เกินได้ไม่กี่แถว)
-  c_cap constant int := 2000;
+  c_cap constant int := 5000; -- ต่อ วัน/คำถาม/ช่องทาง
 begin
   if p_shop_id is null or p_question is null or p_src is null then
     raise exception 'gem_balance_faq_open: ทุกพารามิเตอร์เป็นค่าจำเป็น' using errcode = '22023';
@@ -58,12 +56,12 @@ begin
      or p_src not in ('card', 'share', 'live', 'direct') then
     raise exception 'gem_balance_faq_open: ค่าไม่อยู่ในรายการที่อนุญาต' using errcode = '22023';
   end if;
-  if (select count(*) from analytics.gem_balance_faq
-       where shop_id = p_shop_id and created_at > now() - interval '10 minutes') >= c_cap then
-    raise exception 'gem_balance_faq_open: เกินจำนวนที่รับได้ใน 10 นาที' using errcode = 'P0001';
+  insert into analytics.gem_balance_faq as f (shop_id, day, question, src, cnt)
+  values (p_shop_id, (now() at time zone 'Asia/Bangkok')::date, p_question, p_src, 1)
+  on conflict (shop_id, day, question, src) do update set cnt = f.cnt + 1 where f.cnt < c_cap;
+  if not found then
+    raise exception 'gem_balance_faq_open: เกินเพดานของวันนี้' using errcode = 'P0001';
   end if;
-  insert into analytics.gem_balance_faq (shop_id, question, src)
-  values (p_shop_id, p_question, p_src);
 end;
 $$;
 
@@ -97,11 +95,10 @@ begin
                             order by t.cnt desc, t.question), '[]'::jsonb)
     into v_result
   from (
-    select question, count(*) as cnt
+    select question, sum(cnt) as cnt
     from analytics.gem_balance_faq
     where shop_id = p_shop_id
-      and created_at >= p_from::timestamp at time zone 'Asia/Bangkok'
-      and created_at < (p_to + 1)::timestamp at time zone 'Asia/Bangkok'
+      and day between p_from and p_to
     group by question
   ) t;
 
