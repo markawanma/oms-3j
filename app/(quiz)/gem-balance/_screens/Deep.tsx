@@ -191,7 +191,6 @@ export default function DeepScreen(props: { engine: Engine; person: Person; r: R
         </ul>
       </Section>
 
-          <p className={WARN}>สองหมวดด้านล่างเป็นรุ่นทดลอง อยู่ระหว่างให้ซินแสตรวจ</p>
           <Section hue="body" han="身" title="ร่างกายตามธาตุ">
             {low.length + high.length === 0 && <p>ธาตุในดวงกระจายค่อนข้างดี ดูแลการกิน การนอน และออกกำลังกายตามปกติ</p>}
             {[...low.map((e) => ["low", e] as const), ...high.map((e) => ["high", e] as const)].map(([k, e]) => (
