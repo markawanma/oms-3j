@@ -508,3 +508,47 @@ describe("ฟอร์มกรอกค้าง", () => {
     expect((screen.getByLabelText("วันที่") as HTMLSelectElement).value).toBe("");
   });
 });
+
+describe("ปุ่มย้อนกลับกับแท็บย่อย", () => {
+  const selected = () => screen.getByRole("tab", { selected: true }).textContent;
+  const sub = (u: U, name: RegExp) => u.click(screen.getByRole("tab", { name }));
+
+  it("ย้อนทีละแท็บ ทั้งปุ่มบนจอและปุ่มเบราว์เซอร์ แล้วเดินหน้ากลับได้", async () => {
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await toResult(u);
+    await u.click(screen.getByRole("button", { name: /อ่านตัวตนของคุณต่อ/ }));
+    await sub(u, /^วัยจร$/);
+    await u.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+    await waitFor(() => expect(selected()).toBe("ตัวตน"));
+    await travel("back");
+    expect(selected()).toBe("ภาพรวม");
+    expect(screen.getByText("สี่เสาของคุณ")).toBeTruthy();
+    await travel("forward");
+    expect(selected()).toBe("ตัวตน");
+  });
+
+  it("กลับจากแท็บล่างแล้วย้อนต่อ ยังไล่แท็บย่อยถูก", async () => {
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await toResult(u);
+    await sub(u, /^ตัวตน$/);
+    await tab(u, "ดูพลอย");
+    await travel("back");
+    expect(selected()).toBe("ตัวตน");
+    await travel("back");
+    expect(selected()).toBe("ภาพรวม");
+  });
+
+  it('"หน้าแรก" แล้ว forward ไม่เห็นผลเดิมจากแท็บย่อย', async () => {
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await toResult(u);
+    await sub(u, /^ตัวตน$/);
+    await goHome(u);
+    await waitFor(() => expect(window.history.state.gb).toBe(0));
+    for (let i = 0; i < 3; i++) await travel("forward");
+    await waitFor(() => expect(window.history.state.gb).toBeLessThanOrEqual(1));
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+});

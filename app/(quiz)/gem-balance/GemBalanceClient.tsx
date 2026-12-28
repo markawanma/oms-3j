@@ -38,6 +38,7 @@ const today = (): CalDate => {
 type Kept = {
   cur: Person; sel: GemId | null; engine: Engine | null; stack: View[]; at: number;
   drill: Drill; cal: CalDate; view: View; sub: Sub; scrolls: Partial<Record<View, number>>; y: number;
+  subAt: Record<number, Sub>; yAt: Record<number, number>;
 };
 let kept: Kept | null = null;
 
@@ -65,6 +66,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const [sub, setSub] = useState<Sub>(from?.sub ?? "all");
   const scrolls = useRef<Partial<Record<View, number>>>(from?.scrolls ?? {});
   const toYearGem = useRef(false);
+  // แท็บย่อยที่เปิดอยู่ และตำแหน่งเลื่อน ของแต่ละ entry ในประวัติ (ปุ่มย้อนกลับย้อนทีละแท็บ)
+  const subAt = useRef<Record<number, Sub>>(from?.subAt ?? {});
+  const yAt = useRef<Record<number, number>>(from?.yAt ?? {});
+  const backY = useRef<number | null>(null);
   const focusHead = useRef(false); // เปิดแท็บย่อยจากปุ่มในเนื้อหา (ปุ่มนั้นหายไป) = ย้าย focus ไปหัวเรื่อง
   // จอที่ผ่านมา = หนึ่งจอต่อหนึ่ง entry ในประวัติเบราว์เซอร์ ปุ่มย้อนกลับของมือถือจึงย้อนทีละจอ
   const stack = useRef<View[]>(from?.stack ?? ["start"]);
@@ -209,6 +214,14 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     // จอผลดวงต้องมีข้อมูลเกิด ถ้าถูกล้างไปแล้วให้กลับหน้าแรก (ดูพลอย/ปฏิทินมีจอสำหรับคนที่ยังไม่กรอก)
     if (!cur && v === "result") return moveTo(0);
     if (v === "cal" && !cal.y) setCal(today());
+    if (v === "result") {
+      const s = subAt.current[at.current] ?? "all";
+      if (view === "result" && s !== sub) {
+        backY.current = yAt.current[at.current] ?? 0;
+        focusHead.current = true;
+      }
+      setSub(s);
+    }
     if (v === "form") {
       const f = forms.current[at.current] ?? { seed: cur, other: false, ret: "result" as View };
       otherPerson.current = f.other;
@@ -261,6 +274,8 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     setDrill({ from: null, year: null });
     setCal(NO_CAL);
     scrolls.current = {};
+    subAt.current = {};
+    yAt.current = {};
   };
   // ปุ่ม "หน้าแรก" = จบรอบของคนนี้ กดเดินหน้าของเบราว์เซอร์ต้องไม่เห็นฟอร์มหรือผลเดิม (ปุ่มย้อนกลับยังเดินหน้ากลับได้)
   const leave = () => {
@@ -290,10 +305,25 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     delete scrolls.current.cal;
     go("cal");
   };
+  // เปิดแท็บย่อย = หนึ่ง entry ในประวัติ เหมือนเปลี่ยนจอ
   const openSub = (s: Sub) => {
-    setSub(s);
+    if (s !== sub) {
+      yAt.current[at.current] = window.scrollY;
+      stack.current = [...stack.current.slice(0, at.current + 1), "result"];
+      at.current += 1;
+      window.history.pushState({ ...window.history.state, gb: at.current }, "");
+      setSub(s);
+    }
     window.scrollTo(0, 0);
   };
+  useEffect(() => {
+    if (view === "result") subAt.current[at.current] = sub;
+  }, [view, sub]);
+  useEffect(() => {
+    if (backY.current === null) return;
+    window.scrollTo(0, backY.current);
+    backY.current = null;
+  }, [sub]);
   const jumpSub = (s: Sub) => {
     focusHead.current = true;
     openSub(s);
@@ -318,7 +348,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   };
 
   const keepForRing = () => {
-    if (cur) kept = { cur, sel, engine, stack: stack.current, at: at.current, drill, cal, view, sub, scrolls: scrolls.current, y: window.scrollY };
+    if (cur) kept = { cur, sel, engine, stack: stack.current, at: at.current, drill, cal, view, sub, scrolls: scrolls.current, y: window.scrollY, subAt: subAt.current, yAt: yAt.current };
   };
 
   const waiting = <EngineState failed={failed} onRetry={() => setFailed(false)} />;
