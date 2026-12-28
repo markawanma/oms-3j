@@ -460,6 +460,30 @@ describe("ประวัติเบราว์เซอร์: เคสจ�
     expect(sex("ผู้ชาย")).toBe(false);
   });
 
+  it('"ล้างที่กรอก" ล้างทุกช่อง และออกจากฟอร์มแล้วกลับมาก็ยังว่าง', async () => {
+    window.history.replaceState(null, "");
+    const user = userEvent.setup();
+    render(<GemBalanceClient />);
+    const value = (label: string) => (screen.getByLabelText(label) as HTMLSelectElement).value;
+    await user.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
+    expect(screen.queryByRole("button", { name: "ล้างที่กรอก" })).toBeNull();
+    await user.click(screen.getByRole("radio", { name: "ผู้หญิง" }));
+    await user.selectOptions(screen.getByLabelText("วันที่"), "3");
+    await user.click(screen.getByLabelText("ไม่ทราบเวลาเกิด"));
+    await user.click(screen.getByLabelText(/ฉันยินยอม/));
+    await user.click(screen.getByRole("button", { name: "ล้างที่กรอก" }));
+    const blank = () => {
+      expect(value("วันที่")).toBe("");
+      expect((screen.getByRole("radio", { name: "ผู้หญิง" }) as HTMLInputElement).checked).toBe(false);
+      expect((screen.getByLabelText("ไม่ทราบเวลาเกิด") as HTMLInputElement).checked).toBe(false);
+      expect((screen.getByLabelText(/ฉันยินยอม/) as HTMLInputElement).checked).toBe(false);
+    };
+    blank();
+    await user.click(screen.getByRole("button", { name: "หน้าแรก" }));
+    await user.click(await screen.findByRole("button", { name: "เริ่มแบบเต็ม" }));
+    blank();
+  });
+
   it("Ctrl-คลิกแหวนไม่พักผลไว้ · ลบข้อมูลแล้วไม่กลับมา", async () => {
     window.history.replaceState(null, "");
     const user = userEvent.setup();

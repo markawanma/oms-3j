@@ -57,6 +57,18 @@ export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | 
     </select>
   );
 
+  // เครื่องที่ใช้ต่อกันหลายคน: ล้างเฉพาะช่องในฟอร์มนี้ ไม่แตะข้อมูลที่ติ๊ก "จำข้อมูล" ไว้ (ปุ่มลบข้อมูลทำหน้าที่นั้น)
+  const filled = unknown || sex !== undefined || goal !== "balance" || Object.values(f).some((v) => v !== "");
+  const clear = () => {
+    setF({ d: "", m: "", y: "", hh: "", mm: "", pv: "" });
+    setUnknown(false);
+    setGoal("balance");
+    setSex(undefined);
+    setOk(false);
+    setKeep(false);
+    setError("");
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const input: Input = { y: num(f.y), m: num(f.m), d: num(f.d), hh: unknown ? null : num(f.hh), mm: unknown ? null : num(f.mm), pv: f.pv, sex };
@@ -70,7 +82,14 @@ export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | 
 
   return (
     <form ref={form} noValidate onSubmit={submit} className="grid gap-6 p-4 pb-10">
-      <h1 tabIndex={-1} className={H1}>ข้อมูลเกิดของคุณ</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 tabIndex={-1} className={H1}>ข้อมูลเกิดของคุณ</h1>
+        {filled && (
+          <button type="button" className={`min-h-11 flex-none px-2 text-sm font-semibold text-[var(--gq-burgundy)] underline ${FOCUS}`} onClick={clear}>
+            ล้างที่กรอก
+          </button>
+        )}
+      </div>
       <div data-field="sex" className="grid gap-2">
         <SexPick value={sex} onPick={(x) => { setSex(x); setError(""); }} />
         {alert("sex")}
