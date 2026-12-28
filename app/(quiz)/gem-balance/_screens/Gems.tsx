@@ -102,7 +102,7 @@ export function GemsScreen(props: {
         <p className={SMALL}>การจับคู่พลอยกับธาตุเป็นสัญลักษณ์ของ GEM BALANCE ไม่ใช่มาตรฐานปาจื้อ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
       </section>
 
-      {props.yearGem}
+      <div data-year-gem className="scroll-mt-20">{props.yearGem}</div>
       <LikedGem r={r} />
       {props.colour}
 

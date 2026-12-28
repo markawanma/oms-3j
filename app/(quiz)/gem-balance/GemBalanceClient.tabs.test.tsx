@@ -449,3 +449,36 @@ describe('"หน้าแรก" แล้วกด forward ของเบร�
     expect(document.body.textContent).not.toContain(born);
   });
 });
+
+describe("ตำแหน่งเลื่อนหน้า", () => {
+  it("ลบจากแท็บปฏิทินแล้วเปิดใหม่ เริ่มจากบนสุด", async () => {
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await toResult(u);
+    await tab(u, "ดูปฏิทิน");
+    await screen.findByRole("button", { name: "ลบข้อมูลของฉัน" });
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 900 });
+    const to = vi.spyOn(window, "scrollTo");
+    await u.click(screen.getByRole("button", { name: "ลบข้อมูลของฉัน" }));
+    await u.click(screen.getByRole("button", { name: "ยืนยันลบ" }));
+    await waitFor(() => expect(window.history.state.gb).toBe(0));
+    to.mockClear();
+    await tab(u, "ดูปฏิทิน");
+    expect(to.mock.calls.at(-1)).toEqual([0, 0]);
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+  });
+
+  it("ปุ่มพลอยประจำปีในแท็บปี เลื่อนไปที่ส่วนพลอยประจำปี", async () => {
+    const seen: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this);
+    };
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await toResult(u);
+    await u.click(screen.getByRole("tab", { name: /^ปี / }));
+    await u.click(await screen.findByRole("button", { name: /พลอยเสริมประจำปีของคุณ/ }));
+    expect(seen.some((e) => e.hasAttribute("data-year-gem"))).toBe(true);
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+});

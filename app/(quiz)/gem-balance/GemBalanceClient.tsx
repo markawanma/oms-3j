@@ -64,6 +64,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
   const [drill, setDrill] = useState<Drill>(from?.drill ?? { from: null, year: null });
   const [sub, setSub] = useState<Sub>(from?.sub ?? "all");
   const scrolls = useRef<Partial<Record<View, number>>>(from?.scrolls ?? {});
+  const toYearGem = useRef(false);
   // จอที่ผ่านมา = หนึ่งจอต่อหนึ่ง entry ในประวัติเบราว์เซอร์ ปุ่มย้อนกลับของมือถือจึงย้อนทีละจอ
   const stack = useRef<View[]>(from?.stack ?? ["start"]);
   const at = useRef(from?.at ?? 0);
@@ -118,11 +119,17 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
     if (!moved.current) return;
     root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     window.scrollTo(0, KEEPS_SCROLL.includes(view) ? (scrolls.current[view] ?? 0) : 0);
+    // มาจากปุ่มพลอยประจำปีในแท็บปี = เลื่อนไปที่ส่วนนั้นเลย
+    if (view === "gems" && toYearGem.current) root.current?.querySelector("[data-year-gem]")?.scrollIntoView?.({ block: "start" });
+    toYearGem.current = false;
   }, [view]);
   const show = (v: View) => {
     moved.current = true;
     if (v !== view) scrolls.current[view] = window.scrollY;
-    if (v === "start") setDrill({ from: null, year: null });
+    if (v === "start") {
+      setDrill({ from: null, year: null });
+      scrolls.current = {}; // กลับหน้าแรก = แท็บอื่นเริ่มจากบนใหม่
+    }
     setView(v);
   };
   const go = (v: View) => {
@@ -339,7 +346,10 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
                 <ResultScreen engine={engine} person={cur} r={reading} onSub={openSub} onGems={() => go("gems")} />
               </>
             ) : (
-              <DeepScreen part={sub} engine={engine} person={cur} r={reading} drill={drill} onDrill={setDrill} onMonth={openMonth} onGems={() => go("gems")} />
+              <DeepScreen part={sub} engine={engine} person={cur} r={reading} drill={drill} onDrill={setDrill} onMonth={openMonth} onGems={() => {
+                toYearGem.current = true;
+                go("gems");
+              }} />
             )}
             <ResultActions onOther={() => openForm(null, true)} onEdit={() => openForm(cur)} wipe={<WipeButton onWipe={wipe} />} />
           </>
