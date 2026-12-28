@@ -23,7 +23,7 @@ const BRANCH_ELEMENT: Element[] = ["water", "earth", "wood", "wood", "earth", "f
 
 const VIEWS = [["persona", "นิสัยและความถนัด"], ["element", "ธาตุ"]] as const;
 
-function Profile({ r, goal, others }: { r: Reading; goal: Goal; others: Record<Element, number> }) {
+function Profile({ r, goal, others, split }: { r: Reading; goal: Goal; others: Record<Element, number>; split: [number, number][] }) {
   const k = STEM_CHARS.indexOf(r.dayMaster.stem), me = r.dayMaster.element;
   const [view, setView] = useState<(typeof VIEWS)[number][0]>("persona");
   const roleOrder = EL.map((_, i) => EL[(EL.indexOf(me) + i) % 5]);
@@ -53,16 +53,23 @@ function Profile({ r, goal, others }: { r: Reading; goal: Goal; others: Record<E
       />
       {view === "persona" && (
         <>
-          {ranked.slice(0, 2).map((x) => (
-            <div key={x.e}>
-              <h3 className={H3}>{SIDES[x.i].persona} ({others[x.e]}%)</h3>
-              <p>{SIDES[x.i].about}</p>
-              <p className="mt-1.5 font-semibold">เรื่องที่ถนัด</p>
-              <ul className="list-disc pl-5">{SIDES[x.i].skills.map((t) => <li key={t}>{t}</li>)}</ul>
-            </div>
-          ))}
+          <h3 className={H3}>พรสวรรค์เด่น {Math.min(3, ranked.filter((x) => others[x.e] > 0).length)} อันดับ</h3>
+          <ol className="grid gap-3">
+            {ranked.filter((x) => others[x.e] > 0).slice(0, 3).map((x, n) => {
+              // สองแบบในด้านเดียวกันใกล้กัน (ไม่เกิน 60:40) = บอกทั้งคู่
+              const [same, opposite] = split[x.i];
+              const types = Math.abs(same - opposite) <= 0.2 * (same + opposite) ? SIDES[x.i].types : [SIDES[x.i].types[same > opposite ? 0 : 1]];
+              return (
+                <li key={x.e}>
+                  <p className="font-semibold">{n + 1}. {types.map((t) => t.name).join(" และ ")}</p>
+                  <p className={SMALL}>ด้าน{SIDES[x.i].persona} ({others[x.e]}%)</p>
+                  {types.map((t) => <p key={t.name}>{t.text}</p>)}
+                </li>
+              );
+            })}
+          </ol>
           <p className={SOFT}>ด้านที่ฝึกเพิ่มได้: {SIDES[ranked[4].i].persona} ({others[ranked[4].e]}%)</p>
-          <p className={SMALL}>คิดจากธาตุรอบตัวคุณในดวง ตามความเชื่อปาจื้อ ใช้เป็นแนวรู้จักตัวเอง</p>
+          <p className={SMALL}>คิดจากธาตุรอบตัวคุณในดวง ตามความเชื่อปาจื้อ ใช้เป็นแนวรู้จักตัวเอง{r.pillars.hour ? "" : " · ยังไม่ทราบเวลาเกิด ผลอาจเปลี่ยนได้"}</p>
         </>
       )}
       <div hidden={view !== "element"} className={view === "element" ? "grid gap-3" : undefined}>
@@ -193,7 +200,7 @@ export function ResultScreen(props: {
 
       {props.faq}
 
-      <Profile r={r} goal={goal} others={engine.otherShares(r.pillars)} />
+      <Profile r={r} goal={goal} others={engine.otherShares(r.pillars)} split={engine.polaritySplit(r.pillars)} />
 
       <section className={CARD}>
         <h2 className={H2}>วงจรห้าธาตุ</h2>

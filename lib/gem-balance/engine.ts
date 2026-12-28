@@ -124,6 +124,22 @@ function climate(p: Pillars): Climate { // simplified seasonal adjustment
 /** สัดส่วนธาตุรอบตัวเจ้าของดวง */
 export const otherShares = (p: Pillars) => shares(p, true);
 
+/**
+ * น้ำหนักรอบตัวแยกตามด้าน (ลำดับ 0-4 = ความสัมพันธ์กับธาตุประจำตัว) และหยินหยาง
+ * [หยินหยางเดียวกับก้านฟ้าวันเกิด, ตรงข้าม] · น้ำหนักชุดเดียวกับ otherShares (ยังไม่ปัดเป็นเปอร์เซ็นต์)
+ */
+export function polaritySplit(p: Pillars): [number, number][] {
+  const me = STEMS.indexOf(p.day[0]);
+  const out: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+  const add = (s: string, w: number) => { out[(STEM[s] - STEM[p.day[0]] + 5) % 5][STEMS.indexOf(s) % 2 === me % 2 ? 0 : 1] += w; };
+  PILLARS.filter((k) => p[k]).forEach((k) => {
+    if (k !== "day") add(p[k]![0], W[k][0]);
+    const h = HIDDEN[p[k]![1]].split("");
+    h.forEach((s, i) => add(s, W[k][1] * SPLIT[h.length][i]));
+  });
+  return out;
+}
+
 export function analyse(p: Pillars, goal: Goal, sex?: Sex) {
   const dm = STEM[p.day[0]], s = strength(p), cl = climate(p);
   const { useful, goalElement, gems, top } = rankBalanceGems(dm, s.level, cl, goal, sex);
