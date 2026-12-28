@@ -88,7 +88,7 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={GEM_URI[gemId]} alt="" className="w-24" />
           <p className="text-xl font-semibold">{yGem.th} ({yGem.name})</p>
-          <p className={SMALL}>พลอยที่เข้ากับดวงคุณในปีนี้ ใส่เสริมกำลังใจตามความเชื่อ</p>
+          <p className={SMALL}>พลอยที่เข้ากับดวงคุณในปี {year + 543} ใส่เสริมกำลังใจตามความเชื่อ</p>
         </div>
         <SaveImage
           dataKey={JSON.stringify(yearCard)}
