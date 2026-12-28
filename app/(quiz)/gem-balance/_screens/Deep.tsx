@@ -3,9 +3,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ANIMALS, BRANCH_CHARS, DAY_LABEL, MONTHS, STEM_CHARS, TH } from "@/lib/gem-balance/copy";
 import { bestDays, elementExtremes, favourElements, LUCK_SHOWN, moneyPace, monthName, months, SHORT_MONTH, spouseElement, yearGem, yearReading } from "@/lib/gem-balance/deep";
-import { BODY, CAREERS, COLOURS, HOURS, LOVE_TIP, PARTNER, PERSONA, SELF_NOTE, WORK_STYLE } from "@/lib/gem-balance/deep-copy";
+import { BODY, CAREERS, COLOURS, ELEMENT_NATURE, ELEMENT_ROLE, FAVOUR_WHY, HOURS, LOVE_TIP, LOVE_WHY, PARTNER, PERSONA, SELF_NOTE, SPOUSE_WHY, WORK_STYLE } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
-import { GEMS } from "@/lib/gem-balance/rank";
+import { EL, GEMS } from "@/lib/gem-balance/rank";
 import { toBirth, type Person } from "@/lib/gem-balance/saved";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
@@ -187,12 +187,25 @@ export default function DeepScreen(props: { part: Part; engine: Engine; person: 
 
       <Section hue="work" han="業" title="งานที่เข้ากับคุณ">
         <p>{WORK_STYLE[r.strength.level]}</p>
-        {favour.map((e) => <p key={e}><b>ธาตุ{TH[e]}: </b>{CAREERS[e]}</p>)}
+        <p className={SOFT}>ธาตุประจำตัวคุณคือธาตุ{TH[r.dayMaster.element]} · {FAVOUR_WHY[r.strength.level]}</p>
+        {favour.map((e) => (
+          <div key={e}>
+            <h3 className={H3}>ธาตุ{TH[e]} (ในดวง {r.shares[e]}%)</h3>
+            <p>{ELEMENT_NATURE[e]} · {ELEMENT_ROLE[(EL.indexOf(e) - EL.indexOf(r.dayMaster.element) + 5) % 5]}</p>
+            <p><b>งานที่เข้าทาง: </b>{CAREERS[e]}</p>
+          </div>
+        ))}
       </Section>
 
       <Section hue="love" han="愛" title="ความรักและคู่">
-        {spouse && <p><b>คู่ที่ดวงมักดึงดูด: </b>{PARTNER[spouse]}</p>}
+        {spouse && sex && (
+          <>
+            <p><b>คู่ที่ดวงมักดึงดูด: </b>{PARTNER[spouse]}</p>
+            <p className={SOFT}>{SPOUSE_WHY[sex]} ของคุณคือธาตุ{TH[spouse]} (ในดวง {r.shares[spouse]}%) · {ELEMENT_NATURE[spouse]}</p>
+          </>
+        )}
         <p>{LOVE_TIP[r.strength.level]}</p>
+        <p className={SOFT}>{LOVE_WHY[r.strength.level]}</p>
       </Section>
 
       <Section hue="body" han="身" title="ร่างกายตามธาตุ">
