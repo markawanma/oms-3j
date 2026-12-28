@@ -496,3 +496,15 @@ describe("แท็บย่อย: focus และ tabpanel", () => {
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(all.id);
   });
 });
+
+describe("ฟอร์มกรอกค้าง", () => {
+  it("ย้อนกลับไปหน้าแรกแล้วกด เริ่มแบบเต็ม ใหม่ ต้องได้ฟอร์มว่าง", async () => {
+    const u = userEvent.setup();
+    render(<GemBalanceClient />);
+    await u.click(screen.getByRole("button", { name: "เริ่มแบบเต็ม" }));
+    await u.selectOptions(screen.getByLabelText("วันที่"), "15");
+    await u.click(screen.getByRole("button", { name: /ย้อนกลับ/ }));
+    await u.click(await screen.findByRole("button", { name: "เริ่มแบบเต็ม" }));
+    expect((screen.getByLabelText("วันที่") as HTMLSelectElement).value).toBe("");
+  });
+});

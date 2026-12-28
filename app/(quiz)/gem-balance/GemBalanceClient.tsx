@@ -168,7 +168,7 @@ export function GemBalanceClient({ token = null }: { token?: string | null }) {
 
   const openForm = (prefill: Person | null, other = false, ret: View = "result") => {
     otherPerson.current = other;
-    if (prefill || other) draft.current = null;
+    draft.current = null; // เปิดฟอร์มจากปุ่ม = เริ่มใหม่ ค่าที่กรอกค้างคืนให้เฉพาะ back/forward (กันคนถัดไปเห็น)
     setSeed(prefill);
     go("form");
     forms.current[at.current] = { seed: prefill, other, ret };
