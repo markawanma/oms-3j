@@ -82,10 +82,10 @@ export function FormScreen({ seed, draft, onDraft, onSubmit }: { seed: Person | 
 
   return (
     <form ref={form} noValidate onSubmit={submit} className="grid gap-6 p-4 pb-10">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h1 tabIndex={-1} className={H1}>ข้อมูลเกิดของคุณ</h1>
         {filled && (
-          <button type="button" className={`min-h-11 flex-none px-2 text-sm font-semibold text-[var(--gq-burgundy)] underline ${FOCUS}`} onClick={clear}>
+          <button type="button" className={`ml-auto min-h-11 flex-none px-2 text-sm font-semibold text-[var(--gq-burgundy)] underline ${FOCUS}`} onClick={clear}>
             ล้างที่กรอก
           </button>
         )}
