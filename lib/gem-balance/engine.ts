@@ -101,11 +101,12 @@ export function strength(p: Pillars) {
 
 // Share of each element in the chart, with the same weights as strength().
 // Whole numbers that add up to 100. A description of the chart, NOT a list of what to add.
-function shares(p: Pillars): Record<Element, number> {
+/** skipSelf = ไม่นับก้านฟ้าวันเกิด (ตัวเจ้าของดวง) ใช้กับกราฟบุคลิกภาพ/พรสวรรค์ */
+function shares(p: Pillars, skipSelf = false): Record<Element, number> {
   const v = [0, 0, 0, 0, 0];
   PILLARS.filter((k) => p[k]).forEach((k) => {
     const h = HIDDEN[p[k]![1]].split("");
-    v[STEM[p[k]![0]]] += W[k][0];
+    if (!(skipSelf && k === "day")) v[STEM[p[k]![0]]] += W[k][0];
     h.forEach((s, i) => { v[STEM[s]] += W[k][1] * SPLIT[h.length][i]; });
   });
   const t = v.reduce((a, b) => a + b), x = v.map((n) => (n / t) * 100), out = x.map(Math.floor);
@@ -119,6 +120,9 @@ function climate(p: Pillars): Climate { // simplified seasonal adjustment
   if ("巳午未".includes(p.month[1])) return "water";
   return null;
 }
+
+/** สัดส่วนธาตุรอบตัวเจ้าของดวง */
+export const otherShares = (p: Pillars) => shares(p, true);
 
 export function analyse(p: Pillars, goal: Goal, sex?: Sex) {
   const dm = STEM[p.day[0]], s = strength(p), cl = climate(p);

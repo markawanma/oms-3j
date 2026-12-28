@@ -1,12 +1,14 @@
 "use client";
+import { useState } from "react";
 import {
   ANIMALS, BRANCH_CHARS, confidenceNotes, CONFIDENCE, ECOL, INK, elementAdvice, EN, GOAL_NAME, HAN, LEVEL,
   sortElements, STEM_CHARS, STEM_IMAGE, TH, when,
 } from "@/lib/gem-balance/copy";
-import { PERSONA } from "@/lib/gem-balance/deep-copy";
+import { PERSONA, SIDES } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
+import { ElementRadar } from "../_components/ElementRadar";
 import { chongNow } from "../_components/ChongCard";
 import { ZODIAC_LABEL } from "@/lib/gem-balance/deep";
 import type { Engine } from "../_components/load-engine";
@@ -19,8 +21,14 @@ const stemElement = (c: string): Element => EL[Math.floor(STEM_CHARS.indexOf(c) 
 // ธาตุของราศีล่าง = ธาตุแฝงตัวหลัก
 const BRANCH_ELEMENT: Element[] = ["water", "earth", "wood", "wood", "earth", "fire", "fire", "earth", "metal", "metal", "earth", "water"];
 
-function Profile({ r, goal }: { r: Reading; goal: Goal }) {
+const VIEWS = [["persona", "นิสัยและความถนัด"], ["element", "ธาตุ"]] as const;
+
+function Profile({ r, goal, others }: { r: Reading; goal: Goal; others: Record<Element, number> }) {
   const k = STEM_CHARS.indexOf(r.dayMaster.stem), me = r.dayMaster.element;
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>("persona");
+  const roleOrder = EL.map((_, i) => EL[(EL.indexOf(me) + i) % 5]);
+  const values = view === "element" ? r.shares : others;
+  const ranked = roleOrder.map((e, i) => ({ e, i })).sort((a, b) => others[b.e] - others[a.e]);
   const list = (a: Element[], ok: boolean) =>
     a.map((e) => (
       <div key={e} className="grid justify-items-start gap-1 border-t border-[var(--gq-divider)] py-2.5 first-of-type:border-t-0">
@@ -30,18 +38,34 @@ function Profile({ r, goal }: { r: Reading; goal: Goal }) {
     ));
   return (
     <section className={CARD}>
-      <h3 className={H3}>สัดส่วนห้าธาตุในดวง</h3>
-      <ul className="grid gap-2.5">
-        {EL.map((e) => (
-          <li key={e} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1 font-semibold">
-            <span>{TH[e]} {EN[e]}{e === me && <span className="text-sm font-normal text-[var(--gq-text-muted)]"> (ธาตุคุณ)</span>}</span>
-            <span>{r.shares[e]}%</span>
-            <span aria-hidden="true" className="col-span-2 h-3 overflow-hidden rounded-full bg-[var(--gq-divider)]">
-              <span className="block h-full rounded-full" style={{ width: `${r.shares[e]}%`, background: ECOL[e] }} />
-            </span>
-          </li>
+      <h3 className={H3}>กราฟดวงของคุณ</h3>
+      <div role="group" aria-label="เลือกมุมมองกราฟ" className="grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--gq-divider)] p-1">
+        {VIEWS.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={`min-h-[44px] rounded-[11px] text-[15px] font-semibold ${FOCUS} ${view === id ? "bg-white text-[var(--gq-burgundy)] shadow" : "text-[var(--gq-text-muted)]"}`}>
+            {label}
+          </button>
         ))}
-      </ul>
+      </div>
+      <ElementRadar
+        me={me}
+        values={values}
+        labels={roleOrder.map((e, i) => (view === "element" ? `ธาตุ${TH[e]}` : SIDES[i].persona))}
+      />
+      {view === "persona" && (
+        <>
+          {ranked.slice(0, 2).map((x) => (
+            <div key={x.e}>
+              <h3 className={H3}>{SIDES[x.i].persona} ({others[x.e]}%)</h3>
+              <p>{SIDES[x.i].about}</p>
+              <p className="mt-1.5 font-semibold">เรื่องที่ถนัด</p>
+              <ul className="list-disc pl-5">{SIDES[x.i].skills.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+          ))}
+          <p className={SOFT}>ด้านที่ฝึกเพิ่มได้: {SIDES[ranked[4].i].persona} ({others[ranked[4].e]}%)</p>
+          <p className={SMALL}>คิดจากธาตุรอบตัวคุณในดวง ตามความเชื่อปาจื้อ ใช้เป็นแนวรู้จักตัวเอง</p>
+        </>
+      )}
+      <div hidden={view !== "element"} className={view === "element" ? "grid gap-3" : undefined}>
       <p className={SMALL}>{r.pillars.hour ? "" : "คิดจาก 3 เสาที่ทราบ · "}ธาตุที่น้อยไม่ได้แปลว่าต้องเติมเสมอ ต้องดูความแข็งอ่อนของดวงประกอบ</p>
       {r.useful.length ? (
         <>
@@ -55,6 +79,7 @@ function Profile({ r, goal }: { r: Reading; goal: Goal }) {
           <p>ไม่มีธาตุที่ต้องส่งเสริมหรือระวังเป็นพิเศษ{r.climate ? ` ถ้าอยากเลือกสักธาตุ ธาตุ${TH[r.climate]}เข้ากับฤดูเกิดของคุณ` : ""}</p>
         </>
       )}
+      </div>
     </section>
   );
 }
@@ -168,7 +193,7 @@ export function ResultScreen(props: {
 
       {props.faq}
 
-      <Profile r={r} goal={goal} />
+      <Profile r={r} goal={goal} others={engine.otherShares(r.pillars)} />
 
       <section className={CARD}>
         <h2 className={H2}>วงจรห้าธาตุ</h2>
