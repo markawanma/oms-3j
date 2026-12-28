@@ -1,24 +1,20 @@
 "use client";
-import { WipeButton } from "../_components/WipeButton";
-import Link from "next/link";
-import { useRef } from "react";
 import {
-  ANIMALS, BRANCH_CHARS, confidenceNotes, CONFIDENCE, ECOL, INK, elementAdvice, EN, goalNote, GOALS, HAN, LEVEL, ringHref,
-  sortElements, STEM_CHARS, STEM_IMAGE, TH, when, why,
+  ANIMALS, BRANCH_CHARS, confidenceNotes, CONFIDENCE, ECOL, INK, elementAdvice, EN, GOAL_NAME, HAN, LEVEL,
+  sortElements, STEM_CHARS, STEM_IMAGE, TH, when,
 } from "@/lib/gem-balance/copy";
+import { PERSONA } from "@/lib/gem-balance/deep-copy";
 import type { Reading } from "@/lib/gem-balance/engine";
 import { EL, GEMS, type Element, type GemId, type Goal } from "@/lib/gem-balance/rank";
 import type { Person } from "@/lib/gem-balance/saved";
-import type { ClickTarget } from "@/lib/gem-balance/click";
-import { companion } from "@/lib/gem-balance/pairing";
-import { lineOaMessageUrl } from "@/lib/shop/line";
-import { PairNote } from "../_components/LikedGem";
-import { ResultCard } from "../_components/ResultCard";
+import { chongNow } from "../_components/ChongCard";
+import { ZODIAC_LABEL } from "@/lib/gem-balance/deep";
+import type { Engine } from "../_components/load-engine";
 import { GEM_URI, STEM_URI } from "../_components/art";
-import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, PICKED, SMALL, SOFT, StatusTag, TAP } from "../_components/ui";
+import type { Sub } from "../_components/Nav";
+import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT } from "../_components/ui";
 
 const PILLAR_NAMES = [["year", "ปี"], ["month", "เดือน"], ["day", "วัน"], ["hour", "ยาม"]] as const;
-const gemOf = (id: GemId) => GEMS.find((g) => g.id === id)!;
 const stemElement = (c: string): Element => EL[Math.floor(STEM_CHARS.indexOf(c) / 2)];
 // ธาตุของราศีล่าง = ธาตุแฝงตัวหลัก
 const BRANCH_ELEMENT: Element[] = ["water", "earth", "wood", "wood", "earth", "fire", "fire", "earth", "metal", "metal", "earth", "water"];
@@ -34,15 +30,6 @@ function Profile({ r, goal }: { r: Reading; goal: Goal }) {
     ));
   return (
     <section className={CARD}>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <span className={SOFT}>โปรไฟล์ธาตุของคุณ</span>
-          <h2 className="font-quiz-serif text-3xl font-semibold"><span lang="zh">{r.dayMaster.stem}{HAN[me]}</span> {TH[me]}{k % 2 ? "หยิน" : "หยาง"}</h2>
-          <p className={SOFT}>{k % 2 ? "Yin" : "Yang"} {EN[me]} · เปรียบเหมือน{STEM_IMAGE[k]}</p>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={STEM_URI[k]} alt={STEM_IMAGE[k]} className="w-24 flex-none rounded-2xl bg-[#F6EFE4] p-1.5" />
-      </div>
       <h3 className={H3}>สัดส่วนห้าธาตุในดวง</h3>
       <ul className="grid gap-2.5">
         {EL.map((e) => (
@@ -58,6 +45,7 @@ function Profile({ r, goal }: { r: Reading; goal: Goal }) {
       <p className={SMALL}>{r.pillars.hour ? "" : "คิดจาก 3 เสาที่ทราบ · "}ธาตุที่น้อยไม่ได้แปลว่าต้องเติมเสมอ ต้องดูความแข็งอ่อนของดวงประกอบ</p>
       {r.useful.length ? (
         <>
+          <p className={SMALL}>อ่านตามเรื่อง: {GOAL_NAME[goal]}</p>
           <div><h3 className={H3}>ธาตุที่ควรส่งเสริม</h3>{list(sortElements(r, r.useful), true)}</div>
           <div><h3 className={H3}>ธาตุที่ควรระวัง</h3>{list(sortElements(r, r.avoid), false)}</div>
         </>
@@ -88,9 +76,9 @@ function Wheel({ r }: { r: Reading }) {
         return (
           <g key={e} opacity={mine || useful || !r.useful.length ? 1 : 0.4}>
             <circle cx={x} cy={y} r={mine ? 42 : 34} fill={INK[e]} />
-            {useful && <circle cx={x} cy={y} r={mine ? 47 : 39} fill="none" stroke="#a2191d" strokeWidth="3" strokeDasharray="5 4" />}
+            {useful && <circle cx={x} cy={y} r={mine ? 47 : 39} fill="none" stroke="#2F6130" strokeWidth="3" strokeDasharray="5 4" />}
             <text x={x} y={y + 1} textAnchor="middle" fill="#fff" fontWeight="600" fontSize="20">{TH[e]}</text>
-            <text x={x} y={y + 21} textAnchor="middle" fill="#fff" fontSize="15">{mine ? "คุณ" : HAN[e]}</text>
+            <text x={x} y={y + 21} textAnchor="middle" fill="#fff" fontSize="18">{mine ? "คุณ" : HAN[e]}</text>
           </g>
         );
       })}
@@ -101,13 +89,13 @@ function Wheel({ r }: { r: Reading }) {
 function Chart({ r }: { r: Reading }) {
   const row = (label: string, han: string, n: 0 | 1) => (
     <tr>
-      <th scope="row" className="text-[13px] leading-tight">{label}<br /><span lang="zh">{han}</span></th>
+      <th scope="row" className="text-sm leading-tight">{label}<br /><span lang="zh">{han}</span></th>
       {PILLAR_NAMES.map(([k]) => {
         const v = r.pillars[k];
         if (!v) return <td key={k} className="rounded-xl border border-[var(--gq-border)] py-2 align-top"><b className="block text-3xl">?</b><span className={SMALL}>ไม่ทราบ</span></td>;
         const c = v[n], e = n ? BRANCH_ELEMENT[BRANCH_CHARS.indexOf(c)] : stemElement(c);
         return (
-          <td key={k} className={`rounded-xl border py-2 align-top ${k === "day" && !n ? "border-2 border-[var(--gq-burgundy)]" : "border-[var(--gq-border)]"}`}>
+          <td key={k} className={`rounded-xl border py-2 align-top ${k === "day" && !n ? "border-2 border-[var(--gq-text)]" : "border-[var(--gq-border)]"}`}>
             <b lang="zh" className="block font-quiz-serif text-[32px] leading-tight" style={{ color: INK[e] }}>{c}</b>
             <span className={`block ${SMALL}`}>{TH[e]}{n ? "" : STEM_CHARS.indexOf(c) % 2 ? "หยิน" : "หยาง"}</span>
             {n ? <span className={`block ${SMALL}`}>{ANIMALS[BRANCH_CHARS.indexOf(c)]}</span> : k === "day" ? <span className={`block ${SMALL}`}>ตัวคุณ</span> : null}
@@ -125,79 +113,55 @@ function Chart({ r }: { r: Reading }) {
 }
 
 export function ResultScreen(props: {
+  engine: Engine;
   person: Person;
   r: Reading;
-  sel: GemId | null;
-  onSelect: (id: GemId) => void;
-  onGoal: (g: Goal) => void;
-  onCalendar: () => void;
-  onDeep: () => void;
-  onOther: () => void;
-  onEdit: () => void;
-  onWipe: () => void;
-  onRing: () => void;
-  onTrack: (target: ClickTarget, gem: GemId) => void;
+  onSub: (s: Sub) => void;
+  onGems: () => void;
 }) {
-  const { r, person } = props;
+  const { r, person, engine } = props;
   const { goal, input } = person;
-  const cardBox = useRef<HTMLElement>(null);
   const me = TH[r.dayMaster.element], s = r.strength, unknown = input.hh === null;
-  const tops = r.top;
-  const best = tops.length === 6
-    ? "เข้ากับดวงคุณเท่ากันทุกชนิด"
-    : `${tops.length > 1 ? "เข้ากับดวงคุณเท่ากัน" : "เข้ากับดวงคุณที่สุด"}: ${tops.map((id) => gemOf(id).th).join(" ")}`;
-  const sel = r.gems.find((g) => g.id === (props.sel ?? tops[0]))!;
+  const k = STEM_CHARS.indexOf(r.dayMaster.stem);
   const notes = confidenceNotes(r, unknown);
-  const pair = companion(r, sel);
-  // ข้อความตั้งต้นใน LINE มีแค่ชื่อพลอย ไม่มีวันเกิด ธาตุ หรือราคา
-  const lineUrl = lineOaMessageUrl(`สนใจเครื่องประดับพลอย${gemOf(sel.id).th}${pair ? ` ใส่คู่กับ${gemOf(pair.gem.id).th}` : ""} (จาก GEM BALANCE)`);
+  const { year, zodiac } = chongNow(engine, r);
+  const all = r.top.length === 6;
 
   return (
-    <div className="grid gap-5 p-4 pb-10">
-      <nav aria-label="ทางลัด" className="grid grid-cols-2 gap-2">
-        <button type="button" className={`${BTN_PLAIN} !min-h-11 !px-2`} onClick={props.onCalendar}>ไปปฏิทิน</button>
-        <button type="button" className={`${BTN_PLAIN} !min-h-11 !px-2`} onClick={props.onDeep}>ไปดวงเชิงลึก</button>
-      </nav>
-      <section className={CARD_MAIN}>
-        <p className={SOFT}>เกิด {when(input)}</p>
-        <h1 tabIndex={-1} className={H1}>อยากเสริมเรื่องอะไร</h1>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="อยากเสริมเรื่องอะไร">
-          {GOALS.map(([k, t]) => (
-            <label key={k} className="cursor-pointer">
-              <input type="radio" name="goal2" className="peer sr-only" checked={k === goal} onChange={() => props.onGoal(k)} />
-              <span className="grid min-h-11 place-items-center rounded-full border-[1.5px] border-[#8F857B] cursor-pointer px-4 py-1.5 font-medium peer-checked:border-[var(--gq-burgundy)] peer-checked:bg-[var(--gq-burgundy)] peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#8A6A3A]">{t}</span>
-            </label>
-          ))}
+    <div className="grid gap-5 p-4">
+      <section className={CARD_MAIN} aria-label="สรุปผลของคุณ">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className={SOFT}>คุณคือ</p>
+            <h1 tabIndex={-1} className={H1}><span lang="zh">{r.dayMaster.stem}{HAN[r.dayMaster.element]}</span> {me}{k % 2 ? "หยิน" : "หยาง"}</h1>
+            <p className={SOFT}>{k % 2 ? "Yin" : "Yang"} {EN[r.dayMaster.element]} · เปรียบเหมือน{STEM_IMAGE[k]}</p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={STEM_URI[k]} alt={STEM_IMAGE[k]} className="w-20 flex-none rounded-2xl bg-[#F6EFE4] p-1.5" />
         </div>
-        <h2 className={H2}>{best}</h2>
-        <p role="status" className="sr-only">{best}</p>
-        <p className={SOFT}>{goalNote(r, goal)}</p>
-        <p className={SMALL}>แตะพลอยเพื่อดูเหตุผล</p>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="พลอยทั้ง 6 ชนิด แตะเพื่อดูเหตุผล">
-          {GEMS.map((x) => r.gems.find((g) => g.id === x.id)!).map((g) => (
-            <button key={g.id} type="button" aria-pressed={g.id === sel.id} onClick={() => props.onSelect(g.id)} className={`relative grid min-w-0 justify-items-center gap-1 rounded-[14px] border-[1.5px] px-0.5 py-2.5 leading-tight ${g.id === sel.id ? PICKED : TAP} ${FOCUS}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={GEM_URI[g.id]} alt="" className="w-14" />
-              {g.id === sel.id && <i aria-hidden="true" className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--gq-burgundy)] text-[13px] not-italic text-white">✓</i>}
-              <b className="text-[15px] font-semibold">{gemOf(g.id).th}</b>
-              <StatusTag status={g.status} small />
-            </button>
-          ))}
+        <p className={SMALL}>เกิด {when(input)}</p>
+        <div>
+          <p className="line-clamp-2">{PERSONA[k].nature}</p>
+          <button type="button" className={`min-h-11 font-semibold text-[var(--gq-burgundy)] ${FOCUS}`} onClick={() => props.onSub("me")}>อ่านตัวตนของคุณต่อ ›</button>
         </div>
-        <div className="grid gap-1 rounded-[14px] bg-[var(--gq-ivory)] px-3.5 py-3">
-          <p>
-            <b className="font-quiz-serif text-xl font-semibold">{gemOf(sel.id).th}</b>{" "}
-            <span className={SOFT}>{gemOf(sel.id).name} · ธาตุ{TH[sel.element]}</span> <StatusTag status={sel.status} />
-          </p>
-          {pair ? <PairNote key={sel.id} r={r} gem={sel} reason={why(sel, r, goal)} /> : <p>{why(sel, r, goal)}</p>}
+        <div className="grid gap-2 rounded-[14px] bg-[var(--gq-ivory)] p-3.5">
+          <p className={SOFT}>พลอยประจำตัว</p>
+          <ul className="flex flex-wrap gap-3">
+            {r.top.map((id: GemId) => (
+              <li key={id} className="grid justify-items-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={GEM_URI[id]} alt="" className={all ? "w-10" : "w-16"} />
+                <span className="text-sm font-semibold">{GEMS.find((g) => g.id === id)!.th}</span>
+              </li>
+            ))}
+          </ul>
+          {all && <p className={SMALL}>เข้ากับดวงคุณเท่ากันทุกชนิด</p>}
         </div>
-        <div className="grid gap-2.5">
-          {/* Link: เปลี่ยนหน้าโดยไม่โหลดใหม่ ย้อนกลับมาจึงยังเห็นผลดวง · prefetch ปิดไว้ ไม่โหลดหน้าแหวนก่อนกด */}
-          <Link className={BTN_GO} href={ringHref(sel.id)} prefetch={false} onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) props.onRing(); props.onTrack("ring", sel.id); }}>เลือกแบบแหวน{gemOf(sel.id).th}</Link>
-          <a className={`${BTN_PLAIN} grid place-items-center text-center`} href={lineUrl} target="_blank" rel="noopener noreferrer" onClick={() => props.onTrack("line", sel.id)}>{pair ? `ทัก LINE สอบถาม${gemOf(sel.id).th} + ${gemOf(pair.gem.id).th}` : `ทัก LINE สอบถามพลอย${gemOf(sel.id).th}`}</a>
-          <button type="button" className={BTN_PLAIN} onClick={() => cardBox.current?.scrollIntoView({ block: "start" })}>ไปที่รูปสำหรับบันทึก</button>
-        </div>
-        <p className={SMALL}>การจับคู่พลอยกับธาตุเป็นสัญลักษณ์ของ GEM BALANCE ไม่ใช่มาตรฐานปาจื้อ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
+        <button type="button" className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#8F857B] px-3 text-left font-semibold ${FOCUS}`} onClick={() => props.onSub("year")}>
+          <span>ปี {year + 543} ตามปีเกิด: <span className={zodiac ? "text-[#8A4B08]" : "text-[#1F5132]"}>{ZODIAC_LABEL[zodiac ?? "none"]}</span></span>
+          <span aria-hidden="true">›</span>
+        </button>
+        <button type="button" className={BTN_GO} onClick={props.onGems}>ดูพลอยของคุณ</button>
       </section>
 
       <Profile r={r} goal={goal} />
@@ -213,7 +177,7 @@ export function ResultScreen(props: {
         {!unknown && (
           <>
             <div role="img" aria-label={`แรงหนุน ${s.pct} เปอร์เซ็นต์`} className="relative h-4 rounded-full border border-[var(--gq-border)] bg-[linear-gradient(90deg,#F6E7E3_45%,#E4F1E8_45%_55%,#F6E7E3_55%)]">
-              <i className="absolute -top-1.5 -ml-[3px] h-[26px] w-1.5 rounded-full bg-[var(--gq-burgundy)]" style={{ left: `${s.pct}%` }} />
+              <i className="absolute -top-1.5 -ml-[3px] h-[26px] w-1.5 rounded-full bg-[var(--gq-text)]" style={{ left: `${s.pct}%` }} />
             </div>
             <div className={`flex justify-between ${SMALL}`}><span>อ่อน</span><span>สมดุล</span><span>แข็ง</span></div>
             <ul className="list-disc pl-5">
@@ -233,21 +197,18 @@ export function ResultScreen(props: {
         <Chart r={r} />
         <p className={SMALL}>แถวบนของเสาวันคือธาตุประจำตัวคุณ คำนวณตามหลักปาจื้อสายสมดุลธาตุ (扶抑)</p>
       </section>
-
-      <section ref={cardBox} className={`${CARD} scroll-mt-20`}>
-        <h2 className={H2}>การ์ดผลของคุณ</h2>
-        <p className={SOFT}>บันทึกไว้ดู หรือส่งให้เพื่อนได้ ในรูปไม่มีวันเกิด เวลา หรือจังหวัดเกิดของคุณ</p>
-        <ResultCard r={r} />
-      </section>
-
-      <div className="grid gap-2.5">
-        <button type="button" className={BTN_GO} onClick={props.onCalendar}>ดูปฏิทินของฉัน</button>
-        <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>
-        <button type="button" className={BTN_PLAIN} onClick={props.onOther}>ทำแบบทดสอบของอีกคน</button>
-        <button type="button" className={BTN_PLAIN} onClick={props.onEdit}>แก้ข้อมูลเกิด</button>
-        <WipeButton onWipe={props.onWipe} />
-      </div>
       <p className={SMALL}>ผลนี้คำนวณตามหลักปาจื้อและการเทียบสีพลอยกับธาตุของ GEM BALANCE เป็นความเชื่อส่วนบุคคล ไม่มีหลักฐานทางวิทยาศาสตร์รองรับ และไม่รับประกันผลด้านการเงิน การงาน ความรัก หรือสุขภาพ โปรดใช้วิจารณญาณ</p>
+    </div>
+  );
+}
+
+/** ท้ายหน้าร่วมของทุกแท็บย่อย */
+export function ResultActions(props: { onOther: () => void; onEdit: () => void; wipe: React.ReactNode }) {
+  return (
+    <div className="grid gap-2.5 px-4 pb-8">
+      <button type="button" className={BTN_PLAIN} onClick={props.onOther}>ทำแบบทดสอบของอีกคน</button>
+      <button type="button" className={BTN_PLAIN} onClick={props.onEdit}>แก้ข้อมูลเกิด</button>
+      {props.wipe}
     </div>
   );
 }

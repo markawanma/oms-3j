@@ -10,7 +10,6 @@ import { dailyTopics, type TopicId } from "@/lib/gem-balance/topics";
 import { topicGem } from "@/lib/gem-balance/pairing";
 import type { Engine } from "../_components/load-engine";
 import { GEM_URI } from "../_components/art";
-import { LikedGem } from "../_components/LikedGem";
 import { BTN_GO, BTN_PLAIN, CARD, CARD_MAIN, FOCUS, H1, H2, H3, SMALL, SOFT, STATUS_TONE, StatusTag, WARN } from "../_components/ui";
 
 export interface CalDate { y: number; m: number; d: number }
@@ -49,10 +48,7 @@ export function CalendarScreen(props: {
   onCal: (c: CalDate) => void;
   onToday: () => void;
   onFull: () => void;
-  onDeep: () => void;
-  onBack: () => void;
   onGoal: (g: Goal) => void;
-  fromDeep?: boolean;
 }) {
   const { engine, person, r, cal } = props;
   const { y, m } = cal;
@@ -140,12 +136,12 @@ export function CalendarScreen(props: {
                 }}
                 className={`grid ${r ? "min-h-[116px]" : "min-h-[84px]"} min-w-0 content-start justify-items-center rounded-xl border border-[#8F857B] py-1 leading-tight ${TONE[x.level ?? "normal"]} ${k + 1 === d ? "ring-[3px] ring-inset ring-[var(--gq-burgundy)]" : ""} ${FOCUS} ${k ? "" : COL_START[first]}`}
               >
-                <i className={`min-w-[26px] rounded-full text-[15px] font-semibold not-italic ${isToday ? "bg-[var(--gq-burgundy)] text-white" : "text-[var(--gq-text)]"}`}>{k + 1}</i>
+                <i className={`min-w-[26px] rounded-full text-[15px] font-semibold not-italic ${isToday ? "bg-[var(--gq-text)] text-white" : "text-[var(--gq-text)]"}`}>{k + 1}</i>
                 <b lang="zh" className="whitespace-nowrap font-quiz-serif text-base font-semibold"><span style={{ color: INK[x.stem] }}>{x.day[0]}</span><span style={{ color: INK[x.branch] }}>{x.day[1]}</span></b>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={GEM_URI[stone.id]} alt="" data-gem={stone.id} className="my-0.5 size-6" />
                 {r && <span className="text-sm font-semibold">{x.score}</span>}
-                <em className="text-[13px] font-semibold not-italic">{label}</em>
+                <em className="text-sm font-semibold not-italic">{label}</em>
               </button>
             );
           })}
@@ -229,14 +225,14 @@ export function CalendarScreen(props: {
                   <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_64px] items-center gap-2">
                     <span className="grid gap-0.5">
                       <span className="flex justify-between gap-2 font-semibold">
-                        <span>{x.label}{hot.has(x.id) && <span className="ml-1.5 rounded-full bg-[#E4F1E8] px-2 py-0.5 text-xs text-[#1F5132]">สูงสุดวันนี้</span>}</span>
+                        <span>{x.label}{hot.has(x.id) && <span className="ml-1.5 rounded-full bg-[#E4F1E8] px-2 py-0.5 text-sm text-[#1F5132]">สูงสุดวันนี้</span>}</span>
                         <span>{x.score}%</span>
                       </span>
                       <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-[var(--gq-divider)]">
                         <span className="block h-full rounded-full bg-[var(--gq-burgundy)]" style={{ width: `${x.score}%` }} />
                       </span>
                     </span>
-                    <span className="grid justify-items-center text-center text-xs leading-tight">
+                    <span className="grid justify-items-center text-center text-sm leading-tight">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={GEM_URI[stone.id]} alt="" data-topic-gem={stone.id} className="size-9" />
                       {gemTh(stone.id)}
@@ -267,8 +263,6 @@ export function CalendarScreen(props: {
         {lines.length > 0 && <ul className="list-disc pl-5">{lines.map((l) => <li key={l}><Colored text={l} /></li>)}</ul>}
       </section>
 
-      {r && <LikedGem r={r} />}
-
       {r && (
         <>
           <section className="grid grid-cols-2 gap-3">
@@ -280,8 +274,6 @@ export function CalendarScreen(props: {
       )}
       <div className="grid gap-2.5">
         <button type="button" className={BTN_PLAIN} onClick={props.onToday}>วันนี้</button>
-        {r && <button type="button" className={BTN_GO} onClick={props.onDeep}>ดูดวงเชิงลึก</button>}
-        {r && <button type="button" className={BTN_PLAIN} onClick={props.onBack}>{props.fromDeep ? "กลับไปดูดวงเชิงลึก" : "กลับไปผลดวง"}</button>}
       </div>
       <p className={SMALL}>พลังรายวันเป็นเรื่องชั่วคราว ไม่เปลี่ยนธาตุประจำตัวหรือผลดวงของคุณ คะแนน วันหนุน วันชง และพลอยประจำวันเป็นกติกาของ GEM BALANCE ไม่ใช่ฤกษ์ เป็นความเชื่อส่วนบุคคล โปรดใช้วิจารณญาณ</p>
     </div>
