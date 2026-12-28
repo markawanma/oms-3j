@@ -79,7 +79,7 @@ function Answer({ id, question, ctx, onGo, onRing }: { id: FaqId; question: stri
   const go = a.go;
   return (
     <div className="grid gap-2 pb-3">
-      {a.warn && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ คำตอบนี้จึงใช้เป็นแนวคร่าวๆ</p>}
+      {a.warn && <p className={WARN}>ผลดวงนี้มีความมั่นใจต่ำ คำตอบนี้จึงใช้เป็นแนวคร่าวๆ ครับ</p>}
       {a.lines.map((l) => (
         <p key={(l.head ?? "") + l.text}>
           {l.head && <b>{l.head}: </b>}

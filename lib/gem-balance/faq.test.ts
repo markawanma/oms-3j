@@ -54,7 +54,7 @@ describe("ถามบ่อย: คำตอบ", () => {
   it("คำเตือนความมั่นใจต่ำ: ขึ้นเฉพาะคำตอบที่มาจากดวง", () => {
     const p = found.get("low")!, r = readOf(p);
     const warned = FAQ_IDS.filter((id) => faqAnswer(id, { engine, r, person: p, now: DATES[2] }).warn);
-    expect(warned).toEqual(FAQ_IDS.filter((id) => id !== "gem_finger" && id !== "gem_order"));
+    expect(warned).toEqual(FAQ_IDS.filter((id) => id !== "gem_liked" && id !== "gem_finger" && id !== "gem_order"));
     const q = found.get("strong")!;
     expect(FAQ_IDS.some((id) => faqAnswer(id, { engine, r: { ...readOf(q), confidence: "high" }, person: q, now: DATES[2] }).warn)).toBe(false);
   });

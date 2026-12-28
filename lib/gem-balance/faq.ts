@@ -42,10 +42,10 @@ export interface FaqContext {
   now: Date;
 }
 
-const BALANCED_NOTE = "ดวงคุณค่อนข้างสมดุล จึงเลือกจากธาตุที่ดวงมีน้อย";
+const BALANCED_NOTE = "ดวงคุณค่อนข้างสมดุล จึงเลือกจากธาตุที่ดวงมีน้อยครับ";
 const gemTh = (id: GemId) => GEMS.find((g) => g.id === id)!.th;
-/** ข้อที่ไม่ได้คำนวณจากดวง */
-const NOT_FROM_CHART: readonly FaqId[] = ["gem_finger", "gem_order"];
+/** ข้อที่คำตอบไม่ได้คำนวณจากดวง */
+const NOT_FROM_CHART: readonly FaqId[] = ["gem_liked", "gem_finger", "gem_order"];
 
 /** เดือนคะแนนสูงสุด 3 และต่ำสุด 2 ของเรื่องนั้น (เลือกตามคะแนน แสดงตามลำดับเวลา) */
 function outlook(list: Period[], topic: "work" | "love"): FaqLine[] {
@@ -98,10 +98,10 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
       return {
         lines: good || care
           ? [
-              { head: `เดือน${PACE.support}`, text: good || "ไม่มีเดือนที่เข้าเกณฑ์นี้" },
-              { head: `เดือนที่ควร${PACE.careful}`, text: care || "ไม่มีเดือนที่เข้าเกณฑ์นี้" },
+              { head: `เดือน${PACE.support}`, text: good || "ไม่มีเดือนที่เข้าเกณฑ์นี้ครับ" },
+              { head: `เดือนที่ควร${PACE.careful}`, text: care || "ไม่มีเดือนที่เข้าเกณฑ์นี้ครับ" },
             ]
-          : [{ text: `12 เดือนข้างหน้าอยู่ในระดับ${PACE.normal}ทุกเดือน ดูคะแนนรายเดือนได้ในแท็บปี` }],
+          : [{ text: `12 เดือนข้างหน้าอยู่ในระดับ${PACE.normal}ทุกเดือน ดูคะแนนรายเดือนได้ในแท็บปีครับ` }],
         ...toYear,
       };
     }
@@ -148,7 +148,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
     }
     case "love_outlook":
       // ไม่มีเพศ คะแนนความรักรายเดือนขาดส่วนธาตุคู่ จึงไม่แสดงตัวเลข
-      return sex ? { lines: outlook(next12(), "love"), ...toYear } : noSex("เพิ่มเพศเพื่อดูความรักรายเดือน");
+      return sex ? { lines: outlook(next12(), "love"), ...toYear } : noSex("เพิ่มเพศเพื่อดูความรักรายเดือนครับ");
     case "self_strength": {
       const p = PERSONA[STEM_CHARS.indexOf(r.dayMaster.stem)];
       return {
@@ -177,7 +177,7 @@ function body(id: FaqId, { engine, r, person, now }: FaqContext): Body {
         lines: [
           { text: bestGemsText(r.top) },
           r.top.length === 6
-            ? { text: "ดูเหตุผลของแต่ละเม็ดได้ในแท็บดูพลอย" }
+            ? { text: "ดูเหตุผลของแต่ละเม็ดได้ในแท็บดูพลอยครับ" }
             : { head: gemTh(top.id), text: why(top, r, person.goal) },
         ],
         go: "gems",
