@@ -21,7 +21,7 @@ const stemElement = (c: string): Element => EL[Math.floor(STEM_CHARS.indexOf(c) 
 // ธาตุของราศีล่าง = ธาตุแฝงตัวหลัก
 const BRANCH_ELEMENT: Element[] = ["water", "earth", "wood", "wood", "earth", "fire", "fire", "earth", "metal", "metal", "earth", "water"];
 
-const VIEWS = [["persona", "บุคลิกภาพ"], ["element", "ธาตุ"], ["talent", "พรสวรรค์"]] as const;
+const VIEWS = [["persona", "นิสัยและความถนัด"], ["element", "ธาตุ"]] as const;
 
 function Profile({ r, goal, others }: { r: Reading; goal: Goal; others: Record<Element, number> }) {
   const k = STEM_CHARS.indexOf(r.dayMaster.stem), me = r.dayMaster.element;
@@ -39,7 +39,7 @@ function Profile({ r, goal, others }: { r: Reading; goal: Goal; others: Record<E
   return (
     <section className={CARD}>
       <h3 className={H3}>กราฟดวงของคุณ</h3>
-      <div role="group" aria-label="เลือกมุมมองกราฟ" className="grid grid-cols-3 gap-1 rounded-[14px] bg-[var(--gq-divider)] p-1">
+      <div role="group" aria-label="เลือกมุมมองกราฟ" className="grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--gq-divider)] p-1">
         {VIEWS.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={`min-h-[44px] rounded-[11px] text-[15px] font-semibold ${FOCUS} ${view === id ? "bg-white text-[var(--gq-burgundy)] shadow" : "text-[var(--gq-text-muted)]"}`}>
             {label}
@@ -49,28 +49,20 @@ function Profile({ r, goal, others }: { r: Reading; goal: Goal; others: Record<E
       <ElementRadar
         me={me}
         values={values}
-        labels={roleOrder.map((e, i) => (view === "element" ? `ธาตุ${TH[e]}` : view === "persona" ? SIDES[i].persona : SIDES[i].talent))}
+        labels={roleOrder.map((e, i) => (view === "element" ? `ธาตุ${TH[e]}` : SIDES[i].persona))}
       />
       {view === "persona" && (
         <>
-          {ranked.filter((x) => others[x.e] === others[ranked[0].e]).slice(0, 2).map((x) => (
-            <div key={x.e}>
-              <h3 className={H3}>เด่นด้าน{SIDES[x.i].persona} ({others[x.e]}%)</h3>
-              <p>{SIDES[x.i].about}</p>
-            </div>
-          ))}
-          <p className={SMALL}>คิดจากธาตุรอบตัวคุณในดวง ตามความเชื่อปาจื้อ ใช้เป็นแนวรู้จักตัวเอง</p>
-        </>
-      )}
-      {view === "talent" && (
-        <>
           {ranked.slice(0, 2).map((x) => (
             <div key={x.e}>
-              <h3 className={H3}>{SIDES[x.i].talent} ({others[x.e]}%)</h3>
+              <h3 className={H3}>{SIDES[x.i].persona} ({others[x.e]}%)</h3>
+              <p>{SIDES[x.i].about}</p>
+              <p className="mt-1.5 font-semibold">เรื่องที่ถนัด</p>
               <ul className="list-disc pl-5">{SIDES[x.i].skills.map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
           ))}
-          <p className={SOFT}>ด้านที่ฝึกเพิ่มได้: {SIDES[ranked[4].i].talent} ({others[ranked[4].e]}%)</p>
+          <p className={SOFT}>ด้านที่ฝึกเพิ่มได้: {SIDES[ranked[4].i].persona} ({others[ranked[4].e]}%)</p>
+          <p className={SMALL}>คิดจากธาตุรอบตัวคุณในดวง ตามความเชื่อปาจื้อ ใช้เป็นแนวรู้จักตัวเอง</p>
         </>
       )}
       <div hidden={view !== "element"} className={view === "element" ? "grid gap-3" : undefined}>
