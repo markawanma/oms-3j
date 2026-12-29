@@ -66,7 +66,7 @@ export const HUB_TOOLS: readonly HubTool[] = [
 ];
 
 export const TOOLS_HUB_COPY = {
-  pageTitle: "เครื่องมือเลือกแหวน | 3J Jewelry",
+  pageTitle: "3J Studio | พลอยประจำธาตุ วัดไซซ์ ลองแหวน",
   pageDescription: "เครื่องมือเลือกแหวนของ 3J Jewelry — ดูแหวน ทำแบบทดสอบพลอย วัดไซซ์แหวนด้วยมือถือ",
   heading: "เครื่องมือของ 3J: ดูดวง เลือกพลอย วัดแหวน",
   subheading: "เริ่มจากสิ่งที่อยากทำตอนนี้",
