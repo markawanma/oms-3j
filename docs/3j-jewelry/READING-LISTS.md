@@ -117,7 +117,7 @@
 ## 11. ราคาเงิน · เว็บ 3jthailand.com (Wix)
 - memory: `silver-price-capture` · `3j-silver-bar-facts` · `silver-value-chain` · `silver-bar-demand-collapse` · `3j-website-seo-positioning`
 - skill: `3j-seo-playbook` · `3j-brand-and-market`
-- docs: `docs/3j-jewelry/web/` (ชุด 29 ส.ค. — ดู INDEX ว่าตัวไหน current) · `docs/3j-jewelry/marketing/pricing-disclosure-policy.md`
+- docs: `docs/3j-jewelry/web/` (ชุด 29 ส.ค. — ดู INDEX ว่าตัวไหน current) · `docs/3j-jewelry/marketing/pricing-disclosure-policy.md` · `docs/3j-jewelry/web/maps-post-calendar-jan2027.md` (โพสต์ Google Maps ม.ค. 2570)
 - migrations: `0072` · `0074` · `0102` · `0125-0128`
 - code: `scripts/capture-silver-price-sheet.mjs` · `scripts/scrape-silver-price.mjs` · `scripts/run-silver-price.bat` · `scripts/setup-silver-price-task.ps1` · `scripts/velo-silver-price-parse.test.mjs` · `lib/catalog/silver-price-history.ts`
 
