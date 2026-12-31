@@ -31,6 +31,7 @@ export const TOOLS_ALLOWLIST_ITEMS = [
   "pee-chong/?$",
   "birth-gems/?$",
   "ring-finger/?$",
+  "silver-history/?$",
   "api/gem-quiz/submit/?$",
   "api/gem-balance/submit/?$",
   "api/ring-size/event/?$",
@@ -70,6 +71,7 @@ export const APP_TO_TOOLS_REDIRECTS = [
   { source: "/pee-chong", destination: `${TOOLS_ORIGIN_LITERAL}/pee-chong` },
   { source: "/birth-gems", destination: `${TOOLS_ORIGIN_LITERAL}/birth-gems` },
   { source: "/ring-finger", destination: `${TOOLS_ORIGIN_LITERAL}/ring-finger` },
+  { source: "/silver-history", destination: `${TOOLS_ORIGIN_LITERAL}/silver-history` },
   { source: "/tools", destination: `${TOOLS_ORIGIN_LITERAL}/` },
 ].map((r) => ({ ...r, has: APP_HOST_HAS, permanent: false }));
 
@@ -133,6 +135,7 @@ nextConfig.headers = async () => [
   { source: "/pee-chong", headers: HUB_FRAME_HEADERS },
   { source: "/birth-gems", headers: HUB_FRAME_HEADERS },
   { source: "/ring-finger", headers: HUB_FRAME_HEADERS },
+  { source: "/silver-history", headers: HUB_FRAME_HEADERS },
 ];
 
 export default nextConfig;
