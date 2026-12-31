@@ -64,7 +64,7 @@
 // oem-estimate/?$ + api/oem-estimate/price|submit/?$ เพิ่ม 24 ธ.ค. 69 (ประเมินราคางานสั่งผลิต · 0204): exact เท่านั้น — /oem (หลังบ้าน) · /oem-estimates · /oem-estimate/x ·
 // /api/oem-estimate · /api/oem-estimate/price/x ต้องยัง gate (exempt-path.oem-estimate.test.ts) · ต้องแก้คู่กับ middleware.ts matcher
 const EXEMPT_PATTERN =
-  /^(?:_next\/static|_next\/image|favicon\.ico|api\/webhooks(?:\/|$)|api\/gem-quiz\/submit\/?$|api\/gem-balance\/submit\/?$|api\/ring-size\/event\/?$|api\/ring-builder\/quote\/?$|api\/oem-estimate\/price\/?$|api\/oem-estimate\/submit\/?$|shop(?:\/|$)|gem-quiz\/?$|ring-size\/?$|ring-builder\/?$|gem-balance\/?$|pee-chong\/?$|birth-gems\/?$|ring-finger\/?$|oem-estimate\/?$|tools\/?$|stock\/hero(?:\/|$)|w\/[A-Za-z0-9_-]+\/?$|w\/s\/[A-Za-z0-9_-]+\/?$|[^/]+\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|gem-quiz\/[^/]+\.(?:svg|png|jpg|jpeg|webp)$|ring-size\/[^/]+\.(?:svg|png|jpg|jpeg|webp)$)/;
+  /^(?:_next\/static|_next\/image|favicon\.ico|api\/webhooks(?:\/|$)|api\/gem-quiz\/submit\/?$|api\/gem-balance\/submit\/?$|api\/ring-size\/event\/?$|api\/ring-builder\/quote\/?$|api\/oem-estimate\/price\/?$|api\/oem-estimate\/submit\/?$|shop(?:\/|$)|gem-quiz\/?$|ring-size\/?$|ring-builder\/?$|gem-balance\/?$|pee-chong\/?$|birth-gems\/?$|ring-finger\/?$|silver-history\/?$|oem-estimate\/?$|tools\/?$|stock\/hero(?:\/|$)|w\/[A-Za-z0-9_-]+\/?$|w\/s\/[A-Za-z0-9_-]+\/?$|[^/]+\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|gem-quiz\/[^/]+\.(?:svg|png|jpg|jpeg|webp)$|ring-size\/[^/]+\.(?:svg|png|jpg|jpeg|webp)$)/;
 
 /** true if `pathname` bypasses the auth gate entirely (middleware.ts never
  * runs for it) — mirrors config.matcher's negative-lookahead exactly. */
